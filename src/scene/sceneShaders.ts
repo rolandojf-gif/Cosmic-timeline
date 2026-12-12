@@ -104,6 +104,37 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
       colour += transmittance * uColour * 0.25 * radiance;
       colour *= uIntensity * uHaze;
     }
+    if (uThermalVeil > 0.001 && uHaze > 0.001) {
+      // The opaque raymarch averages itself flat, so the living part of
+      // the plasma is layered on top like the dark-ages veil: soft
+      // volumetric sheets at several depths, drifting slowly, hotter and
+      // colder patches of one homogeneous bath. Declared exaggeration of
+      // micro-fluctuations, no filaments, clumps or point sources.
+      vec3 veil = vec3(0.0);
+      float trans = 1.0;
+      for (int i = 0; i < 12; i++) {
+        float fi = float(i);
+        float depth = 0.10 + fi * 0.13;
+        vec3 p = uOrigin * 0.30 + dir * depth;
+        p += vec3(uTime * 0.006, -uTime * 0.004, uTime * 0.005) * (1.5 - depth * 0.4);
+        vec3 q = p * 0.85;
+        vec3 warp = vec3(
+          n3(q * 0.4 + vec3(0.0, 0.0, uTime * 0.003)),
+          n3(q * 0.4 + vec3(0.37, uTime * 0.002, 0.19)),
+          n3(q * 0.4 + vec3(uTime * 0.0025, 0.53, 0.71))
+        );
+        q += (warp - 0.5) * 0.9;
+        float field = n3(q) * 0.55 + n3(q * 2.3 + 0.31) * 0.30 + n3(q * 5.0 + 0.73) * 0.15;
+        float dens = smoothstep(0.28, 0.85, field);
+        vec3 cold = uColour * 0.10;
+        vec3 hot = mix(uColour, vec3(1.0), 0.45) * 1.15;
+        vec3 emission = mix(cold, hot, dens * dens);
+        float absorbed = 1.0 - exp(-dens * 0.34);
+        veil += trans * absorbed * emission;
+        trans *= 1.0 - absorbed * 0.6;
+      }
+      colour = mix(colour, veil * (0.35 + 0.85 * uIntensity), uThermalVeil * 0.88);
+    }
     if (uCmbLevel > 0.0) {
       vec3 sky = mix(uCmbCold * 0.5, uCmbHot * 1.4, hotness) * (0.12 + 1.6 * hotness * hotness);
       colour += sky * uCmbLevel * 1.4;
