@@ -219,7 +219,16 @@ describe('milestone visibility', () => {
       expect([s.gasLevel, s.galaxiesVisible, s.stars]).toEqual([0, 0, 0]);
     }
     expect(state('darkAges').neutralVeil).toBe(1);
-    expect(state('firstStars').neutralVeil).toBe(0);
+    // The veil hands over to the lit gas layer instead of cutting to black
+    // or vanishing in one frame at ignition.
+    expect(state('firstStars').neutralVeil).toBe(1);
+    expect(map.visualState(at('firstStars') * 3).neutralVeil).toBe(0);
+    // Dark-ages progress is logarithmic between recombination and ignition,
+    // so the gas visibly gathers across the whole epoch.
+    expect(state('recombination').darkProgress).toBe(0);
+    expect(state('darkAges').darkProgress).toBeGreaterThan(0.4);
+    expect(state('darkAges').darkProgress).toBeLessThan(0.9);
+    expect(state('firstStars').darkProgress).toBe(1);
     expect(state('firstStars').gasLevel).toBeGreaterThan(0);
     expect(state('firstStars').galaxiesVisible).toBe(1);
     expect(state('firstStars').stars).toBeGreaterThan(0);

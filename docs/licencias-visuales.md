@@ -38,7 +38,7 @@ Posiciones de las paradas y comparación con la escala logarítmica pura: [`plan
 
 - se apaga del todo por debajo del punto de Draper (798 K, `DRAPER_POINT_K`), donde un cuerpo negro deja de verse a simple vista; entre 798 K y 2970 K se enciende de forma gradual;
 - por encima de 2970 K sigue el logaritmo de T, de 0,55 a 1 en 10¹² K;
-- durante la Edad oscura una textura difusa gris azulada sugiere fluctuaciones de materia. Se apagan las capas de puntos, halos y galaxias hasta Primeras estrellas.
+- durante la Edad oscura, capas volumétricas difusas de gas neutro se desplazan despacio y se agrupan en filamentos y nudos a medida que avanza la época, con tinte que se enfría desde el último resplandor del fondo de microondas. Sin fuentes puntuales: se apagan las capas de puntos, halos y galaxias hasta Primeras estrellas. Contraste exagerado y deriva temporal ilustrativos, declarados en la licencia `brightness`.
 
 Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 292), y la edad oscura es oscura por el dato.
 
@@ -103,7 +103,7 @@ Las ventanas de aparición usan la edad del modelo en la parada correspondiente.
 | Hadrones | Los grumos entran del 95 % al 100 % y se disipan al bajar la temperatura de 10¹¹ a 10⁹·⁵ K. |
 | Nucleosíntesis | El relieve suave aparece del 95 % al 100 % y se atenúa al bajar de 10⁵·⁷ a 10⁴·² K. |
 | Recombinación | Las manchas aparecen del 95 % al 100 %. Después se despeja la bruma según la licencia de bruma. |
-| Edad oscura | Al apagarse el brillo térmico aparece una textura difusa, plena al cruzar el umbral de Draper. Se mantiene hasta Primeras estrellas. |
+| Edad oscura | Al apagarse el brillo térmico aparecen capas difusas de gas neutro en deriva lenta, plenas al cruzar el umbral de Draper; el contraste y el agrupamiento crecen logarítmicamente hasta Primeras estrellas y el velo cede a la capa de gas iluminado tras el encendido. |
 | Primeras estrellas | Se activan las capas de puntos justo en la parada. El colapso de cada pico rige la aparición de las galaxias. |
 | Reionización | Las burbujas siguen la fracción de ionización, con máximo en la parada y sin señal visible en los extremos. |
 | Vía Láctea | La etiqueta identifica la galaxia desde la parada. El campo mantiene el crecimiento calculado. |

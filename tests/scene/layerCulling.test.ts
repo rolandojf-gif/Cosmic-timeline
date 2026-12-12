@@ -75,8 +75,10 @@ describe('O1: skipping fully invisible particle layers', () => {
     expect(shouldDrawBackground({ haze: 0, cmbLevel: 1e-6, reionBubbles: 0 }, true)).toBe(true);
     expect(shouldDrawBackground({ haze: 0, cmbLevel: 0, reionBubbles: 0.002 }, true)).toBe(true);
     expect(shouldDrawBackground({ haze: 0, cmbLevel: 0, reionBubbles: 0 }, false)).toBe(true);
-    // Late universe stops outside reionization skip the background draw.
-    for (const id of ['firstStars', 'solarSystem', 'earth', 'today']) {
+    // The neutral veil hands over after ignition, so first stars still
+    // draw the background; later stops outside reionization skip it.
+    expect(shouldDrawBackground(map.visualState(epochs.find((x) => x.id === 'firstStars')!.anchor), true)).toBe(true);
+    for (const id of ['solarSystem', 'earth', 'today']) {
       const e = epochs.find((x) => x.id === id)!;
       expect(shouldDrawBackground(map.visualState(e.anchor), true), id).toBe(false);
     }

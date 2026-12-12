@@ -286,7 +286,7 @@ export const en = {
     brightness: {
       name: 'brightness',
       detail:
-        'Brightness follows a logarithmic temperature scale. Below {draper} K ({celsius} °C) the plasma stops glowing visibly. In the Dark Ages a faint blue-grey texture suggests matter fluctuations without point sources of light.',
+        'Brightness follows a logarithmic temperature scale. Below {draper} K ({celsius} °C) the plasma stops glowing visibly. In the Dark Ages there are no stars, but no flat black either: diffuse layers of neutral gas drift slowly and gather into filaments as the epoch advances, cooling in tint from the last microwave-background afterglow. It is an illustrative texture without point sources of light, with contrast exaggerated so it can be seen.',
     },
     haze: {
       name: 'haze',

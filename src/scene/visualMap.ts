@@ -154,6 +154,8 @@ export interface VisualState {
   readonly cmbLevel: number;
   readonly cmbReveal: number;
   readonly neutralVeil: number;
+  /** Progress through the dark ages, 0 at recombination to 1 at first stars. */
+  readonly darkProgress: number;
   readonly gasLevel: number;
   readonly halo: number;
   readonly growthD: number;
@@ -335,6 +337,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           cmbReveal: 0,
           cmbLevel,
           neutralVeil: 0,
+          darkProgress: 0,
           gasLevel: 0,
           halo: 0,
           growthD: 0,
@@ -403,7 +406,13 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
       // Before ignition even the halo pass can rasterise as stellar pinpoints.
       // Show only a low-frequency neutral veil once the CMB glow dies away.
       const ignited = t >= tStars;
-      const neutralVeil = !ignited && t > recombination ? 1 - visible : 0;
+      // The dark ages are not a black cut: neutral gas keeps gathering while
+      // the microwave background cools. Progress is logarithmic in time
+      // between recombination and first stars, and the veil hands over to
+      // the lit gas layer over a factor of three in time after ignition.
+      const darkProgress = clamp01(Math.log(t / recombination) / Math.log(tStars / recombination));
+      const veilFade = ignited ? 1 - smoothstep(Math.log(t / tStars) / Math.log(3)) : 1;
+      const neutralVeil = t > recombination ? (1 - visible) * veilFade : 0;
       const gasLevel = ignited ? (2 - 1.55 * lateness) * (1.6 - 0.6 * smoothstep((D - 0.05) / 0.5)) : 0;
       const halo = 0.6 - 0.25 * lateness;
 
@@ -441,6 +450,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         cmbLevel,
         cmbReveal: arriving(t, recombination) * haze,
         neutralVeil,
+        darkProgress,
         gasLevel,
         halo,
         growthD: D,

@@ -312,7 +312,7 @@ export const es = {
     brightness: {
       name: 'brillo',
       detail:
-        'El brillo sigue una escala logarítmica de temperatura. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible del plasma. En la Edad oscura solo se insinúan fluctuaciones de materia en gris azulado. Son una textura ilustrativa sin fuentes de luz puntuales.',
+        'El brillo sigue una escala logarítmica de temperatura. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible del plasma. En la Edad oscura no hay estrellas, pero tampoco un negro plano: capas difusas de gas neutro se desplazan despacio y se agrupan en filamentos a medida que avanza la época, con un tinte que se enfría desde el último resplandor del fondo de microondas. Es una textura ilustrativa, sin fuentes de luz puntuales, y su contraste está exagerado para que se vea.',
     },
     haze: {
       name: 'bruma',
