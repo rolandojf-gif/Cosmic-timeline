@@ -334,6 +334,8 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       toneMappingExposure: { value: renderer.toneMappingExposure },
       uSeed: { value: 0.37 },
       uSaturation: { value: 1.2 },
+      uOpticalHorizon: { value: new Vector3(0, 0, 0) },
+      uHorizonPhase: { value: 0 },
     },
     vertexShader: GRADING_VERTEX_SHADER,
     fragmentShader: GRADING_FRAGMENT_SHADER,
@@ -710,6 +712,12 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     bgMaterial.uniforms.uIonized!.value = state.ionizedFraction;
     bgMaterial.uniforms.uReion!.value = state.reionBubbles;
     gradingPass.uniforms.uSaturation!.value = state.gradingSaturation;
+    (gradingPass.uniforms.uOpticalHorizon!.value as Vector3).set(
+      state.opticalPressure,
+      state.clearingRelease,
+      state.epistemicVeil,
+    );
+    gradingPass.uniforms.uHorizonPhase!.value = options.reducedMotion ? 0 : visualSeconds;
 
     // Matter uniforms
     if (matterMaterial && haloMaterial) {

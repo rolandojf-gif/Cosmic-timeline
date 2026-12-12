@@ -42,7 +42,8 @@ export type LicenceId =
   | 'grading'
   | 'reionizationBubbles'
   | 'milkyWayPin'
-  | 'localView';
+  | 'localView'
+  | 'opticalHorizon';
 
 export const VISUAL_LICENCES: readonly LicenceId[] = [
   'controlScale',
@@ -63,6 +64,7 @@ export const VISUAL_LICENCES: readonly LicenceId[] = [
   'reionizationBubbles',
   'milkyWayPin',
   'localView',
+  'opticalHorizon',
 ];
 
 // ---------------------------------------------------------------------------
@@ -183,6 +185,12 @@ export interface VisualState {
   readonly ionizedFraction: number;
   /** Volumetric reionization bubble visibility envelope, peaking at 50% ionization, [0, 1]. */
   readonly reionBubbles: number;
+  /** opticalHorizon: peripheral luminous pressure in opaque established-physics plasma, [0, 1]. */
+  readonly opticalPressure: number;
+  /** opticalHorizon: gossamer outward clearing release as optical depth drops at recombination, [0, 1]. */
+  readonly clearingRelease: number;
+  /** opticalHorizon: frosted uncertainty edge veil in the speculative tier, clearing at tEW, [0, 1]. */
+  readonly epistemicVeil: number;
 }
 
 export interface VisualMap {
@@ -359,6 +367,9 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           gradingSaturation: 1.2 - 0.2 * haze,
           ionizedFraction: 0,
           reionBubbles: 0,
+          opticalPressure: 0,
+          clearingRelease: 0,
+          epistemicVeil: 1,
         };
       }
       const p = state.physical;
@@ -477,6 +488,9 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         gradingSaturation,
         ionizedFraction,
         reionBubbles,
+        opticalPressure: haze * visible,
+        clearingRelease: 4 * haze * (1 - haze) * visible,
+        epistemicVeil: 0,
       };
     },
   };

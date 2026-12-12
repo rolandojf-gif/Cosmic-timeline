@@ -284,14 +284,14 @@ export const en = {
     sceneLabel: 'Visual licence',
     sceneClickHint: 'View all declared interpretations',
     inScene: {
-      planck: 'No confirmed quantum gravity: abstract uniform epistemic veil ("here we do not know").',
-      inflation: 'Speculative hypothesis: uniform isotropic field with subtle illustrative fluctuations (no bands).',
-      reheating: 'Speculative uniform thermal bath: logarithmic brightness and Rayleigh-Jeans visible hue.',
-      primordialPlasma: 'Speculative homogeneous thermal bath: logarithmic brightness and Rayleigh-Jeans visible hue.',
-      quarks: 'Homogeneous opaque thermal bath: logarithmic brightness and Rayleigh-Jeans visible hue.',
-      hadrons: 'Homogeneous opaque thermal bath across the smooth QCD crossover: logarithmic brightness and Rayleigh-Jeans hue.',
-      nucleosynthesis: 'Homogeneous opaque plasma: logarithmic brightness and Rayleigh-Jeans hue; {hFrac} H / {heFrac} He composition from PDG BBN.',
-      recombination: 'Real CMB state: synthetic pattern with contrast exaggerated ~{cmbExaggeration}x vs real ~{cmbFraction} (~{cmbMicrokelvin} µK) fluctuations.',
+      planck: 'No confirmed quantum gravity: abstract uniform epistemic veil and frosted uncertainty edge ("here we do not know").',
+      inflation: 'Speculative hypothesis: uniform isotropic field with subtle fluctuations and frosted epistemic edge (no bands).',
+      reheating: 'Speculative uniform thermal bath: logarithmic brightness, Rayleigh-Jeans hue and frosted epistemic edge.',
+      primordialPlasma: 'Speculative homogeneous thermal bath: logarithmic brightness, Rayleigh-Jeans hue and frosted epistemic edge.',
+      quarks: 'Homogeneous opaque thermal bath: logarithmic brightness, Rayleigh-Jeans hue and peripheral optical-horizon pressure.',
+      hadrons: 'Homogeneous opaque thermal bath across the smooth QCD crossover: logarithmic brightness, Rayleigh-Jeans hue and peripheral optical pressure.',
+      nucleosynthesis: 'Homogeneous opaque plasma: logarithmic brightness, Rayleigh-Jeans hue and peripheral optical pressure; {hFrac} H / {heFrac} He composition from PDG BBN.',
+      recombination: 'Real CMB state: synthetic pattern with contrast exaggerated ~{cmbExaggeration}x vs ~{cmbFraction} (~{cmbMicrokelvin} µK), with optical-horizon clearing release.',
       darkAges: 'Diffuse neutral-gas volumetric veil with exaggerated contrast, zero point sources.',
       firstStars: 'Schematic Pop III ignition in dark-matter halo peaks (not yet directly observed).',
       reionization: 'Illustrative three-dimensional H II bubbles and cyan photoionization fronts over Planck 2018 tanh ionization fraction.',
@@ -389,6 +389,11 @@ export const en = {
       name: 'Milky Way location',
       detail:
         'In the periodic cosmic web, a representative luminous spiral galaxy is highlighted illustratively to spatially contextualise the origin of our galaxy (overlapping the end of reionization), the Solar System, and the Earth.',
+    },
+    opticalHorizon: {
+      name: 'optical horizon',
+      detail:
+        'Three subtle post-processing modulations express the horizon of visibility without altering colours or data: in the opaque plasma, gentle peripheral luminous pressure conveys the short photon mean free path; at recombination, that enclosure releases briefly outward as first light travels freely; and in the speculative tier, a frosted edge veil marks the uncertainty boundary until the electroweak crossover.',
     },
   },
   callout: {

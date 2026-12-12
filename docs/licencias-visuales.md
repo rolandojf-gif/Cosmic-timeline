@@ -127,3 +127,11 @@ Las ventanas de aparición usan la edad del modelo en la parada correspondiente.
 ## `localView`
 
 **Primeros planos del Sistema Solar y la Tierra.** La cámara se acerca al Sol joven dentro de la galaxia que representa la Vía Láctea y sigue a la Tierra en formación por el plano del disco de polvo. Los cuerpos comparten perspectiva y movimiento de cámara con la red cósmica. Ampliamos los tamaños y las distancias locales para que se distingan. La trayectoria de la cámara, las órbitas, los ritmos de crecimiento y rotación, la superficie incandescente y los colores son ilustrativos. El crecimiento del campo galáctico y el tiempo entre épocas siguen el modelo.
+
+## `opticalHorizon`
+
+**Horizonte óptico.** Tres modulaciones sutiles en el pase final (`GRADING_FRAGMENT_SHADER`, mediante `uOpticalHorizon` y `uHorizonPhase`, sin pases ni texturas adicionales) hacen perceptible cuándo la luz está atrapada, cuándo se libera y dónde termina el conocimiento confirmado:
+
+- **Presión fotónica en el plasma opaco** (`opticalPressure = haze * visible`): una envolvente luminosa periférica muy tenue y un pulso isótropo lento (pausado con `prefers-reduced-motion`) traducen visualmente el corto recorrido libre medio de los fotones antes de la recombinación.
+- **Liberación en la recombinación** (`clearingRelease = 4 * haze * (1 - haze) * visible`): al caer la profundidad óptica en `z*`, esa envolvente se libera brevemente hacia el exterior mientras la primera luz empieza a viajar libre.
+- **Velo epistémico en el tramo especulativo** (`epistemicVeil`): un velo esmerilado sutil en los bordes señala la frontera de incertidumbre teórica en Planck, inflación y recalentamiento, y desaparece de golpe al alcanzar el cruce electrodébil donde comienza la física probada.

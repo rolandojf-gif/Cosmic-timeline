@@ -366,16 +366,38 @@ export const GRADING_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D tDiffuse;
   uniform float uSeed;
   uniform float uSaturation;
+  uniform vec3 uOpticalHorizon;
+  uniform float uHorizonPhase;
   varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
   void main() {
     vec4 c = texture2D(tDiffuse, vUv);
     c.rgb = ACESFilmicToneMapping(c.rgb);
     c = sRGBTransferOETF(c);
+    float edgeDist = length(vUv - 0.5) * 2.0;
+    float rim = smoothstep(0.45, 1.35, edgeDist);
     float vignette = mix(1.0, smoothstep(1.15, 0.35, length(vUv - 0.5) * 1.4), 0.55);
     float grain = (hash(vUv * 1000.0) - 0.5) * 0.02;
     float luma = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
     vec3 graded = mix(vec3(luma), c.rgb, uSaturation);
+
+    // opticalHorizon licence: observer-frame horizon cues in the final grading
+    // pass (zero extra passes, zero extra textures).
+    // 1. Opaque established-physics plasma: enclosing peripheral luminous pressure.
+    float breath = 0.85 + 0.15 * sin(uHorizonPhase * 0.7);
+    float pressure = uOpticalHorizon.x * breath;
+    vignette = mix(vignette, vignette * 0.88, pressure * rim);
+    graded += vec3(0.04, 0.045, 0.055) * pressure * rim;
+
+    // 2. Recombination clearing: gossamer outward luminance as first light frees.
+    float releaseWave = smoothstep(0.35, 0.95, edgeDist) * (1.0 - smoothstep(0.95, 1.55, edgeDist));
+    vignette = mix(vignette, 1.0, uOpticalHorizon.y * 0.35);
+    graded += vec3(0.14, 0.095, 0.045) * uOpticalHorizon.y * releaseWave;
+
+    // 3. Speculative tier: frosted epistemic uncertainty edge veil, clearing at tEW.
+    float veilMask = uOpticalHorizon.z * smoothstep(0.4, 1.35, edgeDist);
+    graded = mix(graded, vec3(0.18, 0.16, 0.24), veilMask * 0.22);
+
     gl_FragColor = vec4(graded * vignette + grain, 1.0);
   }
 `;

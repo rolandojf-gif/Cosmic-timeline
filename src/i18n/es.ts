@@ -310,14 +310,14 @@ export const es = {
     sceneLabel: 'Licencia visual',
     sceneClickHint: 'Ver todas las interpretaciones declaradas',
     inScene: {
-      planck: 'Sin gravedad cuántica confirmada: velo epistémico uniforme y abstracto («aquí no sabemos»).',
-      inflation: 'Hipótesis especulativa: campo uniforme e isótropo con fluctuaciones ilustrativas sutiles (sin bandas).',
-      reheating: 'Baño térmico especulativo uniforme: brillo logarítmico y tono visible de Rayleigh-Jeans.',
-      primordialPlasma: 'Baño térmico especulativo homogéneo: brillo logarítmico y tono visible de Rayleigh-Jeans.',
-      quarks: 'Baño térmico opaco y homogéneo: brillo logarítmico y tono visible de Rayleigh-Jeans.',
-      hadrons: 'Baño térmico opaco y homogéneo tras el cruce suave QCD: brillo logarítmico y tono visible de Rayleigh-Jeans.',
-      nucleosynthesis: 'Plasma opaco y homogéneo: brillo logarítmico y tono Rayleigh-Jeans; composición {hFrac} H y {heFrac} He (PDG BBN).',
-      recombination: 'Estado real del fondo cósmico: patrón sintético con contraste exagerado ~{cmbExaggeration}× frente a fluctuaciones reales de ~{cmbFraction} (~{cmbMicrokelvin} µK).',
+      planck: 'Sin gravedad cuántica confirmada: velo epistémico uniforme y borde esmerilado de incertidumbre («aquí no sabemos»).',
+      inflation: 'Hipótesis especulativa: campo uniforme e isótropo con fluctuaciones sutiles y borde epistémico esmerilado (sin bandas).',
+      reheating: 'Baño térmico especulativo uniforme: brillo logarítmico, tono Rayleigh-Jeans y borde epistémico esmerilado.',
+      primordialPlasma: 'Baño térmico especulativo homogéneo: brillo logarítmico, tono Rayleigh-Jeans y borde epistémico esmerilado.',
+      quarks: 'Baño térmico opaco y homogéneo: brillo logarítmico, tono Rayleigh-Jeans y presión luminosa periférica del horizonte óptico.',
+      hadrons: 'Baño térmico opaco y homogéneo tras el cruce suave QCD: brillo logarítmico, tono Rayleigh-Jeans y presión luminosa periférica.',
+      nucleosynthesis: 'Plasma opaco y homogéneo: brillo logarítmico, tono Rayleigh-Jeans y presión óptica periférica; composición {hFrac} H y {heFrac} He (PDG BBN).',
+      recombination: 'Estado real del fondo cósmico: patrón sintético con contraste exagerado ~{cmbExaggeration}× frente a ~{cmbFraction} (~{cmbMicrokelvin} µK), con halo de liberación al despejarse el horizonte óptico.',
       darkAges: 'Velo volumétrico difuso de gas neutro con contraste exagerado y cero fuentes puntuales.',
       firstStars: 'Encendido esquemático de Población III en picos de halos de materia oscura (sin observación directa aún).',
       reionization: 'Burbujas tridimensionales de hidrógeno ionizado y frentes cian ilustrativos sobre la fracción en tangente hiperbólica de Planck 2018.',
@@ -415,6 +415,11 @@ export const es = {
       name: 'posición de la Vía Láctea',
       detail:
         'En la red cósmica periódica, se señala ilustrativamente una galaxia espiral luminosa representativa para contextualizar espacialmente el origen de nuestra galaxia (solapado con el final de la reionización), el Sistema Solar y la Tierra.',
+    },
+    opticalHorizon: {
+      name: 'horizonte óptico',
+      detail:
+        'Tres modulaciones sutiles en el posproceso expresan el límite de lo visible sin alterar colores ni datos: en el plasma opaco, una ligera presión luminosa periférica traduce el corto camino libre de los fotones; en la recombinación, esa envolvente se libera brevemente hacia fuera cuando la primera luz viaja libre; y en el tramo especulativo, un velo esmerilado de borde señala la frontera de incertidumbre hasta el cruce electrodébil.',
     },
   },
   callout: {

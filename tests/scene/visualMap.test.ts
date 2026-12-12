@@ -310,4 +310,40 @@ describe('milestone visibility', () => {
     expect(state('solarSystem').orbitPhase).toBe(0);
     expect(state('earth').orbitPhase).toBe(1);
   });
+
+  it('computes opticalHorizon cues (opticalPressure, clearingRelease, epistemicVeil)', () => {
+    // Speculative tier: frosted epistemic edge veil, clears crisply at tEW
+    for (const id of ['planck', 'inflation'] as const) {
+      const s = state(id);
+      expect(s.epistemicVeil).toBe(1);
+      expect(s.opticalPressure).toBe(0);
+      expect(s.clearingRelease).toBe(0);
+    }
+    expect(map.visualState(tEW * 0.999).epistemicVeil).toBe(1);
+    expect(map.visualState(tEW).epistemicVeil).toBe(0);
+
+    // Opaque established-physics plasma: enclosing optical pressure, zero clearing release
+    for (const id of ['quarks', 'hadrons', 'nucleosynthesis', 'recombination'] as const) {
+      const s = state(id);
+      expect(s.epistemicVeil).toBe(0);
+      expect(s.opticalPressure).toBe(1);
+      expect(s.clearingRelease).toBe(0);
+    }
+
+    // Recombination clearing: clearingRelease = 4 * haze * (1 - haze) * visible peaks at haze ~ 0.5
+    let maxClearing = 0;
+    for (let i = 0; i <= 100; i++) {
+      const t = tLast * (at('darkAges') / tLast) ** (i / 100);
+      const s = map.visualState(t);
+      expect(s.clearingRelease).toBeCloseTo(4 * s.opticalPressure * (1 - s.haze), 12);
+      if (s.clearingRelease > maxClearing) maxClearing = s.clearingRelease;
+    }
+    expect(maxClearing).toBeGreaterThan(0.9);
+
+    // Transparent late universe: all opticalHorizon cues off
+    for (const id of ['darkAges', 'firstStars', 'reionization', 'milkyWay', 'solarSystem', 'earth', 'today'] as const) {
+      const s = state(id);
+      expect([s.opticalPressure, s.clearingRelease, s.epistemicVeil], id).toEqual([0, 0, 0]);
+    }
+  });
 });
