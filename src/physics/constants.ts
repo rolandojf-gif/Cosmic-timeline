@@ -27,6 +27,41 @@ export const SECOND_RADIATION_CONSTANT = (PLANCK_CONSTANT * SPEED_OF_LIGHT) / BO
 /** Planck time [s] (CODATA 2018). */
 export const PLANCK_TIME = 5.391247e-44;
 
+/**
+ * Planck temperature [K] (CODATA 2018: 1.416784(16)e32 K).
+ * Dimensional scale sqrt(hbar * c^5 / (G * k_B^2)) from fundamental constants;
+ * NOT a confirmed or observed temperature of the early universe.
+ */
+export const PLANCK_TEMPERATURE_K = 1.416784e32;
+
+/**
+ * Primordial hydrogen (1H) mass fraction produced by BBN (~75% by mass;
+ * PDG 2025 BBN review gives Y_p = 0.245 ± 0.003 for 4He).
+ */
+export const BBN_HYDROGEN_MASS_FRACTION = 0.75;
+
+/**
+ * Primordial helium-4 (4He) mass fraction produced by BBN (~25% by mass;
+ * PDG 2025 BBN review: Y_p = 0.245 ± 0.003).
+ */
+export const BBN_HELIUM_MASS_FRACTION = 0.25;
+
+/** Typical fractional CMB temperature anisotropy ΔT/T ~ 10^-5 (Planck 2018 VI / NASA-ESA). */
+export const CMB_ANISOTROPY_FRACTION = 1e-5;
+
+/**
+ * Typical / large-scale RMS CMB temperature anisotropy today [µK]
+ * (~30 µK, COBE DMR / Planck 2018 / NASA-ESA, tens of µK).
+ */
+export const CMB_ANISOTROPY_MICROKELVIN = 30;
+
+/**
+ * Upper bound on the energy scale of inflation V_*^(1/4) [GeV] (95% CL;
+ * Planck 2018 X / BICEP-Keck 2021 r_0.05 < 0.036).
+ * Upper bound only, NOT an actual reheating temperature.
+ */
+export const INFLATION_ENERGY_UPPER_BOUND_GEV = 1.6e16;
+
 /** Astronomical unit [m] (IAU 2012, exact). */
 export const ASTRONOMICAL_UNIT = 149_597_870_700;
 

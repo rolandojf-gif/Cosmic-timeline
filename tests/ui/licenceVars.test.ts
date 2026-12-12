@@ -28,5 +28,6 @@ describe('licence line figures', () => {
     expect(vars.density).toEqual({ desktop: '2,1 × 10⁶', mobile: '262.000' });
     expect(vars.brightness).toEqual({ draper: '798', celsius: '525' });
     expect(vars.separation.range).toBe('2,02 mil billones de');
+    expect(vars.cmbContrast).toEqual({ exaggeration: '10.000', fraction: '1 × 10⁻⁵', microkelvin: '30' });
   });
 });

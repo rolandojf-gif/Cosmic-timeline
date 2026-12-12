@@ -41,6 +41,22 @@ export type Instant =
  */
 export type Evidence = 'observed' | 'established-physics' | 'model-dependent' | 'speculative';
 
+/** Three-level epistemic summary derived from {@link Evidence}. */
+export type EvidenceLevel = 'observed' | 'inferred' | 'speculative';
+
+/** Maps detailed epoch evidence to a three-level epistemic summary. */
+export function evidenceLevel(e: Evidence): EvidenceLevel {
+  switch (e) {
+    case 'observed':
+      return 'observed';
+    case 'speculative':
+      return 'speculative';
+    case 'established-physics':
+    case 'model-dependent':
+      return 'inferred';
+  }
+}
+
 export type EpochId =
   | 'planck'
   | 'inflation'
@@ -128,10 +144,12 @@ export const EPOCHS: readonly Epoch[] = [
   },
   {
     id: 'nucleosynthesis',
-    // Nuclei begin to form at T ≈ 0.1 MeV; abundances are fixed by t ~ 180 s.
+    // Primordial nucleosynthesis spans ~10 s to ~20 min (1200 s); the deuterium
+    // bottleneck breaks near T ≈ 0.1 MeV (≈ 132 s).
     anchor: { kind: 'temperature', gev: 1e-4 },
     illustrativeAnchor: false,
-    end: { kind: 'time', seconds: 180 },
+    start: { kind: 'time', seconds: 10 },
+    end: { kind: 'time', seconds: 1200 },
     evidence: 'observed',
     sources: ['pdg-bbn-2025'],
   },
@@ -155,13 +173,23 @@ export const EPOCHS: readonly Epoch[] = [
   },
   {
     id: 'firstStars',
-    // Theory places the first stars at z ≈ 20–30.
+    // Theory places the first stars at z ≈ 20–30; Population III stars are not directly observed.
     anchor: { kind: 'redshift', z: 25 },
     illustrativeAnchor: true,
     start: { kind: 'redshift', z: 30 },
     end: { kind: 'redshift', z: 20 },
     evidence: 'model-dependent',
     sources: ['bromm2013'],
+  },
+  {
+    id: 'reionization',
+    // Onset around z = 15 (Planck 2018: <1% of τ from z > 15); midpoint z_re = 7.82; complete by z = 5.3.
+    anchor: { kind: 'redshift', z: PLANCK2018_DERIVED.zReionization.value },
+    illustrativeAnchor: false,
+    start: { kind: 'redshift', z: 15 },
+    end: { kind: 'redshift', z: 5.3 },
+    evidence: 'observed',
+    sources: ['planck2018-vi', 'bosman2022'],
     landmarks: [
       // Most distant spectroscopically confirmed galaxy.
       { id: 'momZ14', at: { kind: 'redshift', z: 14.44 }, sources: ['naidu2026'], recordAsOf: '2026-10-03' },
@@ -169,17 +197,9 @@ export const EPOCHS: readonly Epoch[] = [
     ],
   },
   {
-    id: 'reionization',
-    // Anchor at the midpoint measured by Planck; complete by z ≈ 5.3.
-    anchor: { kind: 'redshift', z: PLANCK2018_DERIVED.zReionization.value },
-    illustrativeAnchor: false,
-    end: { kind: 'redshift', z: 5.3 },
-    evidence: 'observed',
-    sources: ['planck2018-vi', 'bosman2022'],
-  },
-  {
     id: 'milkyWay',
-    // The old (thick) disk starts forming ≈ 13 Gyr ago.
+    // The old (thick) disk starts forming ≈ 13 Gyr ago (≈ 0.79 Gyr cosmic time),
+    // overlapping the end of reionization (z = 5.3 ≈ 1.1 Gyr).
     anchor: { kind: 'lookback', years: 13e9 },
     illustrativeAnchor: false,
     evidence: 'observed',

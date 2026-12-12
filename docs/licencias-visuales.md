@@ -30,7 +30,7 @@ Posiciones de las paradas y comparación con la escala logarítmica pura: [`plan
 
 - Por encima de 10⁶ K (`COLOUR_SATURATION_K`) el tono ya no cambia: es el límite de Rayleigh-Jeans, un blanco azulado. Esa luz es sobre todo ultravioleta, X o gamma; la pantalla solo muestra su parte visible.
 - Por debajo del punto de Draper el color no se usa (la luz no se ve; ver `brightness`). El ajuste de las funciones de color no es fiable en ese extremo del espectro.
-- En el nivel especulativo (Planck, inflación) no hay temperatura del modelo: la escena usa el violeta con el que el panel marca ese nivel, enfriándose hacia índigo durante la inflación e iluminándose en blanco incandescente en el recalentamiento térmico del Big Bang caliente.
+- En el nivel especulativo (Planck, inflación) no hay temperatura del modelo: la escena usa un velo violeta-pizarra uniforme para Planck y un índigo oscuro casi uniforme e isótropo para la inflación, iluminándose en blanco incandescente durante el recalentamiento térmico del Big Bang caliente.
 
 ## `brightness`
 
@@ -48,17 +48,17 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 
 ## `plasma`
 
-**Plasma y turbulencia.** El medio temprano se muestra mediante un raymarching volumétrico continuo sobre una textura periódica de ruido tridimensional (`src/scene/noise3d.ts`), estructurado en regímenes físicos ilustrativos:
+**Plasma y homogeneidad.** El medio temprano se muestra mediante un raymarching volumétrico continuo sobre una textura periódica de ruido tridimensional (`src/scene/noise3d.ts`), priorizando el principio de homogeneidad creciente hacia el pasado (sin filamentos turbulentos ni grumos inventados), pero sin caer en un campo de color plano: un velo térmico volumétrico con deriva lenta y ondulación suave a varias profundidades hace sentir la presión y la opacidad de estar dentro del plasma. El contraste de las microfluctuaciones está exagerado y declarado (las reales son de una parte en cien mil) y su intensidad sigue a la época, máxima en el plasma de quarks y nula una vez transparente el universo:
 
-- **Época de Planck**: la geometría del espacio-tiempo experimenta fluctuaciones de espuma cuántica, ilustradas mediante microondulaciones sutiles y un tenue fulgor violeta en la textura tridimensional.
-- **Inflación cósmica**: unas hebras violetas se estiran y enfrían hacia el índigo. La orientación y el gradiente de brillo son recursos gráficos para sugerir expansión acelerada. No implican una dirección física preferente.
-- **Recalentamiento / Big Bang caliente**: el decaimiento del campo inflatón descarga su energía potencial en radiación y partículas, produciendo una llamarada volumétrica incandescente omnidireccional y máxima turbulencia, sin explosión exterior ni centro.
-- **Plasma de quarks y gluones**: fluido relativista no confinado, continuo y ultra-viscoso con alta emisión en blanco azulado.
-- **Época hadrónica y nucleosíntesis**: tras el cruce de la cromodinámica cuántica a 155 MeV, el confinamiento de quarks en hadrones y la aniquilación de pares confinan el fluido en grumos y glóbulos densos más discretos, transformándolo en un medio sosegado y pesado antes de la recombinación. Se acentúa el contraste de brillo en los grumos y, más suavemente, en el plasma de nucleosíntesis.
+- **Época de Planck**: velo epistémico violeta-pizarra casi uniforme y sin estructura ni turbulencia («aquí no sabemos»).
+- **Inflación cósmica**: vacío índigo oscuro casi completamente uniforme e isótropo, con fluctuaciones suaves e isótropas apenas perceptibles (sin hebras ni dirección preferente).
+- **Recalentamiento / Big Bang caliente**: calentamiento térmico uniforme e isótropo en todo el campo visual (sin centro ni filamentos turbulentos), enfriándose de forma continua hasta coincidir exactamente con el estado del plasma de quarks en el cruce electrodébil.
+- **Plasma de quarks y gluones**: fluido casi perfecto, opaco, homogéneo y en calma (sin filamentos turbulentos), con incandescencia blanco-azulada de Rayleigh-Jeans y escala logarítmica de brillo.
+- **Época hadrónica y nucleosíntesis**: cruce analítico suave de la cromodinámica cuántica a ~156,5 MeV con potencial químico casi nulo (sin descenso térmico brusco ni grumos). El cambio respecto a los quarks es de contenido de partículas (confinamiento en protones y neutrones), no de textura: el baño sigue homogéneo y opaco, distinguiéndose suavemente por radiancia y bloom más contenidos hasta enfriarse en ámbar-naranja antes de la recombinación (en nucleosíntesis fija ~75 % H y ~25 % He en masa).
 
 ## `cmbContrast`
 
-**Contraste del fondo de microondas.** Las fluctuaciones de temperatura en el fondo cósmico de microondas tienen una amplitud real de apenas una parte en 100 000 ($\Delta T / T \sim 10^{-5}$). La escena usa ruido sintético a varias escalas y exagera el contraste. Las manchas amplias modulan la emisión del plasma antes de que se despeje la bruma. El mismo patrón se revela gradualmente en el cielo.
+**Contraste del fondo de microondas.** Las fluctuaciones de temperatura en el fondo cósmico de microondas tienen una amplitud real de apenas una parte en 100 000 ($\Delta T / T \sim 10^{-5}$, decenas de microkelvin). La escena usa un patrón sintético multiescala (~1°) con contraste exagerado unas $10^4$ veces (`CMB_CONTRAST_EXAGGERATION`) para que sea visible al despejarse la bruma. No es el mapa real de Planck 2018, porque ese mapa representa la esfera celeste vista desde la Tierra y no el medio visto desde dentro.
 
 ## `separation`
 
@@ -70,7 +70,7 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 
 ## `structure`
 
-**Estructura.** La distribución de materia se calcula a partir de un campo gaussiano aleatorio con el espectro de potencia lineal $P(k) \propto k^{n_s} T(k)^2$ de Eisenstein y Hu (1998), normalizado a $\sigma_8 = 0,8102$ hoy (Planck 2018). Las posiciones y densidades siguen la aproximación truncada de Zel'dovich (Coles et al. 1993) y los autovalores del tensor de deformación, modulados por el factor de crecimiento lineal $D(a)$ (Heath 1977).
+**Estructura.** La distribución de materia es un esquema estadístico —no un mapa real de galaxias observadas— calculado a partir de un campo gaussiano aleatorio con el espectro de potencia lineal $P(k) \propto k^{n_s} T(k)^2$ de Eisenstein y Hu (1998), normalizado a $\sigma_8 = 0,8102$ hoy (Planck 2018). Las posiciones y densidades siguen la aproximación truncada de Zel'dovich (Coles et al. 1993) y los autovalores del tensor de deformación, modulados por el factor de crecimiento lineal $D(a)$ (Heath 1977).
 
 ## `density`
 
@@ -96,34 +96,42 @@ Las ventanas de aparición usan la edad del modelo en la parada correspondiente.
 
 | Hito | Ventana visual |
 | --- | --- |
-| Planck | Espuma desde el primer fotograma. La agitación se atenúa entre 10⁻⁴⁰ y 10⁻³⁶ s. |
-| Inflación | Las hebras entran del 95 % al 100 % de la edad de la parada y se estiran hasta el recalentamiento. |
-| Recalentamiento | El destello crece del 95 % al 100 % y mantiene el máximo hasta 10⁻²⁹·⁵ s. |
-| Quarks | El plasma se enfría desde el fin del máximo hasta el cruce electrodébil, donde se alcanza el estado de quarks. |
-| Hadrones | Los grumos entran del 95 % al 100 % y se disipan al bajar la temperatura de 10¹¹ a 10⁹·⁵ K. |
-| Nucleosíntesis | El relieve suave aparece del 95 % al 100 % y se atenúa al bajar de 10⁵·⁷ a 10⁴·² K. |
-| Recombinación | Las manchas aparecen del 95 % al 100 %. Después se despeja la bruma según la licencia de bruma. |
+| Planck | Velo epistémico uniforme desde el primer fotograma, sin estructura ni turbulencia. |
+| Inflación | Transición suave hacia el vacío índigo casi uniforme e isótropo (sin hebras ni bandas). |
+| Recalentamiento | Calentamiento uniforme e isótropo en todo el campo del 95 % al 100 % y enfriamiento continuo hasta el cruce electrodébil. |
+| Quarks | Baño térmico opaco y homogéneo en calma desde el cruce electrodébil. |
+| Hadrones | Transición suave a través del cruce analítico QCD (sin grumos ni saltos bruscos), atenuando suavemente la radiancia y el bloom. |
+| Nucleosíntesis | Baño homogéneo y opaco en calma con suelo de luminancia elevado (`plasmaFloor`), enfriándose hacia el ámbar de la recombinación. |
+| Recombinación | El patrón sintético aparece del 95 % al 100 %. Después se despeja la bruma según la licencia de bruma. |
 | Edad oscura | Al apagarse el brillo térmico aparecen capas difusas de gas neutro en deriva lenta, plenas al cruzar el umbral de Draper; el contraste y el agrupamiento crecen logarítmicamente hasta Primeras estrellas y el velo cede a la capa de gas iluminado tras el encendido. |
 | Primeras estrellas | Se activan las capas de puntos justo en la parada. El colapso de cada pico rige la aparición de las galaxias. |
 | Reionización | Las burbujas siguen la fracción de ionización, con máximo en la parada y sin señal visible en los extremos. |
-| Vía Láctea | La etiqueta identifica la galaxia desde la parada. El campo mantiene el crecimiento calculado. |
+| Vía Láctea | La etiqueta identifica la galaxia espiral representativa desde la parada (solapada con el final de la reionización). El campo mantiene el crecimiento calculado. |
 | Sistema Solar | La cámara se acerca a la galaxia señalada durante todo el tramo desde Vía Láctea, en tiempo logarítmico, y el disco aparece gradualmente con esa aproximación. La aproximación al planeta empieza en la parada solar. |
 | Tierra | El seguimiento y el crecimiento ilustrativo se completan entre las paradas solar y terrestre. Se conserva el 42 % de opacidad del disco y se atenúa el fondo de galaxias un 90 %. |
 | Hoy | Desde la Tierra hasta Hoy se disuelve la vista local y se recupera la red cósmica completa. |
 
 ## `grading`
 
-**Etalonaje y postproceso.** La composición en pantalla utiliza mapeo de tonos ACES Filmic para preservar los matices de luminosidad sin saturar bruscamente en blanco, viñeteado óptico suave hacia las esquinas y un grano muy fino (0,02) para evitar bandas de color en los degradados del plasma. En el régimen de plasma opaco la saturación se mantiene en 1,0 (frente a 1,2 en la red cósmica tardía) para respetar fielmente el tono de cuerpo negro sin exagerar el azul en el límite de Rayleigh-Jeans; además, durante la nucleosíntesis se eleva el suelo de luminancia y se suaviza el contraste de los valles (`plasmaFloor`) para leerla como incandescencia calmada.
+**Etalonaje y postproceso.** La composición en pantalla utiliza mapeo de tonos ACES Filmic para preservar los matices de luminosidad sin saturar bruscamente en blanco, viñeteado óptico suave hacia las esquinas y un grano muy fino (0,02) para evitar bandas de color en los degradados del plasma. En el régimen de plasma opaco la saturación se mantiene en 1,0 (frente a 1,2 en la red cósmica tardía) para respetar fielmente el tono de cuerpo negro sin exagerar el azul en el límite de Rayleigh-Jeans; además, durante la nucleosíntesis se eleva de forma uniforme el suelo de luminancia (`plasmaFloor`) para leerla como incandescencia homogénea calmada.
 
 ## `reionizationBubbles`
 
-**Burbujas de reionización.** La fracción global de hidrógeno reionizado $x_{\mathrm{H}}(z)$ sale directamente del modelo en tangente hiperbólica de Planck 2018 (`planck2018-vi`, `lewis2008`, con $z_{\mathrm{re}} = 7{,}82$ y $\Delta z = 0{,}5$: 50 % ionizado en la parada de reionización y ~98 % en la de la Vía Láctea). Lo que es licencia visual es su puesta en escena: la geometría volumétrica tridimensional de las burbujas sobre la textura de ruido, el resplandor cian de los frentes de fotoionización y la tenue bruma del gas neutro restante.
+**Burbujas de reionización.** La fracción global de hidrógeno reionizado $x_{\mathrm{H}}(z)$ sale directamente del modelo en tangente hiperbólica de Planck 2018 (`planck2018-vi`, `lewis2008`, con $z_{\mathrm{re}} = 7{,}82$ y $\Delta z = 0{,}5$: 50 % ionizado en la parada de reionización y ~98 % en la de la Vía Láctea), cubriendo el intervalo desde $z = 15$ hasta $z = 5{,}3$ donde se sitúan galaxias observadas tempranas como MoM-z14 y JADES-GS-z14-0. Lo que es licencia visual es su puesta en escena: la geometría volumétrica tridimensional de las burbujas sobre la textura de ruido, el resplandor cian de los frentes de fotoionización y la tenue bruma del gas neutro restante.
 
 ## `milkyWayPin`
 
-**Posición de la Vía Láctea.** En la caja periódica de la red cósmica se señala ilustrativamente una galaxia espiral representativa para contextualizar espacialmente el nacimiento de nuestra galaxia, la posterior formación del Sistema Solar y el surgimiento de la Tierra.
+**Posición de la Vía Láctea.** En la caja periódica de la red cósmica se señala ilustrativamente una galaxia espiral luminosa representativa para contextualizar espacialmente el nacimiento de nuestra galaxia (solapado con el final de la reionización), la posterior formación del Sistema Solar y el surgimiento de la Tierra.
 
 
 ## `localView`
 
 **Primeros planos del Sistema Solar y la Tierra.** La cámara se acerca al Sol joven dentro de la galaxia que representa la Vía Láctea y sigue a la Tierra en formación por el plano del disco de polvo. Los cuerpos comparten perspectiva y movimiento de cámara con la red cósmica. Ampliamos los tamaños y las distancias locales para que se distingan. La trayectoria de la cámara, las órbitas, los ritmos de crecimiento y rotación, la superficie incandescente y los colores son ilustrativos. El crecimiento del campo galáctico y el tiempo entre épocas siguen el modelo.
+
+## `opticalHorizon`
+
+**Horizonte óptico.** Tres modulaciones sutiles en el pase final (`GRADING_FRAGMENT_SHADER`, mediante `uOpticalHorizon` y `uHorizonPhase`, sin pases ni texturas adicionales) hacen perceptible cuándo la luz está atrapada, cuándo se libera y dónde termina el conocimiento confirmado:
+
+- **Presión fotónica en el plasma opaco** (`opticalPressure = haze * visible`): una envolvente luminosa periférica muy tenue y un pulso isótropo lento (pausado con `prefers-reduced-motion`) traducen visualmente el corto recorrido libre medio de los fotones antes de la recombinación.
+- **Liberación en la recombinación** (`clearingRelease = 4 * haze * (1 - haze) * visible`): al caer la profundidad óptica en `z*`, esa envolvente se libera brevemente hacia el exterior mientras la primera luz empieza a viajar libre.
+- **Velo epistémico en el tramo especulativo** (`epistemicVeil`): un velo esmerilado sutil en los bordes señala la frontera de incertidumbre teórica en Planck, inflación y recalentamiento, y desaparece de golpe al alcanzar el cruce electrodébil donde comienza la física probada.

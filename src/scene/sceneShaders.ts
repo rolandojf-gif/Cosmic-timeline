@@ -17,52 +17,28 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
   precision highp sampler3D;
   uniform sampler3D uNoise;
   uniform vec3 uOrigin;
-  uniform float uDarkVeil, uDarkProgress, uCmbReveal;
-  uniform float uTime, uHaze, uIntensity, uTurbulence, uCmbLevel, uLow, uHigh, uSigma, uEmit, uStretch, uClump, uFloor, uIonized, uReion;
+  uniform float uDarkVeil, uDarkProgress, uCmbReveal, uThermalVeil;
+  uniform float uTime, uHaze, uIntensity, uCmbLevel, uSigma, uEmit, uIonized, uReion;
   uniform vec3 uColour, uCmbHot, uCmbCold;
   in vec3 vDir;
   out vec4 fragColour;
 
   float n3(vec3 p) { return texture(uNoise, p).r; }
 
-  // Turbulent density: domain-warped, ridged noise (filaments of hot
-  // plasma); finer, more contorted and faster when hotter.
-  // Loop-invariant factors are precomputed once per pixel in main().
-  float density(
-    vec3 p,
-    float f,
-    float sFactor,
-    float invSFactor,
-    float tSpeed,
-    float warpAmp,
-    float aWeight,
-    bool doStretch,
-    bool doClump
-  ) {
-    vec3 q = p * f;
-    // Anisotropic hyperluminal metric stretching during cosmic inflation
-    if (doStretch) {
-      q = vec3(q.x * sFactor, q.y * sFactor, q.z * invSFactor);
-    }
-    vec3 qWarp = q * 0.4;
-    vec3 warp = vec3(
-      n3(qWarp + vec3(0.0, 0.0, tSpeed)),
-      n3(qWarp + vec3(0.31, tSpeed, 0.17)),
-      n3(qWarp + vec3(tSpeed, 0.53, 0.71))
-    );
-    q += (warp - 0.5) * warpAmp;
-    float a = n3(q);
-    float b = n3(q * 2.3 + 0.37);
-    float c = n3(q * 5.3 + 0.11);
-    float ridge = 1.0 - abs(2.0 * b - 1.0);
-    float r3 = ridge * ridge * ridge * uTurbulence;
-    float d = a * aWeight + r3 * 0.4 + c * 0.1;
-    // Nucleon confinement across hadron epoch: fluid breaks into discrete, dense globules
-    if (doClump) {
-      float globules = smoothstep(0.44, 0.72, b) * 1.35;
-      d = mix(d, globules, uClump * 0.75);
-    }
-    return smoothstep(uLow, uHigh, d);
+  // Homogeneous, isotropic volumetric medium, but alive: broad smooth
+  // thermal undulation at several depths with slow drift, so being inside
+  // an opaque plasma reads as pressure and depth, never as a flat colour
+  // field. No ridge filaments, no anisotropic stretch, no clumps, no
+  // bands: the contrast is declared micro-fluctuation exaggeration, and
+  // uThermalVeil scales it from speculative quiet to quark-plasma glare.
+  float density(vec3 p, float tSpeed) {
+    vec3 q = p * 0.30;
+    float broad = n3(q + vec3(tSpeed, -tSpeed * 0.7, tSpeed * 0.5));
+    float mid = n3(q * 1.9 + vec3(-tSpeed * 0.6, tSpeed * 0.8, 0.37));
+    float fine = n3(q * 4.3 + vec3(tSpeed * 1.7, 0.61, -tSpeed * 1.3));
+    float field = broad * 0.55 + mid * 0.30 + fine * 0.15;
+    float contrast = mix(0.30, 1.05, uThermalVeil);
+    return clamp(0.5 + (field - 0.5) * 2.0 * contrast, 0.02, 0.98);
   }
 
   // Microwave-background pattern on the sky: blobs of about a degree
@@ -70,7 +46,6 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
   float cmb(vec3 dir) {
     vec3 p = dir * 2.0;
     float v = (n3(p) - 0.5) * 0.5 + (n3(p * 2.7 + 0.2) - 0.5) * 0.6 + (n3(p * 6.3 + 0.7) - 0.5) * 0.3 + (n3(p * 14.0 + 0.4) - 0.5) * 0.12;
-    if (uTurbulence > 0.1) return clamp(v * 2.6, -1.0, 1.0);
     float broad = n3(dir * 0.74 + 0.31) - 0.5;
     return clamp(v * 2.1 + broad * 2.6, -1.0, 1.0);
   }
@@ -85,22 +60,11 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
     float hotness = 0.5;
     if (uCmbLevel > 0.0 || reveal > 0.0) hotness = smoothstep(-0.7, 0.9, cmb(dir));
     if (uHaze > 0.001) {
-      // Precompute loop-invariant terms once per pixel instead of 28 times.
-      float f = mix(0.45, 1.5, uTurbulence);
-      bool doStretch = uStretch > 0.001;
-      float sFactor = 1.0 + uStretch * 6.5;
-      float invSFactor = 1.0 / sFactor;
-      float tSpeed = uTime * mix(0.003, 0.014, uTurbulence);
-      float warpAmp = mix(0.5, 1.6, uTurbulence);
-      float aWeight = 0.9 - 0.4 * uTurbulence;
-      bool doClump = uClump > 0.001;
-      bool hasFloor = uFloor > 0.001;
-      vec3 deep = uColour * mix(0.3, 0.76, uFloor);
-      vec3 hot = mix(uColour, vec3(1.0), 0.6);
-      float baseEmit = mix(0.12, 0.68, uFloor);
-      float peakEmit = mix(uEmit, uEmit * 0.92, uFloor);
+      float tSpeed = uTime * mix(0.004, 0.016, uThermalVeil);
+      vec3 hot = mix(uColour, vec3(1.0), 0.35);
+      float radiance = 0.4 + 0.75 * uEmit;
       bool doFlare = uIntensity > 1.0;
-      float flare = (uIntensity - 1.0) * 4.0;
+      float flare = (uIntensity - 1.0) * 3.0;
       float calm = max(reveal, 1.0 - uHaze);
       float emerge = 1.0 - uHaze * uHaze;
       vec3 cmbBase = mix(uCmbCold, uCmbHot, 0.5) * 0.9;
@@ -114,21 +78,19 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
       float s = 0.02;
       for (int i = 0; i < 28; i++) {
         vec3 p = uOrigin + dir * s;
-        float d = density(p, f, sFactor, invSFactor, tSpeed, warpAmp, aWeight, doStretch, doClump);
-        if (hasFloor) {
-          d = mix(d, 0.28 + 0.72 * d, uFloor);
-        }
-        float sigma = mix(0.05, 2.0, d) * hazeSigma;
+        float d = density(p, tSpeed);
+        float sigma = mix(0.35, 1.5, d) * hazeSigma;
         float ds = 0.015 + s * 0.15;
-        vec3 emission = mix(mix(deep, uColour, smoothstep(0.0, 0.6, d)), hot, smoothstep(0.6, 1.0, d)) * (baseEmit + peakEmit * d * d * d);
-        // Reheating: incandescent volumetric flash ignites the entire volume at once
+        vec3 baseCol = mix(uColour * 0.22, hot, clamp(d * 1.2, 0.0, 1.0));
+        vec3 emission = baseCol * radiance * mix(0.16, 1.75, d * d);
+        // Reheating: uniform isotropic thermal flash ignites the entire volume at once
         if (doFlare) {
-          emission += vec3(1.0, 0.98, 0.91) * flare * (0.5 + 0.5 * d);
+          emission += vec3(1.0, 0.98, 0.91) * flare;
         }
         // Near recombination the plasma is calm: what remains are the hotter
         // and colder regions of the microwave-background pattern.
         if (calm > 0.0) {
-          vec3 cmbPatch = mix(cmbBase, mix(cmbColdScaled, cmbHotScaled, d) * (0.15 + 1.6 * d * d), emerge);
+          vec3 cmbPatch = mix(cmbBase, mix(cmbColdScaled, cmbHotScaled, hotness) * (0.15 + 1.6 * hotness * hotness), emerge);
           emission = mix(emission, cmbPatch, calm);
         }
         float absorbed = 1.0 - exp(-sigma * ds * 6.0);
@@ -139,36 +101,43 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
         if (transmittance < 0.0001) break;
         s += ds;
       }
-      colour += transmittance * uColour * mix(0.15, 0.65, uFloor);
+      colour += transmittance * uColour * 0.25 * radiance;
       colour *= uIntensity * uHaze;
-      // Broad, gently moving clumps keep bright hadron clouds legible
-      // after tone mapping. A milder modulation survives during cooling.
-      if (doClump || hasFloor) {
-        vec3 layer = dir * 2.3 + uTime * 0.006;
-        float cloudDensity = n3(layer) * 0.68 + n3(layer * 3.2) * 0.32;
-        float relief = smoothstep(0.35, 0.67, cloudDensity);
-        colour *= mix(1.0, 0.09 + 0.82 * relief * relief, smoothstep(0.0, 0.64, uClump));
-        colour *= mix(1.0, 0.58 + 0.78 * relief, uFloor);
+    }
+    if (uThermalVeil > 0.001 && uHaze > 0.001) {
+      // The opaque raymarch averages itself flat, so the living part of
+      // the plasma is layered on top like the dark-ages veil: soft
+      // volumetric sheets at several depths, drifting slowly, hotter and
+      // colder patches of one homogeneous bath. Declared exaggeration of
+      // micro-fluctuations, no filaments, clumps or point sources.
+      vec3 veil = vec3(0.0);
+      float trans = 1.0;
+      for (int i = 0; i < 12; i++) {
+        float fi = float(i);
+        float depth = 0.10 + fi * 0.13;
+        vec3 p = uOrigin * 0.30 + dir * depth;
+        p += vec3(uTime * 0.006, -uTime * 0.004, uTime * 0.005) * (1.5 - depth * 0.4);
+        vec3 q = p * 0.85;
+        vec3 warp = vec3(
+          n3(q * 0.4 + vec3(0.0, 0.0, uTime * 0.003)),
+          n3(q * 0.4 + vec3(0.37, uTime * 0.002, 0.19)),
+          n3(q * 0.4 + vec3(uTime * 0.0025, 0.53, 0.71))
+        );
+        q += (warp - 0.5) * 0.55;
+        float field = n3(q) * 0.68 + n3(q * 2.3 + 0.31) * 0.24 + n3(q * 5.0 + 0.73) * 0.08;
+        float dens = smoothstep(0.28, 0.85, field);
+        vec3 cold = uColour * 0.10;
+        vec3 hot = mix(uColour, vec3(1.0), 0.45) * 1.15;
+        vec3 emission = mix(cold, hot, dens * dens);
+        float absorbed = 1.0 - exp(-dens * 0.34);
+        veil += trans * absorbed * emission;
+        trans *= 1.0 - absorbed * 0.6;
       }
+      colour = mix(colour, veil * (0.35 + 0.85 * uIntensity), uThermalVeil * 0.80);
     }
     if (uCmbLevel > 0.0) {
       vec3 sky = mix(uCmbCold * 0.5, uCmbHot * 1.4, hotness) * (0.12 + 1.6 * hotness * hotness);
       colour += sky * uCmbLevel * 1.4;
-    }
-    // Abstract ribbons on the sky, with no origin or vanishing point.
-    // Stretch along a tilted axis and cool the crests as inflation proceeds.
-    if (uStretch > 0.001) {
-      vec3 p = dir;
-      p.y += 0.32 * p.x;
-      p.y += 0.19 * (n3(dir * 0.8 + 0.3) - 0.5);
-      p *= vec3(1.2 - uStretch, 3.8, 0.7);
-      p.x += uTime * 0.012;
-      float field = n3(p) * 0.62 + n3(p * 2.4 + 0.37) * 0.28 + n3(p * 6.1) * 0.1;
-      float strand = 1.0 - smoothstep(0.0, 0.085, abs(field - 0.54));
-      float veil = smoothstep(0.32, 0.76, field);
-      vec3 tint = mix(vec3(0.42, 0.29, 0.98), vec3(0.13, 0.23, 0.74), uStretch);
-      float strength = smoothstep(0.0, 0.3, uStretch) * (1.0 - smoothstep(0.2, 0.8, uHaze));
-      colour += strength * tint * (0.024 + 0.38 * veil * veil + strand * strand * 0.11);
     }
     if (uDarkVeil > 0.0) {
       // Dark ages: no stars, but not an empty black cut either. Neutral
@@ -433,16 +402,38 @@ export const GRADING_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D tDiffuse;
   uniform float uSeed;
   uniform float uSaturation;
+  uniform vec3 uOpticalHorizon;
+  uniform float uHorizonPhase;
   varying vec2 vUv;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uSeed) * 43758.5453); }
   void main() {
     vec4 c = texture2D(tDiffuse, vUv);
     c.rgb = ACESFilmicToneMapping(c.rgb);
     c = sRGBTransferOETF(c);
+    float edgeDist = length(vUv - 0.5) * 2.0;
+    float rim = smoothstep(0.45, 1.35, edgeDist);
     float vignette = mix(1.0, smoothstep(1.15, 0.35, length(vUv - 0.5) * 1.4), 0.55);
     float grain = (hash(vUv * 1000.0) - 0.5) * 0.02;
     float luma = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
     vec3 graded = mix(vec3(luma), c.rgb, uSaturation);
+
+    // opticalHorizon licence: observer-frame horizon cues in the final grading
+    // pass (zero extra passes, zero extra textures).
+    // 1. Opaque established-physics plasma: enclosing peripheral luminous pressure.
+    float breath = 0.85 + 0.15 * sin(uHorizonPhase * 0.7);
+    float pressure = uOpticalHorizon.x * breath;
+    vignette = mix(vignette, vignette * 0.88, pressure * rim);
+    graded += vec3(0.04, 0.045, 0.055) * pressure * rim;
+
+    // 2. Recombination clearing: gossamer outward luminance as first light frees.
+    float releaseWave = smoothstep(0.35, 0.95, edgeDist) * (1.0 - smoothstep(0.95, 1.55, edgeDist));
+    vignette = mix(vignette, 1.0, uOpticalHorizon.y * 0.35);
+    graded += vec3(0.14, 0.095, 0.045) * uOpticalHorizon.y * releaseWave;
+
+    // 3. Speculative tier: frosted epistemic uncertainty edge veil, clearing at tEW.
+    float veilMask = uOpticalHorizon.z * smoothstep(0.4, 1.35, edgeDist);
+    graded = mix(graded, vec3(0.18, 0.16, 0.24), veilMask * 0.22);
+
     gl_FragColor = vec4(graded * vignette + grain, 1.0);
   }
 `;

@@ -15,6 +15,7 @@ import {
   ELECTROWEAK_CROSSOVER_GEV,
   PLANCK2018,
   PLANCK2018_DERIVED,
+  QCD_CROSSOVER_GEV,
   gevToKelvin,
   reionizationFraction,
   type Cosmology,
@@ -41,7 +42,8 @@ export type LicenceId =
   | 'grading'
   | 'reionizationBubbles'
   | 'milkyWayPin'
-  | 'localView';
+  | 'localView'
+  | 'opticalHorizon';
 
 export const VISUAL_LICENCES: readonly LicenceId[] = [
   'controlScale',
@@ -62,6 +64,7 @@ export const VISUAL_LICENCES: readonly LicenceId[] = [
   'reionizationBubbles',
   'milkyWayPin',
   'localView',
+  'opticalHorizon',
 ];
 
 // ---------------------------------------------------------------------------
@@ -97,6 +100,9 @@ export const REHEAT_PEAK_INTENSITY = 1.25;
 export const REHEAT_PEAK_BLOOM = 1.15;
 /** plasma: emission gain of the deconfined quark plasma. */
 export const QUARK_EMIT = 3.6;
+
+/** cmbContrast: factor by which the synthetic CMB anisotropy contrast is exaggerated (~1e4 vs ~1e-5 real). */
+export const CMB_CONTRAST_EXAGGERATION = 1e4;
 
 /** haze: after last scattering the fog clears over this factor in 1 + z. */
 export const HAZE_CLEARING_FACTOR = 1.5;
@@ -173,12 +179,20 @@ export interface VisualState {
   readonly clump: number;
   /** Calm lifted emission floor in post-annihilation cooling plasma (nucleosynthesis). */
   readonly plasmaFloor: number;
+  /** Living opaque thermal veil strength, 0 to 1: depth, drift and declared micro-fluctuation contrast. */
+  readonly thermalVeil: number;
   /** Post-process saturation: 1.0 in opaque plasma (true blackbody hue), 1.2 in late cosmos. */
   readonly gradingSaturation: number;
   /** Fraction of cosmic hydrogen reionized after recombination (Planck tanh model), [0, 1]. */
   readonly ionizedFraction: number;
   /** Volumetric reionization bubble visibility envelope, peaking at 50% ionization, [0, 1]. */
   readonly reionBubbles: number;
+  /** opticalHorizon: peripheral luminous pressure in opaque established-physics plasma, [0, 1]. */
+  readonly opticalPressure: number;
+  /** opticalHorizon: gossamer outward clearing release as optical depth drops at recombination, [0, 1]. */
+  readonly clearingRelease: number;
+  /** opticalHorizon: frosted uncertainty edge veil in the speculative tier, clearing at tEW, [0, 1]. */
+  readonly epistemicVeil: number;
 }
 
 export interface VisualMap {
@@ -216,13 +230,12 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
   // below), so the reheating cool-down ends on it without a jump.
   const log10TEW = Math.log10(gevToKelvin(ELECTROWEAK_CROSSOVER_GEV));
   const quarkIntensity = 0.3 + 0.025 * Math.max(0, log10TEW - Math.log10(3000));
-  const quarkTurbulence = clamp01((log10TEW - 3.4) / 12);
+  const quarkTurbulence = 0;
   const quarkBloom = 0.95;
   const zStar = PLANCK2018_DERIVED.zStar.value;
   const firstStars = epochs.find((e) => e.id === 'firstStars');
   if (!firstStars) throw new Error('visualMap: no first-stars epoch');
-  const hadrons = epochs.find((e) => e.id === 'hadrons')!.anchor;
-  const synthesis = epochs.find((e) => e.id === 'nucleosynthesis')!.anchor;
+  const log10TQCD = Math.log10(gevToKelvin(QCD_CROSSOVER_GEV));
   const recombination = epochs.find((e) => e.id === 'recombination')!.anchor;
   const milkyWay = epochs.find((e) => e.id === 'milkyWay')!;
   const solar = epochs.find((e) => e.id === 'solarSystem')!;
@@ -253,59 +266,63 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         let bloomThreshold = 0.6;
         let stretch = 0;
         let clump = 0;
+        let thermalVeil = 0.35;
 
         if (lg <= -36.0) {
-          // Planck era, quantum foam: a dim violet medium with fast, fine
-          // shimmering ripples. Fades into the start of inflation at lg = -36.
+          // Planck era ("here we do not know"): quiet, nearly uniform,
+          // featureless muted violet-slate veil with zero directional or
+          // filamental structure. Fades smoothly into inflation at lg = -36.
           const k = smoothstep((lg + 40) / 4);
-          turbulence = 0.85 - 0.80 * k;
-          intensity = 0.40 - 0.22 * k;
-          haze = 0.75 - 0.55 * k;
-          emit = 2.4 - 2.05 * k;
-          cmbLevel = 0.30 * (1 - k);
-          cmbHot = [0.80, 0.55, 1.00];
-          cmbCold = [0.30, 0.18, 0.60];
-          bloomStrength = 0.70 - 0.40 * k;
-          bloomThreshold = 0.60 + 0.15 * k;
+          turbulence = 0;
+          intensity = 0.32 - 0.12 * k;
+          haze = 0.80 - 0.30 * k;
+          emit = 0.80 - 0.35 * k;
+          cmbLevel = 0;
+          bloomStrength = 0.35 - 0.05 * k;
+          bloomThreshold = 0.70 + 0.05 * k;
           colour = SPECULATIVE_COLOUR;
-          stretch = 0.3 * arriving(t, 1e-36);
+          stretch = 0;
+          thermalVeil = 0.38 - 0.13 * k;
         } else if (t <= (1 - FEATURE_LEAD) * 1e-32) {
-          // Inflation: exponential metric stretching flattens the foam into
-          // long hyperluminal vacuum streaks, supercooling into a dark indigo void.
+          // Inflation: almost perfectly uniform, isotropic, dim deep-indigo
+          // vacuum with zero streaks, bands, or preferred axis.
           const s = smoothstep((lg + 36.0) / 4.0);
-          turbulence = 0.05 - 0.02 * s;
-          intensity = 0.18 - 0.03 * s;
-          haze = 0.20 - 0.04 * s;
-          emit = 0.35 - 0.10 * s;
+          turbulence = 0;
+          intensity = 0.20 - 0.04 * s;
+          haze = 0.50 - 0.10 * s;
+          emit = 0.45 - 0.10 * s;
           cmbLevel = 0;
           bloomStrength = 0.30;
           bloomThreshold = 0.75;
           colour = mixTriple(SPECULATIVE_COLOUR, INFLATION_COLOUR, s);
-          stretch = 0.3 + 0.7 * s;
+          stretch = 0;
+          thermalVeil = 0.25;
         } else {
-          stretch = clamp01(1 - (lg + 32.0) / 2.5);
+          stretch = 0;
           // Reheating, the hot Big Bang: the inflaton decays and fills all of
-          // space at once with hot plasma. No centre, no outside: the whole
-          // field ignites. A brief peak, then it cools into the quark plasma
-          // and ends exactly on its state at the electroweak crossover.
+          // space uniformly at once with hot isotropic plasma. No centre, no
+          // outside, no turbulent filaments. Cools smoothly into the quark
+          // plasma state at the electroweak crossover.
           const quarkColour = SATURATION_SRGB;
           if (lg < REHEAT_PEAK_FROM) {
             const r = arriving(t, 1e-32);
-            intensity = 0.15 + (REHEAT_PEAK_INTENSITY - 0.15) * r;
+            intensity = 0.16 + (REHEAT_PEAK_INTENSITY - 0.16) * r;
             colour = mixTriple(INFLATION_COLOUR, REHEAT_COLOUR, r);
             bloomStrength = 0.30 + (REHEAT_PEAK_BLOOM - 0.30) * r;
             bloomThreshold = 0.75 - 0.25 * r;
-            turbulence = 0.03 + 0.97 * r;
-            emit = 0.25 + (QUARK_EMIT - 0.25) * r;
-            haze = 0.16 + 0.84 * r;
+            turbulence = 0;
+            emit = 0.35 + (QUARK_EMIT - 0.35) * r;
+            haze = 0.40 + 0.60 * r;
+            thermalVeil = 0.25 + 0.75 * r;
           } else if (lg < REHEAT_PEAK_TO) {
             intensity = REHEAT_PEAK_INTENSITY;
             colour = REHEAT_COLOUR;
             bloomStrength = REHEAT_PEAK_BLOOM;
             bloomThreshold = 0.5;
-            turbulence = 1;
+            turbulence = 0;
             emit = QUARK_EMIT;
             haze = 1;
+            thermalVeil = 1;
           } else {
             // Most of the decay happens early, so the long run up to the
             // electroweak crossover reads as the plasma, not as the flash.
@@ -315,9 +332,10 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
             colour = mixTriple(REHEAT_COLOUR, quarkColour, cool);
             bloomStrength = REHEAT_PEAK_BLOOM + (quarkBloom - REHEAT_PEAK_BLOOM) * cool;
             bloomThreshold = 0.5 + 0.05 * cool;
-            turbulence = 1 - (1 - quarkTurbulence) * cool;
+            turbulence = quarkTurbulence;
             emit = QUARK_EMIT;
             haze = 1;
+            thermalVeil = 1;
           }
         }
 
@@ -354,9 +372,13 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           protoEarth: 0,
           clump,
           plasmaFloor: 0,
+          thermalVeil,
           gradingSaturation: 1.2 - 0.2 * haze,
           ionizedFraction: 0,
           reionBubbles: 0,
+          opticalPressure: 0,
+          clearingRelease: 0,
+          epistemicVeil: 1,
         };
       }
       const p = state.physical;
@@ -374,19 +396,17 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
       const intensity = visible * (0.3 + 0.025 * Math.max(0, Math.log10(T / 3000)));
       const log10T = Math.log10(T);
 
-      // plasma licence: the QCD crossover (T ≈ 155 MeV, log10 T ≈ 12.25) is the
-      // visible boundary between quarks and hadrons. Above it the deconfined
-      // plasma is finer, more agitated and brighter; below it (confinement and
-      // annihilation) the fluid calms. `hadronEra` limits the clumping to the
-      // hadron epoch. Below hadrons (nucleosynthesis through warm radiation era),
-      // `plasmaFloor` lifts the dark valleys and softens density contrast so the
-      // Rayleigh-Jeans blackbody reads as calm incandescence rather than dark blue.
-      const qcdFactor = 1 - arriving(t, hadrons);
-      const hadronEra = (1 - qcdFactor) * smoothstep((log10T - 9.5) / 1.5);
-      const plasmaFloor = smoothstep((log10T - 4.2) / 1.5) * arriving(t, synthesis);
-      const baseTurbulence = clamp01((log10T - 3.4) / 12);
-      const turbulence = clamp01(baseTurbulence * (1 - 0.4 * hadronEra) * (1 - 0.18 * plasmaFloor));
-      const emit = 3.0 + 0.6 * qcdFactor - 0.8 * hadronEra;
+      // plasma licence: homogeneous, optically thick fluid bath across quarks,
+      // hadrons and nucleosynthesis (zero turbulence, zero clumps, zero wavy
+      // relief). Across the analytic QCD crossover (T_QCD ~ 156.5 MeV) and
+      // subsequent cooling, radiance and bloom soften smoothly from brilliant
+      // Rayleigh-Jeans incandescence toward warm amber-orange at recombination.
+      const quarkState = smoothstep((log10T - log10TQCD) / 2.0);
+      const hadronState = smoothstep((log10T - 9.5) / 2.7);
+      const plasmaFloor = 0;
+      const turbulence = 0;
+      const thermalVeil = haze * visible * (0.5 + 0.18 * hadronState + 0.32 * quarkState);
+      const emit = 1.9 + 0.5 * hadronState + 1.2 * quarkState;
       const contrastGain = 1 + 7 * (1 - smoothstep((D - 0.05) / 0.25));
 
       // Reionization history (Planck 2018 VI / Lewis 2008 tanh model): applies
@@ -419,7 +439,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
       const halo = 0.6 - 0.25 * lateness;
 
       const bloomStrength = haze > 0.5
-        ? 0.9 + 0.05 * qcdFactor - 0.12 * hadronEra
+        ? 0.65 + 0.13 * hadronState + 0.17 * quarkState
         : haze > 0.05
           ? 0.6
           : 0.5 - 0.2 * lateness;
@@ -473,11 +493,15 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         orbitPhase: towardsEarth,
         solarDisc,
         protoEarth,
-        clump: hadronEra,
+        clump: 0,
         plasmaFloor,
+        thermalVeil,
         gradingSaturation,
         ionizedFraction,
         reionBubbles,
+        opticalPressure: haze * visible,
+        clearingRelease: 4 * haze * (1 - haze) * visible,
+        epistemicVeil: 0,
       };
     },
   };

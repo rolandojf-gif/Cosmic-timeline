@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GYR, JULIAN_YEAR, PLANCK_TIME, createCosmology } from '../../src/physics';
-import { EPOCHS, resolveEpochs, type EpochId } from '../../src/timeline';
+import { EPOCHS, evidenceLevel, resolveEpochs, type EpochId } from '../../src/timeline';
 
 const cosmology = createCosmology();
 const resolved = resolveEpochs(cosmology, EPOCHS);
@@ -60,6 +60,25 @@ describe('epoch list', () => {
     }
   });
 
+  it('keeps every landmark strictly inside its parent epoch interval', () => {
+    for (const e of resolved) {
+      for (const l of e.landmarks) {
+        expect(l.time, `${e.id}.${l.id} >= start`).toBeGreaterThanOrEqual(e.start);
+        expect(l.time, `${e.id}.${l.id} <= end`).toBeLessThanOrEqual(e.end);
+      }
+    }
+  });
+
+  it('maps Evidence to EvidenceLevel consistently', () => {
+    expect(evidenceLevel('observed')).toBe('observed');
+    expect(evidenceLevel('speculative')).toBe('speculative');
+    expect(evidenceLevel('established-physics')).toBe('inferred');
+    expect(evidenceLevel('model-dependent')).toBe('inferred');
+    for (const e of EPOCHS) {
+      expect(['observed', 'inferred', 'speculative']).toContain(evidenceLevel(e.evidence));
+    }
+  });
+
   it('cites only sources listed in docs/fuentes.md', () => {
     expect(sourceIds.size).toBeGreaterThan(10);
     for (const e of EPOCHS) {
@@ -101,9 +120,10 @@ describe('times derived by the model', () => {
     within(get('hadrons').end, 0.5, 1.5);
   });
 
-  it('nucleosynthesis: T = 0.1 MeV at ≈ 2 min, abundances fixed by 180 s', () => {
+  it('nucleosynthesis: spans 10 s to 1200 s (20 min), deuterium bottleneck T = 0.1 MeV at ≈ 2 min', () => {
+    expect(get('nucleosynthesis').start).toBe(10);
     within(get('nucleosynthesis').anchor, 100, 180);
-    expect(get('nucleosynthesis').end).toBe(180);
+    expect(get('nucleosynthesis').end).toBe(1200);
   });
 
   it('recombination ≈ 380 000 yr (360–390 kyr)', () => {
@@ -116,22 +136,25 @@ describe('times derived by the model', () => {
     within(get('darkAges').end / MYR, 90, 110);
   });
 
-  it('first stars: z = 30 → 20 is ≈ 100 → 180 Myr', () => {
+  it('first stars: z = 30 → 20 is ≈ 100 → 180 Myr with no observed landmarks', () => {
     const e = get('firstStars');
     within(e.start / MYR, 90, 110);
     within(e.anchor / MYR, 120, 140);
     within(e.end / MYR, 170, 190);
+    expect(e.landmarks).toHaveLength(0);
   });
 
-  it('most distant confirmed galaxy (z = 14.44) ≈ 280 Myr', () => {
-    const mom = get('firstStars').landmarks.find((l) => l.id === 'momZ14');
+  it('reionization: z = 15 → 5.3 (≈ 270 Myr → 1.1 Gyr), midpoint ≈ 650 Myr, hosts z ≈ 14 galaxies', () => {
+    const e = get('reionization');
+    within(e.start / MYR, 260, 285);
+    within(e.anchor / MYR, 600, 720);
+    within(e.end / GYR, 1.0, 1.2);
+    const mom = e.landmarks.find((l) => l.id === 'momZ14');
+    const jades = e.landmarks.find((l) => l.id === 'jadesGsZ14');
     expect(mom).toBeDefined();
+    expect(jades).toBeDefined();
     within(mom!.time / MYR, 270, 300);
-  });
-
-  it('reionization: midpoint ≈ 650 Myr, complete by ≈ 1.1 Gyr', () => {
-    within(get('reionization').anchor / MYR, 600, 720);
-    within(get('reionization').end / GYR, 1.0, 1.2);
+    within(jades!.time / MYR, 275, 305);
   });
 
   it('Milky Way disk starts ≈ 0.8 Gyr after the Big Bang', () => {

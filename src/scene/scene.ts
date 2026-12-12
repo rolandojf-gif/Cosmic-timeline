@@ -128,7 +128,7 @@ function buildMatterGeometry(web: CosmicWeb, n: number): BufferGeometry {
   return geometry;
 }
 
-function buildGalaxies(
+export function buildGalaxies(
   web: CosmicWeb,
   dFirstStars: number,
   n: number,
@@ -178,12 +178,20 @@ function buildGalaxies(
     galData[4 * g + 2] = galAttr[4 * g + 2]!;
     galData[4 * g + 3] = rand();
   }
+  // Designated Milky Way representative galaxy (member 2 of primary cluster).
+  // Keep its exact 3D position (gal[6..8]), but render it as a bright, open
+  // spiral disk rather than a cluster-member elliptical (vMember = 0, vKind < 0.62).
+  const TARGET_GALAXY = 2;
+  if (galCount > TARGET_GALAXY) {
+    galData[4 * TARGET_GALAXY + 1] = 0;
+    galData[4 * TARGET_GALAXY + 2] = 0.81;
+    galData[4 * TARGET_GALAXY + 3] = 0.2;
+  }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(gal, 3));
   geometry.setAttribute('aPsi', new Float32BufferAttribute(galPsi, 3));
   geometry.setAttribute('aData', new Float32BufferAttribute(galData, 4));
 
-  // Designated Milky Way representative galaxy (member 2 of primary cluster)
   const targetQ = new Vector3(gal[6] ?? 0.5, gal[7] ?? 0.5, gal[8] ?? 0.5);
   const targetPsi = new Vector3(galPsi[6] ?? 0, galPsi[7] ?? 0, galPsi[8] ?? 0);
 
@@ -267,20 +275,15 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     uHaze: { value: 0 },
     uColour: { value: new Color(1, 1, 1) },
     uIntensity: { value: 1 },
-    uTurbulence: { value: 0 },
     uCmbHot: { value: new Color(1, 1, 1) },
     uCmbCold: { value: new Color(1, 1, 1) },
     uCmbLevel: { value: 0 },
     uDarkVeil: { value: 0 },
+    uThermalVeil: { value: 0 },
     uDarkProgress: { value: 0 },
     uCmbReveal: { value: 0 },
-    uLow: { value: 0.4 },
-    uHigh: { value: 0.85 },
     uSigma: { value: 1 },
     uEmit: { value: 3 },
-    uStretch: { value: 0 },
-    uClump: { value: 0 },
-    uFloor: { value: 0 },
     uIonized: { value: 0 },
     uReion: { value: 0 },
   };
@@ -332,6 +335,8 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       toneMappingExposure: { value: renderer.toneMappingExposure },
       uSeed: { value: 0.37 },
       uSaturation: { value: 1.2 },
+      uOpticalHorizon: { value: new Vector3(0, 0, 0) },
+      uHorizonPhase: { value: 0 },
     },
     vertexShader: GRADING_VERTEX_SHADER,
     fragmentShader: GRADING_FRAGMENT_SHADER,
@@ -688,7 +693,6 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       SRGBColorSpace,
     );
     bgMaterial.uniforms.uIntensity!.value = state.intensity;
-    bgMaterial.uniforms.uTurbulence!.value = state.turbulence;
     bgMaterial.uniforms.uEmit!.value = state.emit;
     (bgMaterial.uniforms.uCmbHot!.value as Color).setRGB(
       state.cmbHot[0],
@@ -703,15 +707,19 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       SRGBColorSpace,
     );
     bgMaterial.uniforms.uDarkVeil!.value = state.neutralVeil;
+    bgMaterial.uniforms.uThermalVeil!.value = state.thermalVeil;
     bgMaterial.uniforms.uDarkProgress!.value = state.darkProgress;
     bgMaterial.uniforms.uCmbReveal!.value = state.cmbReveal;
     bgMaterial.uniforms.uCmbLevel!.value = state.cmbLevel;
-    bgMaterial.uniforms.uStretch!.value = state.stretch;
-    bgMaterial.uniforms.uClump!.value = state.clump;
-    bgMaterial.uniforms.uFloor!.value = state.plasmaFloor;
     bgMaterial.uniforms.uIonized!.value = state.ionizedFraction;
     bgMaterial.uniforms.uReion!.value = state.reionBubbles;
     gradingPass.uniforms.uSaturation!.value = state.gradingSaturation;
+    (gradingPass.uniforms.uOpticalHorizon!.value as Vector3).set(
+      state.opticalPressure,
+      state.clearingRelease,
+      state.epistemicVeil,
+    );
+    gradingPass.uniforms.uHorizonPhase!.value = options.reducedMotion ? 0 : visualSeconds;
 
     // Matter uniforms
     if (matterMaterial && haloMaterial) {
