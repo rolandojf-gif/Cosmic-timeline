@@ -77,58 +77,34 @@ export function createTimeControl(
   };
 
   /**
-   * Cinematic pacing curve for timeline playback:
-   * - Early epochs (Planck through Inflation, u < 0.12): serene, stately pace (~0.65x)
-   *   letting the quantum foam and metric stretching be appreciated without haste.
-   * - Reheating / Hot Big Bang flash (0.12 to 0.22): gentle deceleration (~0.42x)
-   *   letting the volumetric ignition and creation climax be savored and understood.
-   * - Quarks and Hadrons (0.22 to 0.38): unhurried pace (~0.58x) showing the transition
-   *   from relativistic quark soup to discrete nucleon confinement.
-   * - Nucleosynthesis to Pre-Recombination (0.38 to 0.58): steady pace (~0.65x).
-   * - Recombination & Dark Ages (0.58 to 0.70): slow, atmospheric pace (0.38x)
-   *   allowing photon decoupling and deep dark ages to be savored.
-   * - Cosmic Web & Galaxies (0.70 to 0.88): unhurried pace (0.50x) allowing filaments to condense
-   *   and landmark callouts to appear.
-   * - Solar System to Earth (0.88 to 0.94): transit smoothly through the short 27-Myr segment (~1.4x).
-   * - Earth to Today (0.94 to 1.0): serene, contemplative pace (~0.36x).
+   * Cinematic pacing curve for timeline playback. The early universe is
+   * homogeneous plasma for most of the control, so it moves briskly and
+   * the visual party, recombination onwards, gets the screen time:
+   * - Planck through Inflation (u < 0.12): brisk (~1.6x).
+   * - Reheating flash (0.12 to 0.22): brief ease (~1.0x) for the ignition.
+   * - Quarks, Hadrons, Nucleosynthesis (0.22 to 0.58): brisk (~1.45x).
+   * - Recombination & Dark Ages (0.58 to 0.70): atmospheric (~0.8x).
+   * - Cosmic Web & Galaxies (0.70 to 0.88): unhurried (~0.65x).
+   * - Solar System to Earth (0.88 to 0.94): smooth transit (~1.4x).
+   * - Earth to Today (0.94 to 1.0): contemplative (~0.5x).
+   * At 1x speed the whole journey takes roughly 35 seconds, with first
+   * stars reached in about twenty.
    */
   function pacingFactor(pos: number): number {
-    if (pos < 0.10) return 0.65;
-    if (pos < 0.14) {
-      const f = (pos - 0.10) / (0.14 - 0.10);
-      return 0.65 - (0.65 - 0.42) * (0.5 - 0.5 * Math.cos(Math.PI * f));
-    }
-    if (pos < 0.22) return 0.42;
-    if (pos < 0.26) {
-      const f = (pos - 0.22) / (0.26 - 0.22);
-      return 0.42 + (0.58 - 0.42) * (0.5 - 0.5 * Math.cos(Math.PI * f));
-    }
-    if (pos < 0.36) return 0.58;
-    if (pos < 0.40) {
-      const f = (pos - 0.36) / (0.40 - 0.36);
-      return 0.58 + (0.65 - 0.58) * (0.5 - 0.5 * Math.cos(Math.PI * f));
-    }
-    if (pos < 0.58) return 0.65;
-    if (pos < 0.62) {
-      const f = (pos - 0.58) / (0.62 - 0.58);
-      return 0.65 - (0.65 - 0.38) * (0.5 - 0.5 * Math.cos(Math.PI * f));
-    }
-    if (pos < 0.70) return 0.38;
-    if (pos < 0.78) {
-      const f = (pos - 0.70) / (0.78 - 0.70);
-      return 0.38 + (0.50 - 0.38) * (0.5 - 0.5 * Math.cos(Math.PI * f));
-    }
-    if (pos < 0.88) return 0.50;
-    if (pos < 0.90) {
-      const f = (pos - 0.88) / (0.90 - 0.88);
-      return 0.50 + (1.40 - 0.50) * (0.5 - 0.5 * Math.cos(Math.PI * f));
-    }
-    if (pos < 0.94) return 1.40;
-    if (pos < 0.96) {
-      const f = (pos - 0.94) / (0.96 - 0.94);
-      return 1.40 - (1.40 - 0.36) * (0.5 - 0.5 * Math.cos(Math.PI * f));
-    }
-    return 0.36;
+    const blend = (a: number, b: number, f: number) => a + (b - a) * (0.5 - 0.5 * Math.cos(Math.PI * f));
+    if (pos < 0.10) return 1.6;
+    if (pos < 0.14) return blend(1.6, 1.0, (pos - 0.10) / 0.04);
+    if (pos < 0.22) return 1.0;
+    if (pos < 0.26) return blend(1.0, 1.45, (pos - 0.22) / 0.04);
+    if (pos < 0.58) return 1.45;
+    if (pos < 0.62) return blend(1.45, 0.8, (pos - 0.58) / 0.04);
+    if (pos < 0.70) return 0.8;
+    if (pos < 0.78) return blend(0.8, 0.65, (pos - 0.70) / 0.08);
+    if (pos < 0.88) return 0.65;
+    if (pos < 0.90) return blend(0.65, 1.4, (pos - 0.88) / 0.02);
+    if (pos < 0.94) return 1.4;
+    if (pos < 0.96) return blend(1.4, 0.5, (pos - 0.94) / 0.02);
+    return 0.5;
   }
 
   function playLoop(timestamp: number): void {
