@@ -591,9 +591,11 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       animFrameId = requestAnimationFrame(step);
       return;
     }
-    const cpuStart = performance.now();
-    // Retain the original conservative baseline and mobile scheduling.
-    deadline = options.mobile || pacing.cap === 30 ? timestamp : frameDeadline(timestamp, deadline, pacing.cap);
+    const cpuStart = pacing.automatic ? performance.now() : 0;
+    // Keep fractional refresh intervals at the initial desktop cap, too.
+    // Leave the fixed mobile scheduler and the manual baseline unchanged.
+    deadline = options.mobile || (pacing.cap === 30 && !pacing.automatic)
+      ? timestamp : frameDeadline(timestamp, deadline, pacing.cap);
     const frameMs = lastRenderedMs > 0 ? timestamp - lastRenderedMs : 1000 / 60;
     lastRenderedMs = timestamp;
 
@@ -778,7 +780,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     if (!lastFpsTime) lastFpsTime = timestamp;
     else {
       frameCount++;
-      cpuTotal += performance.now() - cpuStart;
+      if (pacing.automatic) cpuTotal += performance.now() - cpuStart;
     }
     if (timestamp - lastFpsTime >= 500) {
       const gpuMs = fpsVisible || pacing.automatic ? gpuTimer.takeMean() : NaN;

@@ -123,3 +123,24 @@ describe('adaptive pacing', () => {
     expect(frameDeadline(20000, deadline, 45)).toBe(20000);
   });
 });
+
+it.each([60, 75, 90, 120, 144])('keeps the automatic baseline at 30 on a %i Hz display', hz => {
+  let deadline = 0;
+  let frames = 0;
+  for (let i = 1; i <= 10 * hz; i++) {
+    const now = 1000 * i / hz;
+    if (!shouldRenderFrame(now, deadline, 30)) continue;
+    deadline = frameDeadline(now, deadline, 30);
+    frames++;
+  }
+  expect(frames).toBe(300);
+  expect(frameDeadline(150, 100, 30)).toBe(150);
+  expect(shouldRenderFrame(167, frameDeadline(150, 100, 30), 30)).toBe(false);
+});
+
+it('blocks promotion if the CPU or display cannot sustain it even with a fast GPU', () => {
+  const p = createAdaptivePacing(30, true);
+  expect(p.sample(6000, 6000, 180, 5, 23, 360)).toBe(30);
+  expect(p.sample(12000, 6000, 180, 5, 5, 180)).toBe(30);
+  expect(p.sample(18000, 6000, 180, 5, 5, 360)).toBe(45);
+});

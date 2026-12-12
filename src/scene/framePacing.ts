@@ -55,7 +55,9 @@ export function cameraDamping(frameMs: number, reducedMotion: boolean): number {
  * Never accumulate a backlog of frames after a stall. */
 export function frameDeadline(now: number, previous: number, cap: SceneFpsCap): number {
   const period = 1000 / cap;
-  return previous === 0 || now - previous >= 2 * period ? now : previous + period;
+  // At the baseline a missed refresh must not cause a back-to-back GPU submission.
+  const resetAfter = cap === 30 ? 1.45 : 2;
+  return previous === 0 || now - previous >= resetAfter * period ? now : previous + period;
 }
 
 /** Samples cover consecutive active rendering only. Without GPU queries, require
@@ -108,9 +110,12 @@ export function createAdaptivePacing(initial: SceneFpsCap, automatic: boolean) {
       const budget = 1000 / cap;
       const higher = cap === 30 ? 45 : 60;
       const overloaded = interval > budget * 1.06 || gpu > budget || cpu > budget;
-      const spare = interval < budget * 1.03 && (Number.isFinite(gpu)
-        ? gpu < 0.75 * (1000 / higher)
-        : refreshInterval <= 17.2 && cpu > 0 && cpu < 0.5 * (1000 / higher));
+      const nextBudget = 1000 / higher;
+      const cpuReady = !Number.isFinite(cpu) || cpu <= 0.75 * nextBudget;
+      const displayReady = !refreshes || refreshInterval <= nextBudget * 1.04;
+      const spare = interval < budget * 1.03 && cpuReady && displayReady && (Number.isFinite(gpu)
+        ? gpu < 0.75 * nextBudget
+        : refreshInterval <= 17.2 && cpu > 0 && cpu < 0.5 * nextBudget);
       healthyMs = spare ? healthyMs + elapsed : 0;
       clearWindow();
 
