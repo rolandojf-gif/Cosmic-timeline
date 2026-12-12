@@ -175,3 +175,23 @@ describe('visual map', () => {
     expect(map.growth).toBeCloseTo(1 / cosmology.scaleFactorAtTime(tEW), -10);
   });
 });
+
+describe('illustrative structure at the stops', () => {
+  it('already stretches the foam at the inflation anchor and clears it after reheating', () => {
+    expect(state('planck').stretch).toBe(0);
+    expect(state('inflation').stretch).toBeGreaterThan(0);
+    expect(map.visualState(1e-33).stretch).toBeGreaterThan(state('inflation').stretch);
+    expect(state('quarks').stretch).toBe(0);
+  });
+
+  it('cross-fades local close-ups at the original anchors and clears them by today', () => {
+    for (const epoch of epochs) {
+      const view = state(epoch.id);
+      expect(view.solarDisc).toBe(epoch.id === 'solarSystem' ? 1 : 0);
+      expect(view.protoEarth).toBe(epoch.id === 'earth' ? 1 : 0);
+    }
+    const mid = map.visualState((at('solarSystem') + at('earth')) / 2);
+    expect(mid.solarDisc).toBeCloseTo(0.5);
+    expect(mid.protoEarth).toBeCloseTo(0.5);
+  });
+});

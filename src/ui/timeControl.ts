@@ -17,6 +17,7 @@ export interface ControlTexts {
   readonly rulerCaption: string;
   readonly keyboardHint: string;
   readonly play: string;
+  readonly resume: string;
   readonly pause: string;
   readonly reset: string;
   readonly prevStop: string;
@@ -31,6 +32,7 @@ export interface TimeControl {
   update(u: number, currentStop: number): void;
   setTexts(texts: ControlTexts): void;
   setValueText(valueText: string): void;
+  setAwaitingResume(awaiting: boolean): void;
   jumpTo(position: number, autoPlay?: boolean, isMilestone?: boolean): void;
   stepPrev(): void;
   stepNext(): void;
@@ -52,6 +54,7 @@ export function createTimeControl(
   scale: TimeScale,
   onChange: (u: number, isPlaying: boolean, isMilestonePause?: boolean) => void,
   extraActions?: readonly HTMLElement[],
+  onNavigate?: () => void,
 ): TimeControl {
   let u = 0;
   let current = -1;
@@ -216,6 +219,7 @@ export function createTimeControl(
         change(position, false, isMilestone);
       }
     }
+    onNavigate?.();
   }
 
   function stepPrev(): void {
@@ -235,7 +239,9 @@ export function createTimeControl(
   btnPrev.addEventListener('click', stepPrev);
 
   const btnPlay = el('button', { type: 'button', class: 'playback-btn play' });
-  setText(btnPlay, '▶');
+  const resume = el('span', { class: 'play-resume' });
+  resume.hidden = true;
+  btnPlay.append('▶', resume);
   btnPlay.addEventListener('click', () => {
     setPlaying(true);
   });
@@ -360,6 +366,7 @@ export function createTimeControl(
     if (next === null) return;
     event.preventDefault();
     setPlaying(false);
+    onNavigate?.();
     change(next);
   });
 
@@ -371,6 +378,7 @@ export function createTimeControl(
   slider.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
     setPlaying(false);
+    onNavigate?.();
     slider.setPointerCapture(event.pointerId);
     slider.focus({ preventScroll: true });
     change(positionFromPointer(event.clientX, !event.shiftKey));
@@ -405,7 +413,9 @@ export function createTimeControl(
       slider.setAttribute('aria-label', texts.label);
       slider.setAttribute('aria-valuetext', texts.valueText);
       btnPrev.setAttribute('aria-label', texts.prevStop);
-      btnPlay.setAttribute('aria-label', texts.play);
+      setText(resume, texts.resume);
+      btnPlay.title = texts.play;
+      btnPlay.setAttribute('aria-label', resume.hidden ? texts.play : texts.resume);
       btnPause.setAttribute('aria-label', texts.pause);
       btnNext.setAttribute('aria-label', texts.nextStop);
       speedGroup.setAttribute('aria-label', texts.speed);
@@ -415,6 +425,12 @@ export function createTimeControl(
       texts.stopLabels.forEach((label, i) => setText(stopButtons[i]!, label));
       setText(rulerCaption, texts.rulerCaption);
       setText(hint, texts.keyboardHint);
+    },
+    setAwaitingResume(awaiting) {
+      if (resume.hidden === !awaiting) return;
+      resume.hidden = !awaiting;
+      btnPlay.setAttribute('aria-label', awaiting ? resume.textContent! : btnPlay.title);
+      element.classList.toggle('milestone-awaiting-play', awaiting);
     },
     setValueText(valueText) {
       if (slider.getAttribute('aria-valuetext') !== valueText) {

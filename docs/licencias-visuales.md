@@ -51,14 +51,14 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 **Plasma y turbulencia.** El medio temprano se muestra mediante un raymarching volumétrico continuo sobre una textura periódica de ruido tridimensional (`src/scene/noise3d.ts`), estructurado en regímenes físicos ilustrativos:
 
 - **Época de Planck**: la geometría del espacio-tiempo experimenta fluctuaciones de espuma cuántica, ilustradas mediante microondulaciones sutiles y un tenue fulgor violeta en la textura tridimensional.
-- **Inflación cósmica**: la expansión métrica hiperlumínica estira las fluctuaciones cuánticas del vacío en estrías longitudinales paralelas, superenfriando el espacio hacia una calma oscura en índigo profundo.
+- **Inflación cósmica**: unas hebras violetas se estiran y enfrían hacia el índigo. La orientación y el gradiente de brillo son recursos gráficos para sugerir expansión acelerada. No implican una dirección física preferente.
 - **Recalentamiento / Big Bang caliente**: el decaimiento del campo inflatón descarga su energía potencial en radiación y partículas, produciendo una llamarada volumétrica incandescente omnidireccional y máxima turbulencia, sin explosión exterior ni centro.
 - **Plasma de quarks y gluones**: fluido relativista no confinado, continuo y ultra-viscoso con alta emisión en blanco azulado.
-- **Época hadrónica y nucleosíntesis**: tras el cruce de la cromodinámica cuántica a 155 MeV, el confinamiento de quarks en hadrones y la aniquilación de pares confinan el fluido en grumos y glóbulos densos más discretos, transformándolo en un medio sosegado y pesado antes de la recombinación.
+- **Época hadrónica y nucleosíntesis**: tras el cruce de la cromodinámica cuántica a 155 MeV, el confinamiento de quarks en hadrones y la aniquilación de pares confinan el fluido en grumos y glóbulos densos más discretos, transformándolo en un medio sosegado y pesado antes de la recombinación. Se acentúa el contraste de brillo en los grumos y, más suavemente, en el plasma de nucleosíntesis.
 
 ## `cmbContrast`
 
-**Contraste del fondo de microondas.** Las fluctuaciones de temperatura en el fondo cósmico de microondas tienen una amplitud real de apenas una parte en 100 000 ($\Delta T / T \sim 10^{-5}$). En la escena, las manchas en el cielo siguen la escala angular del primer pico acústico ($\ell \approx 220$) y armónicos superiores, pero su contraste térmico está muy exagerado para que las regiones frías y calientes se distingan visualmente.
+**Contraste del fondo de microondas.** Las fluctuaciones de temperatura en el fondo cósmico de microondas tienen una amplitud real de apenas una parte en 100 000 ($\Delta T / T \sim 10^{-5}$). La escena usa ruido sintético a varias escalas y exagera el contraste. Las manchas amplias modulan la emisión del plasma antes de que se despeje la bruma. El mismo patrón se revela gradualmente en el cielo.
 
 ## `separation`
 
@@ -74,7 +74,7 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 
 ## `density`
 
-**Número de partículas.** 2 097 152 partículas ($128^3$) en escritorio y 262 144 ($64^3$) en móvil (`PARTICLES_DESKTOP`, `PARTICLES_MOBILE`). Representan elementos de fluido de materia en la red de Zel'dovich.
+**Número de partículas.** 2 097 152 partículas ($128^3$) en escritorio y 262 144 ($64^3$) en móvil (`PARTICLES_DESKTOP`, `PARTICLES_MOBILE`). Representan elementos de fluido de materia en la red de Zel'dovich. Los núcleos más pequeños se atenúan para reducir el centelleo al moverse.
 
 ## `peaks`
 
@@ -86,7 +86,7 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 
 ## `camera`
 
-**Cámara y navegación interactiva.** La cámara está situada dentro de la caja periódica, mirando hacia el pico de densidad más masivo. El espacio se repite periódicamente en todas direcciones y los puntos se atenúan suavemente con la distancia, garantizando que no se aprecie ningún borde ni centro. La escena permite interacción gestual libre: arrastre para orientar la vista o desplazarse lateralmente, rueda del ratón o pellizco táctil para ajustar el campo de visión (zoom) con amortiguación suave, y doble clic para restablecer la vista de deriva frontal original.
+**Cámara y navegación interactiva.** La cámara está situada dentro de la caja periódica, mirando hacia el pico de densidad más masivo. El espacio se repite periódicamente en todas direcciones y los puntos se atenúan suavemente con la distancia, garantizando que no se aprecie ningún borde ni centro. La escena permite interacción gestual libre: arrastre para orientar la vista o desplazarse lateralmente, rueda del ratón o pellizco táctil para ajustar el campo de visión (zoom) con amortiguación suave, y doble clic para restablecer la vista de deriva frontal original. Al pulsar la etiqueta galáctica, la cámara apunta al objeto y estrecha el campo de visión durante 1,5 s.
 
 ## `transitions`
 
@@ -104,3 +104,7 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 
 **Posición de la Vía Láctea.** En la caja periódica de la red cósmica se señala ilustrativamente una galaxia espiral representativa para contextualizar espacialmente el nacimiento de nuestra galaxia, la posterior formación del Sistema Solar y el surgimiento de la Tierra.
 
+
+## `localView`
+
+**Primeros planos del Sistema Solar y la Tierra.** El disco de polvo iluminado por el Sol joven, los trazos orbitales y la Tierra primitiva con corteza incandescente son ilustraciones superpuestas a la red cósmica. La posición, el tamaño aparente, el relieve, el color y la duración de la transición son elecciones gráficas. Las dos ampliaciones usan escalas independientes de la caja comóvil. El campo galáctico sigue el crecimiento calculado sin exagerar el intervalo entre paradas.

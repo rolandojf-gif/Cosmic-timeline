@@ -29,6 +29,7 @@ html,
 body {
   margin: 0;
   height: 100%;
+  overflow: clip;
 }
 
 body {
@@ -46,7 +47,7 @@ body {
   justify-content: space-between;
   height: 100vh;
   height: 100dvh;
-  overflow: hidden;
+  overflow: clip;
 }
 
 a {
@@ -198,11 +199,6 @@ a:hover {
   box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
 }
 
-/* On wide screens the text column keeps a dark backing; the right side is open scene. */
-.has-scene .stage {
-  background: linear-gradient(90deg, rgb(5 6 10 / 0.62) 0, rgb(5 6 10 / 0.42) 30rem, rgb(5 6 10 / 0) 48rem);
-}
-
 .scene-window {
   display: none;
 }
@@ -280,13 +276,61 @@ a:hover {
   gap: 16px;
 }
 
+.view-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.view-toggle {
+  border: 1px solid var(--glass-line);
+  border-radius: 6px;
+  width: 34px;
+  height: 32px;
+  padding: 0;
+  font: 20px/1 system-ui, sans-serif;
+  color: var(--text);
+  background: #10131e;
+  cursor: pointer;
+}
+
+.view-toggle svg {
+  display: block;
+  width: 18px;
+  margin: auto;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.view-toggle:hover,
+.view-toggle:focus-visible { color: var(--accent); border-color: currentColor; }
+
+.restore {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  opacity: 0.48;
+}
+.restore:is(:hover, :focus-visible) { opacity: 1; }
+
+#app.immersive > :not(.scene, .restore),
+body:has(#app.immersive) .scene-fps,
+.stage.drawer-open ~ .milestone-flash,
+#app:has(.licences details[open]) > :is(.milestone-flash, .callout-layer) {
+  display: none;
+}
+
 .fps-toggle {
   flex: none;
   padding: 4px 9px;
   border: 1px solid var(--glass-line);
   border-radius: 6px;
-  background: rgb(15 18 28 / 0.55);
-  color: var(--muted);
+  background: #10131e;
+  color: #cdd1e0;
+  height: 32px;
   font: 500 0.72rem/1.2 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
@@ -328,7 +372,7 @@ a:hover {
 
 .stage {
   position: fixed;
-  top: 56px;
+  top: var(--header-height, 56px);
   left: 0;
   bottom: var(--dock-height, 140px);
   width: 440px;
@@ -337,9 +381,10 @@ a:hover {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 20px 24px;
-  background: rgb(6 8 14 / 0.88);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  background: #0b0d15;
+  --muted: #bec1d0;
+  --faint: #aaafc1;
+  overflow-wrap: anywhere;
   border-right: 1px solid var(--glass-line);
   box-shadow: 8px 0 36px rgb(0 0 0 / 0.55);
   transform: translateX(-105%);
@@ -472,7 +517,8 @@ a:hover {
   align-items: stretch;
   gap: 20px;
   padding: 16px 26px;
-  background: rgb(7 9 16 / 0.88);
+  background: rgb(7 9 16 / 0.94);
+  --muted: #bec1d0;
   backdrop-filter: blur(24px) saturate(150%);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
   border: 1px solid rgb(230 196 143 / 0.22);
@@ -517,9 +563,7 @@ a:hover {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   line-height: 1.18;
   letter-spacing: -0.01em;
 }
@@ -527,7 +571,6 @@ a:hover {
 .ticker-sub {
   font-size: 0.86rem;
   color: var(--muted);
-  white-space: nowrap;
   margin-top: 5px;
   font-weight: 400;
 }
@@ -565,9 +608,7 @@ a:hover {
   font-size: clamp(1.22rem, 1.75vw, 1.58rem);
   font-weight: 700;
   color: var(--accent);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   line-height: 1.18;
 }
 
@@ -576,10 +617,6 @@ a:hover {
   line-height: 1.48;
   color: var(--text);
   font-weight: 400;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 @keyframes tickerFlashAnim {
@@ -598,54 +635,24 @@ a:hover {
   animation: tickerFlashAnim 1.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Discreet continuation affordance at genuine auto-pauses only. The Play
-   control carries the same cue; no layout shift or scientific overlay. */
-.resume-cue {
-  position: fixed;
-  z-index: 35;
-  /* Sit cleanly above the bottom info ticker so it never covers it. */
-  left: 50%;
-  right: auto;
-  top: auto;
-  bottom: calc(var(--dock-height, 140px) + var(--ticker-height, 112px) + 32px);
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  padding: 11px 18px;
-  min-height: 44px;
-  border: 1px solid rgb(230 196 143 / 0.68);
-  border-radius: 999px;
-  background: rgb(8 10 17 / 0.85);
-  box-shadow: 0 4px 26px rgb(0 0 0 / 0.46);
-  color: var(--text);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font: 600 0.86rem/1.3 system-ui, sans-serif;
-  letter-spacing: 0.035em;
-  cursor: pointer;
-  animation: resumeCueBreath 3.2s ease-in-out infinite;
+/* Show the resume hint inside Play only when the toolbar has room. */
+@media (min-width: 900px) {
+  .control.milestone-awaiting-play .playback-btn.play {
+    width: auto;
+    gap: 6px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 899px) {
+  .play-resume { display: none; }
 }
 
-.resume-cue__icon {
-  display: inline-block;
-  color: var(--accent);
-  font-size: 0.92rem;
-  transform-origin: center;
-  animation: resumeIconBreath 3.2s ease-in-out infinite;
-}
-.resume-cue:hover,
-.resume-cue:focus-visible {
-  border-color: var(--accent);
-  background: rgb(19 22 32 / 0.94);
-}
 .control.milestone-awaiting-play .playback-btn.play {
   border-color: var(--accent);
   color: var(--accent);
   animation: resumeCueBreath 3.2s ease-in-out infinite;
 }
 
-/* Readable breathing without moving or resizing the centred capsule. */
 @keyframes resumeCueBreath {
   0%, 100% {
     border-color: rgb(230 196 143 / 0.46);
@@ -657,26 +664,7 @@ a:hover {
   }
 }
 
-/* Animate only the glyph's scale, keeping layout stable and movement subtle. */
-@keyframes resumeIconBreath {
-  0%, 100% { opacity: 0.74; transform: scale(0.91); text-shadow: 0 0 0 transparent; }
-  50% { opacity: 1; transform: scale(1.12); text-shadow: 0 0 12px rgb(230 196 143 / 0.65); }
-}
-
-/* Expanded mobile reading sheet takes priority over the playback hint. */
 @media (max-width: 599px) {
-  .resume-cue {
-    top: auto;
-    bottom: calc(var(--dock-height, 140px) + var(--ticker-height, 60px) + 18px);
-    white-space: nowrap;
-    min-height: 44px;
-    padding: 10px 17px;
-    font-size: 0.82rem;
-  }
-  .stage.drawer-open ~ .resume-cue {
-    bottom: calc(var(--dock-height, 140px) + min(30dvh, 240px) + 18px);
-  }
-  .stage.drawer-expanded ~ .resume-cue,
   .stage.drawer-expanded ~ .web-status { display: none; }
   .web-status {
     top: 36%;
@@ -687,7 +675,6 @@ a:hover {
 
 /* Centre on the visible cosmos rather than the scientific left column. */
 @media (min-width: 900px) {
-  .stage.drawer-open ~ .resume-cue,
   .stage.drawer-open ~ .web-status {
     left: calc(440px + (100% - 440px) / 2);
   }
@@ -697,7 +684,9 @@ a:hover {
 
 .milestone-flash {
   position: fixed;
-  top: 66px;
+  top: calc(var(--header-height, 56px) + 12px);
+  max-height: calc(100dvh - var(--header-height, 56px) - var(--dock-height) - var(--ticker-height, 112px) - 48px);
+  overflow: auto;
   right: var(--gutter);
   left: auto;
   transform: translateY(-10px);
@@ -705,7 +694,8 @@ a:hover {
   z-index: 45;
   padding: 11px 15px;
   border-radius: 10px;
-  background: rgb(8 10 17 / 0.84);
+  background: rgb(8 10 17 / 0.96);
+  --muted: #bec1d0;
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   border: 1px solid rgb(255 255 255 / 0.12);
@@ -766,9 +756,7 @@ a:hover {
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .flash-title {
@@ -1316,17 +1304,30 @@ a:hover {
 }
 
 .licences {
-  color: var(--faint);
-  font-size: 0.72rem;
+  margin-top: 3px;
+  background: #10131e;
+  color: var(--text);
+  font-size: 0.94rem;
+  border-radius: 6px;
 }
 
 .licences summary {
   cursor: pointer;
+  color: #cdd1e0;
+  font-size: 0.85rem;
+  padding: 3px 10px;
 }
 
 .licences-body {
-  max-width: 48rem;
-  padding: 4px 0 2px;
+  max-height: min(34dvh, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 16px;
+  line-height: 1.55;
+}
+
+.licences-body > * {
+  max-width: 65ch;
 }
 
 .licences-body p {
@@ -1338,7 +1339,9 @@ a:hover {
 }
 
 .licences-body dt {
-  color: var(--muted);
+  color: var(--accent);
+  margin-top: 12px;
+  font-weight: 600;
 }
 
 .licences-body dd {
@@ -1346,6 +1349,7 @@ a:hover {
 }
 
 @media (max-width: 899px) {
+  .stage.drawer-open ~ .cosmic-ticker { display: none; }
   .cosmic-ticker {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
@@ -1377,6 +1381,7 @@ a:hover {
     padding: 8px var(--gutter);
   }
 
+  .title { font-size: 0.73rem; letter-spacing: 0.1em; }
   .masthead {
     gap: 8px;
     flex-wrap: wrap;
@@ -1399,7 +1404,7 @@ a:hover {
     border-right: 0;
     border-top: 1px solid rgb(230 196 143 / 0.26);
     border-radius: 18px 18px 0 0;
-    background: rgb(7 9 16 / 0.98);
+    background: #0b0d15;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     transform: translateY(110%);
@@ -1407,9 +1412,7 @@ a:hover {
     padding: 0 var(--gutter) 14px;
   }
 
-  .has-scene .stage {
-    background: rgb(7 9 16 / 0.98);
-  }
+
 
   .stage.drawer-open {
     transform: translateY(0);
@@ -1487,10 +1490,6 @@ a:hover {
   }
 
   .mobile-brief {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
     margin: 8px 0 0;
     color: var(--text);
     font-size: 0.94rem;
@@ -1555,14 +1554,9 @@ a:hover {
     line-height: 1.3;
   }
 
-  /* When reading, don't stack a ticker and a second pop-up over the sheet. */
-  .stage.drawer-open ~ .cosmic-ticker,
-  .stage.drawer-open ~ .milestone-flash {
-    display: none !important;
-  }
 
   .milestone-flash {
-    top: 52px;
+    top: calc(var(--header-height, 48px) + 6px);
     left: 12px;
     right: 12px;
     width: auto;
@@ -1665,23 +1659,30 @@ a:hover {
     font-size: 0.73rem;
   }
 
-  .licences {
-    font-size: 0.68rem;
-  }
+  .drawer-header, .drawer-actions { flex-wrap: wrap; }
+  .drawer-header { gap: 6px; }
+  .drawer-actions { gap: 4px; }
+  .drawer-btn { padding-inline: 7px; }
 }
 
 @media (min-width: 900px) {
   .stage.drawer-open ~ .cosmic-ticker {
-    left: calc(440px + (100% - 440px) / 2);
-    transform: translateX(-50%);
-    max-width: calc(100% - 480px);
-    margin-inline: 0;
+    width: calc(100% - 480px);
+    margin-inline: max(460px, calc(50% + 220px - 640px)) auto;
+    gap: 12px;
+    padding-inline: 16px;
+  }
+  .stage.drawer-open ~ .cosmic-ticker :is(.ticker-value, .ticker-epoch-name) {
+    font-size: clamp(1.05rem, 1.45vw, 1.45rem);
   }
 }
 
+@media (max-height: 640px) {
+  .drawer-sticky-header { position: static; }
+  #app:has(.licences details[open]) .cosmic-ticker { display: none; }
+  .dock { max-height: 60dvh; overflow-y: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .resume-cue,
-  .resume-cue__icon,
   .control.milestone-awaiting-play .playback-btn.play {
     animation: none !important;
   }

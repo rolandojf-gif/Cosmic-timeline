@@ -40,7 +40,8 @@ export type LicenceId =
   | 'transitions'
   | 'grading'
   | 'reionizationBubbles'
-  | 'milkyWayPin';
+  | 'milkyWayPin'
+  | 'localView';
 
 export const VISUAL_LICENCES: readonly LicenceId[] = [
   'controlScale',
@@ -60,6 +61,7 @@ export const VISUAL_LICENCES: readonly LicenceId[] = [
   'grading',
   'reionizationBubbles',
   'milkyWayPin',
+  'localView',
 ];
 
 // ---------------------------------------------------------------------------
@@ -151,6 +153,9 @@ export interface VisualState {
   readonly galaxiesVisible: number;
   readonly emit: number;
   readonly stretch: number;
+  /** Illustrative local close-ups, cross-faded independently of cosmic growth. */
+  readonly solarDisc: number;
+  readonly protoEarth: number;
   readonly clump: number;
   /** Calm lifted emission floor in post-annihilation cooling plasma (nucleosynthesis). */
   readonly plasmaFloor: number;
@@ -202,6 +207,9 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
   const zStar = PLANCK2018_DERIVED.zStar.value;
   const firstStars = epochs.find((e) => e.id === 'firstStars');
   if (!firstStars) throw new Error('visualMap: no first-stars epoch');
+  const solar = epochs.find((e) => e.id === 'solarSystem')!;
+  const earth = epochs.find((e) => e.id === 'earth')!;
+  const localInterval = earth.anchor - solar.anchor;
   const tStars = firstStars.anchor;
   const lnStarsToToday = Math.log(cosmology.age / tStars);
 
@@ -242,7 +250,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           bloomStrength = 0.70 - 0.40 * k;
           bloomThreshold = 0.60 + 0.15 * k;
           colour = SPECULATIVE_COLOUR;
-          stretch = 0;
+          stretch = 0.3 * smoothstep((lg + 38) / 2);
         } else if (lg <= -32.0) {
           // Inflation: exponential metric stretching flattens the foam into
           // long hyperluminal vacuum streaks, supercooling into a dark indigo void.
@@ -320,6 +328,8 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           galaxiesVisible: 0,
           emit,
           stretch,
+          solarDisc: 0,
+          protoEarth: 0,
           clump,
           plasmaFloor: 0,
           gradingSaturation: 1.2 - 0.2 * haze,
@@ -384,6 +394,10 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
       const bloomThreshold = haze > 0.5 ? 0.55 : haze > 0.05 ? 0.7 : 0.8;
       const galaxiesVisible = haze < 0.5 ? 1 : 0;
 
+      // Keep the two nearby stops distinct without changing their dates.
+      const towardsEarth = smoothstep((t - solar.anchor) / localInterval);
+      const solarDisc = smoothstep(1 + (t - solar.anchor) / (solar.anchor * 0.15)) * (1 - towardsEarth);
+      const protoEarth = towardsEarth * (1 - smoothstep((t - earth.anchor) / (cosmology.age - earth.anchor)));
       const sinceStars = t <= tStars ? 0 : Math.log(t / tStars);
       return {
         speculative: false,
@@ -413,6 +427,8 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         galaxiesVisible,
         emit,
         stretch: 0,
+        solarDisc,
+        protoEarth,
         clump: hadronEra,
         plasmaFloor,
         gradingSaturation,

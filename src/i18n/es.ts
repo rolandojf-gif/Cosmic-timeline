@@ -50,7 +50,7 @@ export const es = {
     valueText: '{time}, {epoch}',
     stops: 'Paradas',
     rulerCaption: 'Escala real del tiempo, en segundos: una marca por cada factor diez.',
-    keyboardHint: 'Flechas: avance fino (con Mayús, más largo). Re Pág y Av Pág: parada siguiente o anterior. Espacio: reproducir o pausar. Escape: cerrar panel.',
+    keyboardHint: 'Flechas: avance fino (con Mayús, más largo). Re Pág y Av Pág: parada siguiente o anterior. Espacio: reproducir o pausar. H oculta o muestra la interfaz. F alterna la pantalla completa. Mayús + F muestra el rendimiento. Escape restaura la vista o cierra el panel.',
     play: 'Reproducir',
     continue: 'Continuar',
     continueHint: 'Continuar el viaje. También puedes tocar la escena o pulsar Reproducir.',
@@ -61,6 +61,12 @@ export const es = {
     autoPause: 'Pausa en hitos',
     autoPauseLabel: 'Pausar automáticamente al alcanzar hitos cósmicos',
     speed: 'Velocidad',
+    hideUi: 'Ocultar interfaz (H)',
+    showUi: 'Mostrar interfaz (H)',
+    fullscreen: 'Pantalla completa (F)',
+    exitFullscreen: 'Salir de pantalla completa (F)',
+    fullscreenFailed: 'No se pudo cambiar la pantalla completa. Volver a intentar (F)',
+    fpsAuto: 'Límite automático',
     fpsLabel: 'Cambiar límite de fotogramas por segundo de la escena',
   },
   panel: {
@@ -314,12 +320,12 @@ export const es = {
     plasma: {
       name: 'plasma',
       detail:
-        'El medio temprano evoluciona a través de regímenes físicos ilustrativos: espuma cuántica con microondulaciones en Planck, estrías de estiramiento cuántico en inflación, una llamarada volumétrica incandescente en el recalentamiento térmico del Big Bang caliente, y una turbulencia tridimensional que distingue el plasma continuo de quarks de los glóbulos confinados de hadrones. No representa filamentos individuales medidos, sino los regímenes dinámicos del medio.',
+        'La espuma violeta de Planck se estira en hebras índigo durante la inflación. Su dirección, contraste y enfriamiento son ilustrativos. El recalentamiento ilumina todo el campo. La turbulencia distingue el plasma de quarks de los grumos de la época hadrónica. Reforzamos las diferencias de brillo en esta etapa y durante la nucleosíntesis.',
     },
     cmbContrast: {
       name: 'contraste del fondo de microondas',
       detail:
-        'En el cielo, las fluctuaciones de temperatura del fondo cósmico de microondas se dibujan con su escala angular característica pero con un contraste muy exagerado para que las zonas más frías y más cálidas sean visibles a simple vista.',
+        'En la recombinación aparecen manchas cálidas y frías que se distinguen mejor al disiparse la bruma. Combinamos ruido a varias escalas, con zonas amplias y un contraste muy exagerado. El dibujo es sintético.',
     },
     separation: {
       name: 'separación',
@@ -339,7 +345,7 @@ export const es = {
     density: {
       name: 'número de partículas',
       detail:
-        'La escena dibuja {desktop} partículas en escritorio y {mobile} en móvil. No son átomos, estrellas ni galaxias concretos.',
+        'La escena dibuja {desktop} partículas en escritorio y {mobile} en móvil. Representan materia. Atenuamos los puntos más pequeños para reducir el centelleo.',
     },
     peaks: {
       name: 'encendido de galaxias',
@@ -370,6 +376,11 @@ export const es = {
       name: 'burbujas de reionización',
       detail:
         'La fracción global de hidrógeno reionizado sigue la transición en tangente hiperbólica de Planck 2018 centrada en z = {zRe}. La geometría tridimensional de las burbujas, el brillo cian de los frentes de fotoionización y la tenue bruma del gas neutro restante son una representación visual para distinguir el medio en transición.',
+    },
+    localView: {
+      name: 'primeros planos del Sistema Solar y la Tierra',
+      detail:
+        'Sobre la red galáctica ampliamos el disco de polvo del Sol joven y la Tierra en formación. Las órbitas, la superficie incandescente y los colores son ilustrativos. Estos primeros planos tienen su propia escala y no indican posiciones ni distancias medidas.',
     },
     milkyWayPin: {
       name: 'posición de la Vía Láctea',

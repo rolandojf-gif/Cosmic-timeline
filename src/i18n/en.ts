@@ -24,7 +24,7 @@ export const en = {
     valueText: '{time}, {epoch}',
     stops: 'Stops',
     rulerCaption: 'True time scale, in seconds: one tick per factor of ten.',
-    keyboardHint: 'Arrows: fine steps (longer with Shift). Page Up and Page Down: next or previous stop. Space: play or pause. Escape: close panel.',
+    keyboardHint: 'Arrows: fine steps (longer with Shift). Page Up and Page Down: next or previous stop. Space: play or pause. H hides or shows controls. F toggles fullscreen. Shift + F shows performance. Escape restores the view or closes the panel.',
     play: 'Play',
     continue: 'Continue',
     continueHint: 'Continue the journey. You can also tap the cosmic scene or Play.',
@@ -35,6 +35,12 @@ export const en = {
     autoPause: 'Pause at milestones',
     autoPauseLabel: 'Automatically pause when reaching cosmic milestones',
     speed: 'Speed',
+    hideUi: 'Hide controls (H)',
+    showUi: 'Show controls (H)',
+    fullscreen: 'Enter fullscreen (F)',
+    exitFullscreen: 'Exit fullscreen (F)',
+    fullscreenFailed: 'Could not change fullscreen. Try again (F)',
+    fpsAuto: 'Automatic limit',
     fpsLabel: 'Change scene frame rate limit',
   },
   panel: {
@@ -288,12 +294,12 @@ export const en = {
     plasma: {
       name: 'plasma',
       detail:
-        'The early medium evolves through illustrative physical regimes: quantum foam with micro-ripples in Planck, quantum stretching streaks in inflation, an all-space incandescent volumetric flare during the thermal reheating of the Hot Big Bang, and three-dimensional turbulence distinguishing the continuous quark plasma from confined hadronic globules. It does not represent measured individual filaments, but the dynamic regimes of the medium.',
+        'Violet Planck foam stretches into indigo strands during inflation. Their direction, contrast and cooling are illustrative. Reheating lights the whole field. Turbulence distinguishes the quark plasma from clumps in the hadron era. We boost brightness differences at this stage and during nucleosynthesis.',
     },
     cmbContrast: {
       name: 'microwave background contrast',
       detail:
-        'On the sky, temperature fluctuations of the cosmic microwave background are drawn with their characteristic angular scale but with greatly exaggerated contrast so colder and hotter patches are visible to the eye.',
+        'At recombination, warm and cool patches become clearer as the haze lifts. The synthetic pattern combines noise on several scales, including broad patches, with greatly exaggerated contrast.',
     },
     separation: {
       name: 'separation',
@@ -313,7 +319,7 @@ export const en = {
     density: {
       name: 'number of particles',
       detail:
-        'The scene draws {desktop} particles on desktop and {mobile} on mobile. They are not specific atoms, stars or galaxies.',
+        'The scene draws {desktop} particles on desktop and {mobile} on mobile. They represent matter. The smallest points are dimmed to reduce shimmer.',
     },
     peaks: {
       name: 'galaxy lighting',
@@ -344,6 +350,11 @@ export const en = {
       name: 'reionization bubbles',
       detail:
         'The global fraction of reionized hydrogen follows the Planck 2018 hyperbolic-tangent transition centred at z = {zRe}. The three-dimensional geometry of the bubbles, the cyan glow of photoionization fronts and the faint haze of the remaining neutral gas are a visual representation to distinguish the transitioning medium.',
+    },
+    localView: {
+      name: 'Solar System and Earth close-ups',
+      detail:
+        'We magnify the dust disc around the young Sun and the forming Earth against the galaxy field. The orbits, glowing surface and colours are illustrative. These close-ups have their own scale and do not indicate measured positions or distances.',
     },
     milkyWayPin: {
       name: 'Milky Way location',

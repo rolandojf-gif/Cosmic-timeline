@@ -37,5 +37,6 @@ export function licenceVars(locale: Locale, m: Messages, growth: number): Licenc
     grading: {},
     reionizationBubbles: { zRe: formatNumber(PLANCK2018_DERIVED.zReionization.value, locale) },
     milkyWayPin: {},
+    localView: {},
   };
 }
