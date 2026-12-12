@@ -4,6 +4,7 @@
 // schedules a single render on the next animation frame. The panel follows u at
 // once; the scene eases towards it (licence `transitions`).
 
+import { shouldRecenter } from '../scene/cameraControls';
 import { LOCALES, MESSAGES, detectLocale, type Locale } from '../i18n';
 import { PLANCK2018_DERIVED, accelerationOnset, createCosmology, matterLambdaEquality } from '../physics';
 import {
@@ -74,17 +75,15 @@ export function startApp(root: HTMLElement): void {
     fpsButton.title = label;
   }
   fpsButton.addEventListener('click', () => {
-    updateFps(nextFpsCap(fpsCap), false);
+    const next = nextFpsCap(adaptive ? 'auto' : fpsCap, !mobile);
+    updateFps(next === 'auto' ? 30 : next, next === 'auto');
     if (mobile) {
       try { localStorage.setItem(FPS_CAP_STORAGE_KEY, String(fpsCap)); } catch { /* Storage is optional. */ }
     }
-    scene?.setFpsCap(fpsCap);
+    scene?.setFpsCap(next);
   });
 
-  let savedAutoPause = true;
   const presentation = createPresentation(root, (hidden) => {
-    if (hidden) savedAutoPause = control.isAutoPauseEnabled();
-    control.setAutoPause(hidden ? false : savedAutoPause);
     scene?.setImmersive(hidden);
     syncFlash();
     updateLayoutMetrics();
@@ -170,6 +169,7 @@ export function startApp(root: HTMLElement): void {
   });
 
   let isPlaying = false;
+  let navigated = false;
   const control = createTimeControl(
     scale,
     (next, playing, isMilestonePause) => {
@@ -183,6 +183,7 @@ export function startApp(root: HTMLElement): void {
     },
     [panelToggle, languageButton],
     () => {
+      navigated = true;
       control.setAwaitingResume(false);
       resetReadingPosition();
     },
@@ -539,9 +540,13 @@ export function startApp(root: HTMLElement): void {
     if (currentTargetEpochId !== 'reheating') {
       reheatingCalloutDismissed = false;
     }
-    if (prevTarget !== currentTargetEpochId && calloutFocused && scene) {
+    if (shouldRecenter(prevTarget, currentTargetEpochId, navigated)) {
+      scene?.recenter();
+      calloutFocused = false;
+    } else if (prevTarget !== currentTargetEpochId && calloutFocused && scene) {
       calloutFocused = scene.toggleTargetFocus();
     }
+    navigated = false;
     if (currentTargetEpochId === null || (prevTarget === 'reheating' && currentTargetEpochId !== 'reheating')) {
       targetScreenPos = null;
     }
@@ -577,6 +582,7 @@ export function startApp(root: HTMLElement): void {
         mobile,
         adaptive,
         onFpsChange: updateFps,
+        fpsLabels: () => MESSAGES[locale].control,
         fpsCap,
         onTargetScreenPos: (pos) => {
           if (currentTargetEpochId === 'reheating') return;

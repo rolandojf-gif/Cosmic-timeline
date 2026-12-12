@@ -7,6 +7,8 @@ import { DEFAULT_EQUAL_SHARE } from '../timeline';
 import {
   COLOUR_SATURATION_K,
   DRIFT_SECONDS,
+  DISC_LEAD,
+  FEATURE_LEAD,
   PARTICLES_DESKTOP,
   PARTICLES_MOBILE,
   TRANSITION_SECONDS,
@@ -33,7 +35,11 @@ export function licenceVars(locale: Locale, m: Messages, growth: number): Licenc
     peaks: {},
     galaxySize: {},
     camera: {},
-    transitions: { duration: formatDuration(TRANSITION_SECONDS, locale, m.units) },
+    transitions: {
+      duration: formatDuration(TRANSITION_SECONDS, locale, m.units),
+      lead: formatPercent(FEATURE_LEAD, locale),
+      discLead: formatPercent(DISC_LEAD, locale),
+    },
     grading: {},
     reionizationBubbles: { zRe: formatNumber(PLANCK2018_DERIVED.zReionization.value, locale) },
     milkyWayPin: {},

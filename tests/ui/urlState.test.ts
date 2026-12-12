@@ -61,3 +61,9 @@ describe('shareable URL state', () => {
     expect(roundTrip.u).toBeCloseTo(midU, 2);
   });
 });
+
+it.each(epochs)('links to the exact $id milestone without guessing time units', ({ id, anchor }) => {
+  const pos = initialPositionFromUrl('?lang=es&epoch=' + id, epochs, scale);
+  expect(pos.explicit).toBe(true);
+  expect(scale.timeAt(pos.u)).toBe(anchor);
+});

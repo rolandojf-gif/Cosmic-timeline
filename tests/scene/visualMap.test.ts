@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DRAPER_POINT_K,
+  JULIAN_YEAR,
   ELECTROWEAK_CROSSOVER_GEV,
   PLANCK2018_DERIVED,
   createCosmology,
@@ -193,5 +194,42 @@ describe('illustrative structure at the stops', () => {
     const mid = map.visualState((at('solarSystem') + at('earth')) / 2);
     expect(mid.solarDisc).toBeCloseTo(0.5);
     expect(mid.protoEarth).toBeCloseTo(0.5);
+  });
+});
+
+describe('milestone visibility', () => {
+  it.each([
+    ['inflation', 'stretch'], ['hadrons', 'clump'],
+    ['nucleosynthesis', 'plasmaFloor'], ['recombination', 'cmbReveal'],
+  ] as const)('concentrates %s in the final five percent before its stop', (id, field) => {
+    const anchor = at(id);
+    expect(map.visualState(anchor * 0.949)[field]).toBe(0);
+    expect(map.visualState(anchor * 0.975)[field]).toBeGreaterThan(0);
+    expect(state(id)[field]).toBeGreaterThan(map.visualState(anchor * 0.975)[field]);
+  });
+
+  it('peaks at the actual reheating milestone', () => {
+    expect(map.visualState(9.4e-33).intensity).toBeLessThan(0.2);
+    expect(map.visualState(1e-32).intensity).toBeGreaterThan(1);
+  });
+
+  it('keeps point layers off after scattering until the exact ignition frame', () => {
+    for (const t of [at('recombination'), 738000 * JULIAN_YEAR, at('darkAges'), at('firstStars') * 0.99999]) {
+      const s = map.visualState(t);
+      expect([s.gasLevel, s.galaxiesVisible, s.stars]).toEqual([0, 0, 0]);
+    }
+    expect(state('darkAges').neutralVeil).toBe(1);
+    expect(state('firstStars').neutralVeil).toBe(0);
+    expect(state('firstStars').gasLevel).toBeGreaterThan(0);
+    expect(state('firstStars').galaxiesVisible).toBe(1);
+    expect(state('firstStars').stars).toBeGreaterThan(0);
+  });
+
+  it('leaves the Milky Way clear until the final half percent before the solar stop', () => {
+    const t = at('solarSystem');
+    for (const fraction of [0.9, 0.96, 0.9949]) expect(map.visualState(t * fraction).solarDisc).toBe(0);
+    expect(map.visualState(t * 0.9975).solarDisc).toBeCloseTo(0.5);
+    expect(state('solarSystem').orbitPhase).toBe(0);
+    expect(state('earth').orbitPhase).toBe(1);
   });
 });

@@ -50,7 +50,10 @@ describe('O1: skipping fully invisible particle layers', () => {
     // The epochs before matter shows (plasma, recombination) are where it applies.
     expect(skippedMatter).toBeGreaterThan(0);
     expect(skippedGalaxies).toBeGreaterThan(0);
-    for (const id of ['darkAges', 'firstStars', 'reionization', 'milkyWay', 'today']) {
+    const dark = map.visualState(epochs.find((x) => x.id === 'darkAges')!.anchor);
+    expect(drawnLayers(dark, true)).toEqual({ matter: false, galaxies: false });
+    expect(shouldDrawBackground(dark, true)).toBe(true);
+    for (const id of ['firstStars', 'reionization', 'milkyWay', 'today']) {
       const e = epochs.find((x) => x.id === id)!;
       expect(drawnLayers(map.visualState(e.anchor), true).matter).toBe(true);
     }

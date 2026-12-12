@@ -6,6 +6,7 @@ import {
 } from 'three';
 import type { VisualState } from './visualMap';
 
+export const PAN_REFERENCE = 46;
 const DISC_RADIUS = 5;
 const ORBIT_RADIUS = 0.63 * DISC_RADIUS;
 const EARTH_RADIUS = 0.32;
@@ -104,6 +105,8 @@ export function createLocalView(noise: Data3DTexture, orientation: Quaternion, b
   }
   const sun = body(0.46, true);
   const earth = body(EARTH_RADIUS, false);
+  // The orbit guide must pass behind the planet, never across its surface.
+  earth.renderOrder = 3;
   const dust = new Mesh(new RingGeometry(0.1, 1, 128), new ShaderMaterial({
     glslVersion: GLSL3, vertexShader, fragmentShader: dustShader,
     uniforms: { uNoise: { value: noise }, uOpacity: { value: 0 }, uAngle: { value: 0 } },
@@ -117,7 +120,9 @@ export function createLocalView(noise: Data3DTexture, orientation: Quaternion, b
   dust.rotateX(-1.18);
   group.add(sun, dust, earth);
 
-  const forward = new Vector3(0, 0, -1).applyQuaternion(orientation);
+  const offset = new Vector3();
+  const inverse = orientation.clone();
+  const viewPan = new Vector3();
   const target = new Vector3();
   const approach = new Vector3();
   const orbit = new Vector3();
@@ -125,10 +130,11 @@ export function createLocalView(noise: Data3DTexture, orientation: Quaternion, b
   return {
     group, target, sun, earth, dust,
     // Move the observer through the same periodic volume as the galaxies.
-    // User pan is applied AFTER the guided approach. User rotation and FOV
-    // are never used to place the system, so it can leave the frame freely.
+    // Orbit a fixed world-space pivot. Bound the framing offset in fractions
+    // of the frustum, including combined pan, zoom and rotation.
     update(state: Pick<VisualState, 'solarDisc' | 'protoEarth' | 'orbitPhase'>,
-      seconds: number, anchor: Vector3, observer: Vector3, pan: Vector3, aspect: number) {
+      seconds: number, anchor: Vector3, observer: Vector3, pan: Vector3, aspect: number,
+      rotation = orientation, fov = 55, yaw = 0, pitch = 0) {
       const weight = state.solarDisc + state.protoEarth;
       group.visible = weight > 0.001;
       if (weight === 0) {
@@ -145,19 +151,28 @@ export function createLocalView(noise: Data3DTexture, orientation: Quaternion, b
       earth.rotateY(seconds * 0.09 + phase * 0.8);
       sunDir.copy(orbit).normalize().negate();
       opacity.value = weight;
-      dust.material.uniforms.uOpacity!.value = state.solarDisc;
+      dust.material.uniforms.uOpacity!.value = state.solarDisc + 0.42 * state.protoEarth;
       dust.material.uniforms.uAngle!.value = seconds * 0.08 + phase;
-      dust.visible = state.solarDisc > 0.001;
+      dust.visible = group.visible;
 
       const distance = SOLAR_DISTANCE * Math.pow(EARTH_DISTANCE / SOLAR_DISTANCE, phase)
         * Math.max(1, 0.68 / aspect);
+      const span = 2 * Math.tan(fov * Math.PI / 360);
+      viewPan.copy(pan).applyQuaternion(inverse.copy(rotation).invert()).multiplyScalar(box / PAN_REFERENCE);
+      // Allow the subject to follow short drags, then orbit around it.
+      const x = Math.max(-0.12 * aspect, Math.min(0.12 * aspect, (viewPan.x - 0.8 * yaw) / span));
+      const y = Math.max(-0.075, Math.min(0.075, (viewPan.y + 0.8 * pitch) / span));
+      offset.set(x * span, y * span, 1).multiplyScalar(distance).applyQuaternion(rotation);
       relativePosition(approach, anchor, observer, box);
-      approach.addScaledVector(orbit, phase).addScaledVector(forward, -distance);
-      observer.addScaledVector(approach, weight / box);
-      // The same horizontal gesture covers a smaller distance up close.
-      observer.addScaledVector(pan, 1 - weight + weight * distance / 46);
+      approach.addScaledVector(orbit, phase).add(offset);
+      observer.addScaledVector(approach, weight / box).addScaledVector(pan, 1 - weight);
       relativePosition(group.position, anchor, observer, box);
       target.copy(group.position).addScaledVector(orbit, phase * weight);
+    },
+    // Radius of the projected limb, in pixels, for the focus label.
+    labelRadius(focalLength: number) {
+      const radius = earth.scale.x;
+      return focalLength * radius / Math.sqrt(Math.max(0.01, target.lengthSq() - radius * radius));
     },
     dispose() {
       sphere.dispose();

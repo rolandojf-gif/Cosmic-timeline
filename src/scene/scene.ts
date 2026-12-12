@@ -36,7 +36,8 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { PLANCK2018 } from '../physics';
 import type { CosmicWeb } from './cosmicWeb';
 import { generateCosmicWeb } from './cosmicWebLoader';
-import { createLocalView } from './localView';
+import { dragAngles, radiansPerPixel, zoomFov } from './cameraControls';
+import { createLocalView, PAN_REFERENCE } from './localView';
 import { tileableNoise } from './noise3d';
 import { createTween } from './tween';
 import {
@@ -85,6 +86,7 @@ export interface SceneOptions {
   readonly reducedMotion: boolean;
   readonly mobile: boolean;
   readonly fpsCap?: SceneFpsCap;
+  readonly fpsLabels: () => { fpsPaused: string; gpuUnavailable: string };
   readonly adaptive?: boolean;
   readonly onFpsChange?: (cap: SceneFpsCap, automatic: boolean) => void;
   readonly onTargetScreenPos?: (pos: { x: number; y: number; visible: boolean }) => void;
@@ -98,8 +100,9 @@ export interface ParticleScene {
   /** Ease towards control position u (or jump with reduced motion / direct sync). */
   show(u: number, immediate?: boolean, playing?: boolean): void;
   /** Update the render frame-rate cap live without recreating WebGL resources. */
-  setFpsCap(fps: SceneFpsCap): void;
+  setFpsCap(fps: SceneFpsCap | 'auto'): void;
   setImmersive(hidden: boolean): void;
+  recenter(): void;
   /** Toggle smooth camera zoom/focus on the current landmark; returns new focused state. */
   toggleTargetFocus(): boolean;
   dispose(): void;
@@ -222,8 +225,6 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   const FOCUS_FOV = 14;
   const FOCUS_MS = 1500;
   let focusMove: { start: number; yaw: number; pitch: number; fov: number } | null = null;
-  const MIN_FOV = FOCUS_FOV;
-  const MAX_FOV = 85;
   let targetFov = DEFAULT_FOV;
   let currentFov = DEFAULT_FOV;
   let targetFocused = false;
@@ -270,6 +271,8 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     uCmbHot: { value: new Color(1, 1, 1) },
     uCmbCold: { value: new Color(1, 1, 1) },
     uCmbLevel: { value: 0 },
+    uDarkVeil: { value: 0 },
+    uCmbReveal: { value: 0 },
     uLow: { value: 0.4 },
     uHigh: { value: 0.85 },
     uSigma: { value: 1 },
@@ -516,9 +519,10 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   // so a measurement on another machine says which GPU and settings it is.
   const gpuTimer = createGpuFrameTimer(renderer.getContext() as WebGL2RenderingContext);
   const diagnostics = diagnosticsFromUrl(window.location.search);
+  const canAdapt = !options.mobile && !diagnostics.size && !benchMode;
   const pacing = createAdaptivePacing(
     options.fpsCap ?? sceneFpsCap(window.location.search),
-    !!options.adaptive && !options.mobile && gpuTimer.available && !diagnostics.size && !benchMode,
+    !!options.adaptive && canAdapt,
   );
   options.onFpsChange?.(pacing.cap, pacing.automatic);
   const rendererName = (() => {
@@ -529,12 +533,15 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
 
   let lastFpsTime = 0;
   let frameCount = 0;
+  let callbacks = 0;
+  let cpuTotal = 0;
 
   function onKeyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.shiftKey && !e.repeat && e.key.toLowerCase() === 'f' && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) {
       fpsVisible = !fpsVisible;
       fpsEl.hidden = !fpsVisible;
+      if (fpsVisible) scheduleFrame();
     }
   }
 
@@ -579,10 +586,12 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     // requestAnimationFrame may tick at 60–144+ Hz; avoid sending the entire
     // 2.1M-particle + bloom + raymarch pipeline to the GPU on every callback.
     // We still request the next RAF so UI and camera input never wait on timers.
+    if (lastFpsTime) callbacks++;
     if (!shouldRenderFrame(timestamp, deadline, pacing.cap)) {
       animFrameId = requestAnimationFrame(step);
       return;
     }
+    const cpuStart = performance.now();
     // Retain the original conservative baseline and mobile scheduling.
     deadline = options.mobile || pacing.cap === 30 ? timestamp : frameDeadline(timestamp, deadline, pacing.cap);
     const frameMs = lastRenderedMs > 0 ? timestamp - lastRenderedMs : 1000 / 60;
@@ -610,6 +619,10 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       currentFov = MathUtils.lerp(currentFov, targetFov, damp);
     }
     const weight = targetQ ? state.solarDisc + state.protoEarth : 0;
+    if (weight > 0.99) {
+      currentFov = zoomFov(currentFov, true);
+      targetFov = zoomFov(targetFov, true);
+    }
     if (currentFov !== prevFov || localWeight !== weight) {
       localWeight = weight;
       updateProjection();
@@ -651,7 +664,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     camBox.copy(baseCamBox).add(driftOffset);
     if (targetQ && targetPsi) {
       anchor.copy(targetQ).addScaledVector(targetPsi, state.growthD);
-      localView.update(state, visualSeconds, anchor, camBox, currentPan, camera.aspect);
+      localView.update(state, visualSeconds, anchor, camBox, currentPan, camera.aspect, camera.quaternion, currentFov, currentYaw, currentPitch);
     } else {
       camBox.add(currentPan);
     }
@@ -686,6 +699,8 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       state.cmbCold[2],
       SRGBColorSpace,
     );
+    bgMaterial.uniforms.uDarkVeil!.value = state.neutralVeil;
+    bgMaterial.uniforms.uCmbReveal!.value = state.cmbReveal;
     bgMaterial.uniforms.uCmbLevel!.value = state.cmbLevel;
     bgMaterial.uniforms.uStretch!.value = state.stretch;
     bgMaterial.uniforms.uClump!.value = state.clump;
@@ -697,7 +712,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     // Matter uniforms
     if (matterMaterial && haloMaterial) {
       // Reduce glare from the dense host cluster behind the young Sun.
-      const gas = state.gasLevel * (1 - 0.65 * state.solarDisc);
+      const gas = state.gasLevel * (1 - 0.65 * state.solarDisc - 0.94 * state.protoEarth);
       matterMaterial.uniforms.uD!.value = state.growthD;
       matterMaterial.uniforms.uCam!.value.copy(camBox);
       matterMaterial.uniforms.uGas!.value = gas;
@@ -714,7 +729,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     if (galaxiesMaterial) {
       galaxiesMaterial.uniforms.uD!.value = state.growthD;
       galaxiesMaterial.uniforms.uCam!.value.copy(camBox);
-      galaxiesMaterial.uniforms.uVisible!.value = state.galaxiesVisible;
+      galaxiesMaterial.uniforms.uVisible!.value = state.galaxiesVisible * (1 - 0.9 * state.protoEarth);
     }
 
     const drawn = drawnLayers(state, optimisation.o1);
@@ -742,7 +757,8 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       const height = canvas.clientHeight || window.innerHeight;
       const sx = (targetWorld.x * 0.5 + 0.5) * width;
       // Leave space for the milestone card above the object on narrow screens.
-      const offset = localWeight * height * 0.16 * (DEFAULT_FOV / currentFov);
+      const focal = 1 / radiansPerPixel(currentFov, height);
+      const offset = state.solarDisc * focal * 0.16 + state.protoEarth * localView.labelRadius(focal);
       const centreY = (-targetWorld.y * 0.5 + 0.5) * height;
       const sy = width < WIDE_FROM_PX
         ? centreY + offset + localWeight * 56
@@ -760,18 +776,21 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     // Exclude the first frame after idle. Share asynchronous GPU samples
     // between the diagnostics overlay and the controller.
     if (!lastFpsTime) lastFpsTime = timestamp;
-    else frameCount++;
+    else {
+      frameCount++;
+      cpuTotal += performance.now() - cpuStart;
+    }
     if (timestamp - lastFpsTime >= 500) {
       const gpuMs = fpsVisible || pacing.automatic ? gpuTimer.takeMean() : NaN;
       const previousCap = pacing.cap;
-      if (pacing.sample(timestamp, timestamp - lastFpsTime, frameCount, gpuMs) !== previousCap) {
+      if (pacing.sample(timestamp, timestamp - lastFpsTime, frameCount, gpuMs, cpuTotal / frameCount, callbacks) !== previousCap) {
         deadline = timestamp;
         options.onFpsChange?.(pacing.cap, true);
       }
       if (fpsVisible) {
         const fps = Math.round((frameCount * 1000) / (timestamp - lastFpsTime));
         const ms = ((timestamp - lastFpsTime) / frameCount).toFixed(1);
-        const gpu = !gpuTimer.available ? 'GPU n/d' : Number.isNaN(gpuMs) ? 'GPU …' : `GPU ${gpuMs.toFixed(1)} ms`;
+        const gpu = !gpuTimer.available ? options.fpsLabels().gpuUnavailable : Number.isNaN(gpuMs) ? 'GPU …' : `GPU ${gpuMs.toFixed(1)} ms`;
         const off = Object.entries(optimisation)
           .filter(([, on]) => !on)
           .map(([id]) => `${id}=0`);
@@ -782,7 +801,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
           rendererName +
           (extra.length > 0 ? `\n${extra.join(' ')}` : '');
       }
-      frameCount = 0;
+      callbacks = cpuTotal = frameCount = 0;
       lastFpsTime = timestamp;
     }
 
@@ -794,13 +813,13 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     } else {
       isRunning = false;
       lastMotionTimestamp = 0;
-      if (fpsVisible) fpsEl.textContent = 'paused · 0 fps';
+      if (fpsVisible) fpsEl.textContent = options.fpsLabels().fpsPaused + ' · 0 fps';
       resetPacing();
     }
   }
 
   function resetPacing(): void {
-    frameCount = lastFpsTime = lastRenderedMs = deadline = 0;
+    callbacks = cpuTotal = frameCount = lastFpsTime = lastRenderedMs = deadline = 0;
     pacing.pause();
   }
 
@@ -894,19 +913,17 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       interruptFocus();
       if (e.shiftKey || (e.buttons & 2) !== 0) {
         // Lateral pan through periodic box space
-        const panSpeed = (0.0006 * targetFov) / DEFAULT_FOV;
+        const panSpeed = radiansPerPixel(targetFov, canvas.clientHeight) * PAN_REFERENCE / BOX;
         panRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
         panUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
         targetPan.addScaledVector(panRight, -dx * panSpeed);
         targetPan.addScaledVector(panUp, dy * panSpeed);
+        if (localWeight > 0.5) targetPan.clampLength(0, 0.05);
       } else {
         // Orbit / Look around
-        const rotSpeed = 0.0035;
-        targetYaw -= dx * rotSpeed;
-        targetPitch -= dy * rotSpeed;
-        // Clamp pitch to prevent flipping (approx ±80°)
-        const maxPitch = (80 * Math.PI) / 180;
-        targetPitch = Math.max(-maxPitch, Math.min(maxPitch, targetPitch));
+        const angles = dragAngles(targetYaw, targetPitch, dx, dy, targetFov, canvas.clientHeight, localWeight > 0.5);
+        targetYaw = angles.yaw;
+        targetPitch = angles.pitch;
       }
       scheduleFrame();
     } else if (pointers.size === 2) {
@@ -917,7 +934,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       if (prevPinchDist > 0 && dist > 0) {
         interruptFocus();
         const factor = prevPinchDist / dist;
-        targetFov = Math.max(MIN_FOV, Math.min(MAX_FOV, targetFov * factor));
+        targetFov = zoomFov(targetFov * factor, localWeight > 0.5);
         scheduleFrame();
       }
       prevPinchDist = dist;
@@ -959,12 +976,12 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     interruptFocus();
     e.preventDefault();
     const zoomFactor = Math.exp(e.deltaY * 0.0018);
-    targetFov = Math.max(MIN_FOV, Math.min(MAX_FOV, targetFov * zoomFactor));
+    targetFov = zoomFov(targetFov * zoomFactor, localWeight > 0.5);
     scheduleFrame();
   }
 
-  function onDblClick(): void {
-    // Double click resets camera view to default orientation and FOV
+  function recenter(): void {
+    // Re-selecting a stop and double-clicking share the same eased return.
     interruptFocus();
     targetFov = DEFAULT_FOV;
     targetYaw = 0;
@@ -978,7 +995,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
-  canvas.addEventListener('dblclick', onDblClick);
+  canvas.addEventListener('dblclick', recenter);
   canvas.addEventListener('webglcontextlost', onContextLost);
   canvas.addEventListener('webglcontextrestored', onContextRestored);
 
@@ -1045,6 +1062,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       }
       scheduleFrame();
     },
+    recenter,
     setImmersive(hidden) {
       immersive = hidden;
       if (localWeight > 0) {
@@ -1052,27 +1070,29 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
         scheduleFrame();
       }
     },
-    setFpsCap(nextCap: SceneFpsCap) {
-      pacing.manual(nextCap);
+    setFpsCap(nextCap) {
+      pacing.select(nextCap === 'auto' && !canAdapt ? 30 : nextCap);
+      options.onFpsChange?.(pacing.cap, pacing.automatic);
       resetPacing();
       scheduleFrame();
     },
     toggleTargetFocus(): boolean {
       if (targetFocused || !targetQ || !targetPsi) {
-        targetFocused = false;
-        targetFov = DEFAULT_FOV;
-        targetYaw = 0;
-        targetPitch = 0;
-        targetPan.set(0, 0, 0);
-        startFocusMove();
+        recenter();
         return false;
+      }
+      if (localWeight > 0.5) {
+        recenter();
+        targetFov = 40;
+        targetFocused = true;
+        return true;
       }
       if (localView.target.lengthSq() === 0) return false;
       focusLocalDir.copy(localView.target).normalize().applyQuaternion(invBaseLookQuat);
       const maxPitch = (80 * Math.PI) / 180;
       targetPitch = Math.max(-maxPitch, Math.min(maxPitch, Math.asin(MathUtils.clamp(focusLocalDir.y, -1, 1))));
       targetYaw = Math.atan2(-focusLocalDir.x, -focusLocalDir.z);
-      targetFov = localWeight > 0.5 ? 34 : FOCUS_FOV;
+      targetFov = FOCUS_FOV;
       targetFocused = true;
       startFocusMove();
       return true;
@@ -1089,7 +1109,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('wheel', onWheel);
-      canvas.removeEventListener('dblclick', onDblClick);
+      canvas.removeEventListener('dblclick', recenter);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);
 

@@ -38,7 +38,7 @@ Posiciones de las paradas y comparación con la escala logarítmica pura: [`plan
 
 - se apaga del todo por debajo del punto de Draper (798 K, `DRAPER_POINT_K`), donde un cuerpo negro deja de verse a simple vista; entre 798 K y 2970 K se enciende de forma gradual;
 - por encima de 2970 K sigue el logaritmo de T, de 0,55 a 1 en 10¹² K;
-- desde que el universo es transparente, la materia se dibuja como un gas gris muy tenue (`GAS_LEVEL`) para que la edad oscura no parezca una pantalla vacía. Aprobado por Rolando el 2026-10-03.
+- durante la Edad oscura una textura difusa gris azulada sugiere fluctuaciones de materia. Se apagan las capas de puntos, halos y galaxias hasta Primeras estrellas.
 
 Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 292), y la edad oscura es oscura por el dato.
 
@@ -86,11 +86,30 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 
 ## `camera`
 
-**Cámara y navegación interactiva.** La cámara está situada dentro de la caja periódica, mirando hacia el pico de densidad más masivo. El espacio se repite periódicamente en todas direcciones y los puntos se atenúan suavemente con la distancia, garantizando que no se aprecie ningún borde ni centro. La escena permite interacción gestual libre: arrastre para orientar la vista o desplazarse lateralmente, rueda del ratón o pellizco táctil para ajustar el campo de visión (zoom) con amortiguación suave, y doble clic para restablecer la vista de deriva frontal original. Al pulsar la etiqueta galáctica, la cámara apunta al objeto y estrecha el campo de visión durante 1,5 s.
+**Cámara y navegación interactiva.** La cámara está situada dentro de la caja periódica, mirando hacia el pico de densidad más masivo. El espacio se repite periódicamente en todas direcciones y los puntos se atenúan suavemente con la distancia, garantizando que no se aprecie ningún borde ni centro. En la vista general se puede navegar con el ratón o con gestos de pantalla táctil. Se usa el arrastre para orientar la vista o desplazarse lateralmente, rueda del ratón o pellizco táctil para ajustar el campo de visión (zoom) con amortiguación suave, y doble clic para restablecer la vista de deriva frontal original. Al pulsar la etiqueta galáctica, la cámara apunta al objeto y estrecha el campo de visión durante 1,5 s. En los dos hitos locales, el giro rodea el Sol o la Tierra, el desplazamiento del centro se limita al 12 % del ancho y el 7,5 % de la altura y el campo de visión se mantiene entre 40° y 72°. Al entrar o repetir una de esas paradas se recupera el encuadre inicial.
 
 ## `transitions`
 
 **Pasos entre instantes.** Al cambiar de instante, la escena recorre el camino en 1,75 s (`TRANSITION_SECONDS`) con una curva suave de aceleración y frenado (`tween.ts`). Si el control se mueve durante el paso, el recorrido se redirige sin saltos de posición ni de velocidad. Con `prefers-reduced-motion` el cambio es instantáneo. El panel no espera: siempre muestra el instante elegido.
+
+Las ventanas de aparición usan la edad del modelo en la parada correspondiente. El 5 % y el 0,5 % son fracciones de esa edad, no de la posición del deslizador. En la tabla se distingue el inicio de un efecto de su evolución posterior.
+
+| Hito | Ventana visual |
+| --- | --- |
+| Planck | Espuma desde el primer fotograma. La agitación se atenúa entre 10⁻⁴⁰ y 10⁻³⁶ s. |
+| Inflación | Las hebras entran del 95 % al 100 % de la edad de la parada y se estiran hasta el recalentamiento. |
+| Recalentamiento | El destello crece del 95 % al 100 % y mantiene el máximo hasta 10⁻²⁹·⁵ s. |
+| Quarks | El plasma se enfría desde el fin del máximo hasta el cruce electrodébil, donde se alcanza el estado de quarks. |
+| Hadrones | Los grumos entran del 95 % al 100 % y se disipan al bajar la temperatura de 10¹¹ a 10⁹·⁵ K. |
+| Nucleosíntesis | El relieve suave aparece del 95 % al 100 % y se atenúa al bajar de 10⁵·⁷ a 10⁴·² K. |
+| Recombinación | Las manchas aparecen del 95 % al 100 %. Después se despeja la bruma según la licencia de bruma. |
+| Edad oscura | Al apagarse el brillo térmico aparece una textura difusa, plena al cruzar el umbral de Draper. Se mantiene hasta Primeras estrellas. |
+| Primeras estrellas | Se activan las capas de puntos justo en la parada. El colapso de cada pico rige la aparición de las galaxias. |
+| Reionización | Las burbujas siguen la fracción de ionización, con máximo en la parada y sin señal visible en los extremos. |
+| Vía Láctea | La etiqueta identifica la galaxia desde la parada. El campo mantiene el crecimiento calculado. |
+| Sistema Solar | El disco entra del 99,5 % al 100 %. La aproximación al planeta empieza en la parada solar. |
+| Tierra | El seguimiento y el crecimiento ilustrativo se completan entre las paradas solar y terrestre. Se conserva el 42 % de opacidad del disco y se atenúa el fondo de galaxias un 90 %. |
+| Hoy | Desde la Tierra hasta Hoy se disuelve la vista local y se recupera la red cósmica completa. |
 
 ## `grading`
 

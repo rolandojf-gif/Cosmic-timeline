@@ -31,13 +31,13 @@ export function drawnLayers(state: Pick<VisualState, 'gasLevel' | 'galaxiesVisib
 
 /**
  * The raymarched background shader writes (0, 0, 0, 1) — identical to the
- * RenderPass clear colour — whenever haze, CMB sky and reionization bubbles
+ * RenderPass clear colour — whenever haze, CMB sky, dark veil and reionization bubbles
  * are all inactive.
  */
 export function shouldDrawBackground(
-  state: Pick<VisualState, 'haze' | 'cmbLevel' | 'reionBubbles'>,
+  state: Pick<VisualState, 'haze' | 'cmbLevel' | 'reionBubbles'> & { neutralVeil?: number },
   skip: boolean,
 ): boolean {
   if (!skip) return true;
-  return state.haze > 0.001 || state.cmbLevel > 0.0 || state.reionBubbles > 0.001;
+  return (state.neutralVeil ?? 0) > 0 || state.haze > 0.001 || state.cmbLevel > 0.0 || state.reionBubbles > 0.001;
 }

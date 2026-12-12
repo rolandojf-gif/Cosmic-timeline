@@ -16,7 +16,7 @@ describe('cinematic scene frame pacing', () => {
   it('defaults to 30 FPS and only accepts explicitly supported overrides', () => {
     expect(sceneFpsCap('')).toBe(DEFAULT_SCENE_FPS);
     expect(sceneFpsCap('?fps')).toBe(30);
-    expect(sceneFpsCap('?fpscap=24')).toBe(24);
+    expect(sceneFpsCap('?fpscap=24')).toBe(30);
     expect(sceneFpsCap('?fpscap=45')).toBe(45);
     expect(sceneFpsCap('?fpscap=60')).toBe(60);
     expect(sceneFpsCap('?fpscap=0')).toBe(30);
@@ -28,12 +28,13 @@ describe('cinematic scene frame pacing', () => {
 
   it('prefers URL ?fpscap over stored preference and cycles valid FPS caps cleanly', () => {
     expect(resolveInitialFpsCap('', '60')).toBe(60);
-    expect(resolveInitialFpsCap('?fpscap=24', '60')).toBe(24);
+    expect(resolveInitialFpsCap('?fpscap=24', '60')).toBe(60);
     expect(resolveInitialFpsCap('', 'invalid')).toBe(DEFAULT_SCENE_FPS);
     expect(resolveInitialFpsCap('', null)).toBe(DEFAULT_SCENE_FPS);
-    expect(nextFpsCap(30)).toBe(60);
-    expect(nextFpsCap(60)).toBe(24);
-    expect(nextFpsCap(24)).toBe(45);
+    expect(nextFpsCap(30)).toBe('auto');
+    expect(nextFpsCap(30, false)).toBe(60);
+    expect(nextFpsCap('auto')).toBe(60);
+    expect(nextFpsCap(60)).toBe(45);
     expect(nextFpsCap(45)).toBe(30);
   });
 
@@ -89,10 +90,24 @@ describe('adaptive pacing', () => {
   it('leaves mobile, URL overrides and manual choices alone', () => {
     expect(createAdaptivePacing(30, false).sample(7000, 7000, 210, 4)).toBe(30);
     const p = createAdaptivePacing(30, true);
-    p.manual(60);
+    p.select(60);
     expect(p.sample(7000, 7000, 150, 40)).toBe(60);
-    p.manual(24);
-    expect(p.sample(14000, 7000, 168, 4)).toBe(24);
+    p.select(30);
+    expect(p.sample(14000, 7000, 168, 4)).toBe(30);
+    p.select('auto');
+    expect(p.automatic).toBe(true);
+  });
+
+  it('requires both spare CPU time and fast refreshes without a GPU timer', () => {
+    const p = createAdaptivePacing(30, true);
+    for (let t = 2000; t <= 6000; t += 2000) expect(p.sample(t, 2000, 60, NaN, 4, 90)).toBe(30);
+    for (let t = 8000; t <= 12000; t += 2000) expect(p.sample(t, 2000, 60, NaN, 15, 120)).toBe(30);
+    for (let t = 14000; t <= 18000; t += 2000) p.sample(t, 2000, 60, NaN, 6, 120);
+    expect(p.cap).toBe(45);
+    for (let t = 20000; t <= 24000; t += 2000) p.sample(t, 2000, 90, NaN, 6, 120);
+    expect(p.cap).toBe(60);
+    expect(p.sample(26000, 2000, 84, NaN, 20, 90)).toBe(60);
+    expect(p.sample(30000, 2000, 84, NaN, 20, 90)).toBe(45);
   });
 
   it('delivers the intermediate cap on a 60 Hz display without catch-up bursts', () => {

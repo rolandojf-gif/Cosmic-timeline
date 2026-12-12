@@ -19,8 +19,8 @@ function icon(path: string) {
 
 export function createPresentation(root: HTMLElement, onHidden: (hidden: boolean) => void) {
   const eye = 'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0';
-  const hide = el('button', { type: 'button', class: 'view-toggle', 'aria-keyshortcuts': 'H' }, icon(eye + ' M3 3L21 21'));
-  const restore = el('button', { type: 'button', class: 'view-toggle restore', 'aria-keyshortcuts': 'H Escape' }, icon(eye));
+  const hide = el('button', { type: 'button', class: 'view-toggle', 'aria-keyshortcuts': 'H' }, icon(eye));
+  const restore = el('button', { type: 'button', class: 'view-toggle restore', 'aria-keyshortcuts': 'H Escape' }, icon(eye + ' M3 3L21 21'));
   const fullscreen = el('button', { type: 'button', class: 'view-toggle', 'aria-keyshortcuts': 'F' }, icon('M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15'));
   fullscreen.hidden = !document.fullscreenEnabled;
   restore.hidden = true;
@@ -44,7 +44,9 @@ export function createPresentation(root: HTMLElement, onHidden: (hidden: boolean
     if (hidden === !restore.hidden) return;
     if (hidden && document.activeElement instanceof HTMLElement) previousFocus = document.activeElement;
     root.classList.toggle('immersive', hidden);
+    hide.hidden = hidden;
     restore.hidden = !hidden;
+    if (hidden) window.scrollTo(0, 0);
     onHidden(hidden);
     if (!hidden) previousFocus?.focus({ preventScroll: true });
   }
@@ -76,7 +78,7 @@ export function createPresentation(root: HTMLElement, onHidden: (hidden: boolean
       if (key === 'escape' && (!restore.hidden || document.fullscreenElement)) {
         setHidden(false);
         if (document.fullscreenElement) void toggleFullscreen();
-      } else if (!event.shiftKey && key === 'h') {
+      } else if (key === 'h') {
         if (!event.repeat) setHidden(!!restore.hidden);
       } else if (!event.shiftKey && key === 'f' && !fullscreen.hidden) {
         if (!event.repeat) void toggleFullscreen();

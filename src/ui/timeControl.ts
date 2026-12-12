@@ -39,8 +39,6 @@ export interface TimeControl {
   setPlaying(playing: boolean, isMilestone?: boolean): void;
   isPlaying(): boolean;
   togglePlay(): void;
-  setAutoPause(enabled: boolean): void;
-  isAutoPauseEnabled(): boolean;
 }
 
 /** Ruler labels every this many powers of ten. */
@@ -443,11 +441,5 @@ export function createTimeControl(
     setPlaying,
     isPlaying: () => isPlaying,
     togglePlay: () => setPlaying(!isPlaying),
-    setAutoPause(enabled: boolean) {
-      autoPauseEnabled = enabled;
-      btnAutoPause.classList.toggle('active', autoPauseEnabled);
-      btnAutoPause.setAttribute('aria-pressed', autoPauseEnabled ? 'true' : 'false');
-    },
-    isAutoPauseEnabled: () => autoPauseEnabled,
   };
 }
