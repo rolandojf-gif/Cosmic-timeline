@@ -110,7 +110,8 @@ export const PARTICLES_MOBILE = 262_144;
 
 /** Fraction of each anchor age used for a short visual lead-in. */
 export const FEATURE_LEAD = 0.05;
-export const DISC_LEAD = 0.005;
+/** Fraction of the Milky Way to Solar System log interval spent approaching. */
+export const LOCAL_APPROACH_SHARE = 0.85;
 
 function arriving(t: number, anchor: number, lead = FEATURE_LEAD) {
   return smoothstep(1 + (t - anchor) / (anchor * lead));
@@ -223,6 +224,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
   const hadrons = epochs.find((e) => e.id === 'hadrons')!.anchor;
   const synthesis = epochs.find((e) => e.id === 'nucleosynthesis')!.anchor;
   const recombination = epochs.find((e) => e.id === 'recombination')!.anchor;
+  const milkyWay = epochs.find((e) => e.id === 'milkyWay')!;
   const solar = epochs.find((e) => e.id === 'solarSystem')!;
   const earth = epochs.find((e) => e.id === 'earth')!;
   const localInterval = earth.anchor - solar.anchor;
@@ -424,9 +426,17 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
       const bloomThreshold = haze > 0.5 ? 0.55 : haze > 0.05 ? 0.7 : 0.8;
       const galaxiesVisible = ignited ? 1 : 0;
 
+      // Approach the marked galaxy gradually across the whole Milky Way to
+      // Solar System segment, in log time, instead of materialising the
+      // disc in the final half percent before the stop. The camera weight
+      // follows solarDisc, so the zoom, the disc fade-in and the dimming
+      // of the surrounding gas all share this one slow ramp. The first
+      // stretch of the segment stays a wide cosmic-web view.
+      const approachRaw = Math.log(t / milkyWay.anchor) / Math.log(solar.anchor / milkyWay.anchor);
+      const approach = smoothstep((approachRaw - (1 - LOCAL_APPROACH_SHARE)) / LOCAL_APPROACH_SHARE);
       // Keep the two nearby stops distinct without changing their dates.
       const towardsEarth = smoothstep((t - solar.anchor) / localInterval);
-      const solarDisc = arriving(t, solar.anchor, DISC_LEAD) * (1 - towardsEarth);
+      const solarDisc = approach * (1 - towardsEarth);
       const protoEarth = towardsEarth * (1 - smoothstep((t - earth.anchor) / (cosmology.age - earth.anchor)));
       const sinceStars = t <= tStars ? 0 : Math.log(t / tStars);
       return {

@@ -367,7 +367,7 @@ export const es = {
     transitions: {
       name: 'pasos entre instantes',
       detail:
-        'La escena tarda {duration} en llegar a la parada elegida, salvo con movimiento reducido. El panel se actualiza al instante. Las hebras de inflación, el destello de recalentamiento, los grumos hadrónicos, el relieve de nucleosíntesis y las manchas de recombinación aparecen en el último {lead} de la edad de cada hito. Los puntos luminosos se encienden al llegar a Primeras estrellas. El disco aparece en el último {discLead} de la edad del Sistema Solar.',
+        'La escena tarda {duration} en llegar a la parada elegida, salvo con movimiento reducido. El panel se actualiza al instante. Las hebras de inflación, el destello de recalentamiento, los grumos hadrónicos, el relieve de nucleosíntesis y las manchas de recombinación aparecen en el último {lead} de la edad de cada hito. Los puntos luminosos se encienden al llegar a Primeras estrellas. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
     },
     grading: {
       name: 'etalonaje y postproceso',
@@ -382,7 +382,7 @@ export const es = {
     localView: {
       name: 'primeros planos del Sistema Solar y la Tierra',
       detail:
-        'En la galaxia señalada ampliamos el Sol y la Tierra. La cámara sigue al planeta entre ambas paradas. Mantenemos un disco tenue y una guía orbital detrás de la Tierra, atenuamos las galaxias y recuperamos la vista general al llegar a Hoy. El tamaño, la órbita, el color y el movimiento son ilustrativos.',
+        'En la galaxia señalada ampliamos el Sol y la Tierra. La cámara se acerca poco a poco durante todo el tramo de Vía Láctea a Sistema Solar, con el disco apareciendo gradualmente, y sigue al planeta entre ambas paradas. Mantenemos un disco tenue y una guía orbital detrás de la Tierra, atenuamos las galaxias y recuperamos la vista general al llegar a Hoy. El tamaño, la órbita, el color y el movimiento son ilustrativos.',
     },
     milkyWayPin: {
       name: 'posición de la Vía Láctea',

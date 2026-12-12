@@ -107,7 +107,7 @@ Las ventanas de aparición usan la edad del modelo en la parada correspondiente.
 | Primeras estrellas | Se activan las capas de puntos justo en la parada. El colapso de cada pico rige la aparición de las galaxias. |
 | Reionización | Las burbujas siguen la fracción de ionización, con máximo en la parada y sin señal visible en los extremos. |
 | Vía Láctea | La etiqueta identifica la galaxia desde la parada. El campo mantiene el crecimiento calculado. |
-| Sistema Solar | El disco entra del 99,5 % al 100 %. La aproximación al planeta empieza en la parada solar. |
+| Sistema Solar | La cámara se acerca a la galaxia señalada durante todo el tramo desde Vía Láctea, en tiempo logarítmico, y el disco aparece gradualmente con esa aproximación. La aproximación al planeta empieza en la parada solar. |
 | Tierra | El seguimiento y el crecimiento ilustrativo se completan entre las paradas solar y terrestre. Se conserva el 42 % de opacidad del disco y se atenúa el fondo de galaxias un 90 %. |
 | Hoy | Desde la Tierra hasta Hoy se disuelve la vista local y se recupera la red cósmica completa. |
 

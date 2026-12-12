@@ -341,7 +341,7 @@ export const en = {
     transitions: {
       name: 'steps between instants',
       detail:
-        'The scene takes {duration} to reach a selected stop unless reduced motion is enabled. The panel updates immediately. Inflation strands, the reheating flash, hadron clumps, nucleosynthesis shading and recombination patches appear during the last {lead} of the age at each stop. Luminous points switch on at First stars. The disc appears during the last {discLead} of the age at the Solar System stop.',
+        'The scene takes {duration} to reach a selected stop unless reduced motion is enabled. The panel updates immediately. Inflation strands, the reheating flash, hadron clumps, nucleosynthesis shading and recombination patches appear during the last {lead} of the age at each stop. Luminous points switch on at First stars. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
     },
     grading: {
       name: 'grading and post-processing',
@@ -356,7 +356,7 @@ export const en = {
     localView: {
       name: 'Solar System and Earth close-ups',
       detail:
-        'We enlarge the Sun and Earth within the marked galaxy. The camera follows the planet between these stops. We keep a faint disc and orbital guide behind Earth, dim the galaxies and return to the wide view by Today. Sizes, orbit, colours and motion are illustrative.',
+        'We enlarge the Sun and Earth within the marked galaxy. The camera approaches gradually across the whole Milky Way to Solar System segment, the disc fading in as it nears, and follows the planet between these stops. We keep a faint disc and orbital guide behind Earth, dim the galaxies and return to the wide view by Today. Sizes, orbit, colours and motion are illustrative.',
     },
     milkyWayPin: {
       name: 'Milky Way location',
