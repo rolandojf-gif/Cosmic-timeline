@@ -66,7 +66,7 @@ export function createTimeControl(
 
   const reheatingPos = reheatingPosition(scale);
   const milestoneAnchors = [...new Set([...scale.positions, reheatingPos])].sort((a, b) => a - b);
-  let autoPauseEnabled = true;
+  let autoPauseEnabled = false;
   let lastPausedMilestone = -1;
 
   // Track the position at once: several key presses can arrive before the
@@ -237,8 +237,8 @@ export function createTimeControl(
     'button',
     {
       type: 'button',
-      class: 'autopause-btn active',
-      'aria-pressed': 'true',
+      class: 'autopause-btn',
+      'aria-pressed': 'false',
     },
     autoPauseIcon,
     autoPauseText,
