@@ -32,12 +32,12 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
   // bands: the contrast is declared micro-fluctuation exaggeration, and
   // uThermalVeil scales it from speculative quiet to quark-plasma glare.
   float density(vec3 p, float tSpeed) {
-    vec3 q = p * 0.42;
+    vec3 q = p * 0.30;
     float broad = n3(q + vec3(tSpeed, -tSpeed * 0.7, tSpeed * 0.5));
     float mid = n3(q * 1.9 + vec3(-tSpeed * 0.6, tSpeed * 0.8, 0.37));
     float fine = n3(q * 4.3 + vec3(tSpeed * 1.7, 0.61, -tSpeed * 1.3));
     float field = broad * 0.55 + mid * 0.30 + fine * 0.15;
-    float contrast = mix(0.10, 0.62, uThermalVeil);
+    float contrast = mix(0.30, 1.05, uThermalVeil);
     return clamp(0.5 + (field - 0.5) * 2.0 * contrast, 0.02, 0.98);
   }
 
@@ -81,8 +81,8 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
         float d = density(p, tSpeed);
         float sigma = mix(0.35, 1.5, d) * hazeSigma;
         float ds = 0.015 + s * 0.15;
-        vec3 baseCol = mix(uColour * 0.55, hot, clamp(d * 1.15, 0.0, 1.0));
-        vec3 emission = baseCol * radiance * mix(0.45, 1.35, d);
+        vec3 baseCol = mix(uColour * 0.22, hot, clamp(d * 1.2, 0.0, 1.0));
+        vec3 emission = baseCol * radiance * mix(0.16, 1.75, d * d);
         // Reheating: uniform isotropic thermal flash ignites the entire volume at once
         if (doFlare) {
           emission += vec3(1.0, 0.98, 0.91) * flare;
