@@ -123,8 +123,8 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
           n3(q * 0.4 + vec3(0.37, uTime * 0.002, 0.19)),
           n3(q * 0.4 + vec3(uTime * 0.0025, 0.53, 0.71))
         );
-        q += (warp - 0.5) * 0.9;
-        float field = n3(q) * 0.55 + n3(q * 2.3 + 0.31) * 0.30 + n3(q * 5.0 + 0.73) * 0.15;
+        q += (warp - 0.5) * 0.55;
+        float field = n3(q) * 0.68 + n3(q * 2.3 + 0.31) * 0.24 + n3(q * 5.0 + 0.73) * 0.08;
         float dens = smoothstep(0.28, 0.85, field);
         vec3 cold = uColour * 0.10;
         vec3 hot = mix(uColour, vec3(1.0), 0.45) * 1.15;
@@ -133,7 +133,7 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
         veil += trans * absorbed * emission;
         trans *= 1.0 - absorbed * 0.6;
       }
-      colour = mix(colour, veil * (0.35 + 0.85 * uIntensity), uThermalVeil * 0.88);
+      colour = mix(colour, veil * (0.35 + 0.85 * uIntensity), uThermalVeil * 0.80);
     }
     if (uCmbLevel > 0.0) {
       vec3 sky = mix(uCmbCold * 0.5, uCmbHot * 1.4, hotness) * (0.12 + 1.6 * hotness * hotness);
