@@ -17,7 +17,7 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
   precision highp sampler3D;
   uniform sampler3D uNoise;
   uniform vec3 uOrigin;
-  uniform float uDarkVeil, uDarkProgress, uCmbReveal;
+  uniform float uDarkVeil, uDarkProgress, uCmbReveal, uThermalVeil;
   uniform float uTime, uHaze, uIntensity, uCmbLevel, uSigma, uEmit, uIonized, uReion;
   uniform vec3 uColour, uCmbHot, uCmbCold;
   in vec3 vDir;
@@ -25,15 +25,20 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
 
   float n3(vec3 p) { return texture(uNoise, p).r; }
 
-  // Homogeneous, isotropic volumetric medium: ultra-faint smooth isotropic
-  // variation only (zero domain-warped ridge filaments, zero anisotropic stretch,
-  // zero clumps, zero bands).
+  // Homogeneous, isotropic volumetric medium, but alive: broad smooth
+  // thermal undulation at several depths with slow drift, so being inside
+  // an opaque plasma reads as pressure and depth, never as a flat colour
+  // field. No ridge filaments, no anisotropic stretch, no clumps, no
+  // bands: the contrast is declared micro-fluctuation exaggeration, and
+  // uThermalVeil scales it from speculative quiet to quark-plasma glare.
   float density(vec3 p, float tSpeed) {
     vec3 q = p * 0.42;
-    float a = n3(q + vec3(tSpeed, -tSpeed * 0.7, tSpeed * 0.5));
-    float b = n3(q * 1.9 + vec3(-tSpeed * 0.6, tSpeed * 0.8, 0.37));
-    float isotropic = a * 0.68 + b * 0.32;
-    return 0.46 + 0.08 * isotropic;
+    float broad = n3(q + vec3(tSpeed, -tSpeed * 0.7, tSpeed * 0.5));
+    float mid = n3(q * 1.9 + vec3(-tSpeed * 0.6, tSpeed * 0.8, 0.37));
+    float fine = n3(q * 4.3 + vec3(tSpeed * 1.7, 0.61, -tSpeed * 1.3));
+    float field = broad * 0.55 + mid * 0.30 + fine * 0.15;
+    float contrast = mix(0.10, 0.62, uThermalVeil);
+    return clamp(0.5 + (field - 0.5) * 2.0 * contrast, 0.02, 0.98);
   }
 
   // Microwave-background pattern on the sky: blobs of about a degree
@@ -55,7 +60,7 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
     float hotness = 0.5;
     if (uCmbLevel > 0.0 || reveal > 0.0) hotness = smoothstep(-0.7, 0.9, cmb(dir));
     if (uHaze > 0.001) {
-      float tSpeed = uTime * 0.002;
+      float tSpeed = uTime * mix(0.004, 0.016, uThermalVeil);
       vec3 hot = mix(uColour, vec3(1.0), 0.35);
       float radiance = 0.4 + 0.75 * uEmit;
       bool doFlare = uIntensity > 1.0;
@@ -76,8 +81,8 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
         float d = density(p, tSpeed);
         float sigma = mix(0.35, 1.5, d) * hazeSigma;
         float ds = 0.015 + s * 0.15;
-        vec3 baseCol = mix(uColour, hot, clamp((d - 0.46) * 4.0, 0.0, 1.0) * 0.35);
-        vec3 emission = baseCol * radiance * (0.92 + 0.16 * d);
+        vec3 baseCol = mix(uColour * 0.55, hot, clamp(d * 1.15, 0.0, 1.0));
+        vec3 emission = baseCol * radiance * mix(0.45, 1.35, d);
         // Reheating: uniform isotropic thermal flash ignites the entire volume at once
         if (doFlare) {
           emission += vec3(1.0, 0.98, 0.91) * flare;

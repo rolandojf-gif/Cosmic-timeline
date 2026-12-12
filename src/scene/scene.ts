@@ -279,6 +279,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     uCmbCold: { value: new Color(1, 1, 1) },
     uCmbLevel: { value: 0 },
     uDarkVeil: { value: 0 },
+    uThermalVeil: { value: 0 },
     uDarkProgress: { value: 0 },
     uCmbReveal: { value: 0 },
     uSigma: { value: 1 },
@@ -706,6 +707,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       SRGBColorSpace,
     );
     bgMaterial.uniforms.uDarkVeil!.value = state.neutralVeil;
+    bgMaterial.uniforms.uThermalVeil!.value = state.thermalVeil;
     bgMaterial.uniforms.uDarkProgress!.value = state.darkProgress;
     bgMaterial.uniforms.uCmbReveal!.value = state.cmbReveal;
     bgMaterial.uniforms.uCmbLevel!.value = state.cmbLevel;

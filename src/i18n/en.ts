@@ -323,7 +323,7 @@ export const en = {
     plasma: {
       name: 'plasma',
       detail:
-        'The early universe is drawn as a homogeneous, opaque bath with no invented turbulent filaments or clumps. Planck is a uniform violet epistemic veil, inflation a near-uniform isotropic indigo vacuum (no bands), and reheating a uniform field-wide thermal brightening. Quarks, hadrons (across a smooth analytic QCD crossover), and nucleosynthesis share a calm opaque fluid distinguished by radiance and logarithmic brightness.',
+        'The early universe is drawn as a homogeneous, opaque bath with no invented turbulent filaments or clumps, but not as a flat screen: a volumetric thermal veil with slow drift and gentle undulation gives the pressure and depth of being inside the plasma. Its micro-fluctuation contrast is exaggerated and declared; the real fluctuations are one part in a hundred thousand. Planck is a breathing violet epistemic veil, inflation a near-uniform isotropic indigo vacuum (no bands), and reheating a field-wide thermal brightening. Quarks, hadrons (across a smooth analytic QCD crossover), and nucleosynthesis share the thermal veil, strongest in the quark plasma and cooling in radiance and colour towards recombination.',
     },
     cmbContrast: {
       name: 'microwave background contrast',

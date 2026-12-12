@@ -51,6 +51,10 @@ describe('visual map', () => {
     expect(planck.stretch).toBe(0);
     expect(planck.clump).toBe(0);
     expect(planck.haze).toBeGreaterThan(0.7);
+    // Homogeneous is not featureless: every early stop keeps a living
+    // thermal veil, quietest in the speculative tier.
+    expect(planck.thermalVeil).toBeGreaterThan(0.2);
+    expect(planck.thermalVeil).toBeLessThan(0.5);
 
     // Inflation: uniform, isotropic, dim deep-indigo vacuum with zero stretch or turbulence
     for (const s of [inflation, midInflation]) {
@@ -97,6 +101,9 @@ describe('visual map', () => {
     expect(quarks.emit).toBeGreaterThan(hadrons.emit + 0.8);
     expect(quarks.bloomStrength).toBeGreaterThan(hadrons.bloomStrength + 0.1);
     expect(quarks.intensity).toBeGreaterThan(hadrons.intensity);
+    expect(quarks.thermalVeil).toBeCloseTo(1, 6);
+    expect(hadrons.thermalVeil).toBeGreaterThan(0.6);
+    expect(hadrons.thermalVeil).toBeLessThan(quarks.thermalVeil);
 
     // Monotonic smooth cooling with no jump across the QCD crossover
     const tFrom = at('quarks');
@@ -124,6 +131,10 @@ describe('visual map', () => {
     expect(s.haze).toBe(1);
     expect(s.emit).toBeLessThan(hadrons.emit);
     expect(s.bloomStrength).toBeLessThan(hadrons.bloomStrength);
+    expect(s.thermalVeil).toBeGreaterThanOrEqual(0.5);
+    expect(s.thermalVeil).toBeLessThan(hadrons.thermalVeil);
+    expect(state('darkAges').thermalVeil).toBe(0);
+    expect(state('today').thermalVeil).toBe(0);
     expect(s.gradingSaturation).toBeCloseTo(1.0, 6);
     expect(state('today').gradingSaturation).toBeCloseTo(1.2, 6);
   });

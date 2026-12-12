@@ -179,6 +179,8 @@ export interface VisualState {
   readonly clump: number;
   /** Calm lifted emission floor in post-annihilation cooling plasma (nucleosynthesis). */
   readonly plasmaFloor: number;
+  /** Living opaque thermal veil strength, 0 to 1: depth, drift and declared micro-fluctuation contrast. */
+  readonly thermalVeil: number;
   /** Post-process saturation: 1.0 in opaque plasma (true blackbody hue), 1.2 in late cosmos. */
   readonly gradingSaturation: number;
   /** Fraction of cosmic hydrogen reionized after recombination (Planck tanh model), [0, 1]. */
@@ -264,6 +266,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         let bloomThreshold = 0.6;
         let stretch = 0;
         let clump = 0;
+        let thermalVeil = 0.35;
 
         if (lg <= -36.0) {
           // Planck era ("here we do not know"): quiet, nearly uniform,
@@ -279,6 +282,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           bloomThreshold = 0.70 + 0.05 * k;
           colour = SPECULATIVE_COLOUR;
           stretch = 0;
+          thermalVeil = 0.38 - 0.13 * k;
         } else if (t <= (1 - FEATURE_LEAD) * 1e-32) {
           // Inflation: almost perfectly uniform, isotropic, dim deep-indigo
           // vacuum with zero streaks, bands, or preferred axis.
@@ -292,6 +296,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           bloomThreshold = 0.75;
           colour = mixTriple(SPECULATIVE_COLOUR, INFLATION_COLOUR, s);
           stretch = 0;
+          thermalVeil = 0.25;
         } else {
           stretch = 0;
           // Reheating, the hot Big Bang: the inflaton decays and fills all of
@@ -308,6 +313,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
             turbulence = 0;
             emit = 0.35 + (QUARK_EMIT - 0.35) * r;
             haze = 0.40 + 0.60 * r;
+            thermalVeil = 0.25 + 0.75 * r;
           } else if (lg < REHEAT_PEAK_TO) {
             intensity = REHEAT_PEAK_INTENSITY;
             colour = REHEAT_COLOUR;
@@ -316,6 +322,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
             turbulence = 0;
             emit = QUARK_EMIT;
             haze = 1;
+            thermalVeil = 1;
           } else {
             // Most of the decay happens early, so the long run up to the
             // electroweak crossover reads as the plasma, not as the flash.
@@ -328,6 +335,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
             turbulence = quarkTurbulence;
             emit = QUARK_EMIT;
             haze = 1;
+            thermalVeil = 1;
           }
         }
 
@@ -364,6 +372,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           protoEarth: 0,
           clump,
           plasmaFloor: 0,
+          thermalVeil,
           gradingSaturation: 1.2 - 0.2 * haze,
           ionizedFraction: 0,
           reionBubbles: 0,
@@ -396,6 +405,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
       const hadronState = smoothstep((log10T - 9.5) / 2.7);
       const plasmaFloor = 0;
       const turbulence = 0;
+      const thermalVeil = haze * visible * (0.5 + 0.18 * hadronState + 0.32 * quarkState);
       const emit = 1.9 + 0.5 * hadronState + 1.2 * quarkState;
       const contrastGain = 1 + 7 * (1 - smoothstep((D - 0.05) / 0.25));
 
@@ -485,6 +495,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         protoEarth,
         clump: 0,
         plasmaFloor,
+        thermalVeil,
         gradingSaturation,
         ionizedFraction,
         reionBubbles,

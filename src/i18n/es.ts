@@ -349,7 +349,7 @@ export const es = {
     plasma: {
       name: 'plasma',
       detail:
-        'El universo temprano es un baño homogéneo y opaco sin turbulencia filamentosa ni grumos inventados. Planck es un velo epistémico violeta uniforme, la inflación un vacío índigo casi uniforme e isótropo (sin bandas) y el recalentamiento un calentamiento uniforme en todo el campo. Quarks, hadrones (tras un cruce analítico suave QCD) y nucleosíntesis comparten un fluido opaco en calma distinguido por su radiancia y escala logarítmica de brillo.',
+        'El universo temprano es un baño homogéneo y opaco sin turbulencia filamentosa ni grumos inventados, pero no una pantalla plana: un velo térmico volumétrico con deriva lenta y ondulación suave hace sentir la presión y la profundidad de estar dentro del plasma. El contraste de esas microfluctuaciones está exagerado y declarado, las reales son de una parte en cien mil. Planck es un velo epistémico violeta que respira, la inflación un vacío índigo casi uniforme e isótropo (sin bandas) y el recalentamiento un calentamiento en todo el campo. Quarks, hadrones (tras un cruce analítico suave QCD) y nucleosíntesis comparten el velo térmico, más intenso en el plasma de quarks y enfriándose en radiancia y color hasta la recombinación.',
     },
     cmbContrast: {
       name: 'contraste del fondo de microondas',

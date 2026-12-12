@@ -48,7 +48,7 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 
 ## `plasma`
 
-**Plasma y homogeneidad.** El medio temprano se muestra mediante un raymarching volumétrico continuo sobre una textura periódica de ruido tridimensional (`src/scene/noise3d.ts`), priorizando el principio de homogeneidad creciente hacia el pasado (sin filamentos turbulentos ni grumos inventados):
+**Plasma y homogeneidad.** El medio temprano se muestra mediante un raymarching volumétrico continuo sobre una textura periódica de ruido tridimensional (`src/scene/noise3d.ts`), priorizando el principio de homogeneidad creciente hacia el pasado (sin filamentos turbulentos ni grumos inventados), pero sin caer en un campo de color plano: un velo térmico volumétrico con deriva lenta y ondulación suave a varias profundidades hace sentir la presión y la opacidad de estar dentro del plasma. El contraste de las microfluctuaciones está exagerado y declarado (las reales son de una parte en cien mil) y su intensidad sigue a la época, máxima en el plasma de quarks y nula una vez transparente el universo:
 
 - **Época de Planck**: velo epistémico violeta-pizarra casi uniforme y sin estructura ni turbulencia («aquí no sabemos»).
 - **Inflación cósmica**: vacío índigo oscuro casi completamente uniforme e isótropo, con fluctuaciones suaves e isótropas apenas perceptibles (sin hebras ni dirección preferente).
