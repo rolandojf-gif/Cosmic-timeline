@@ -99,8 +99,8 @@ export interface ParticleScene {
   show(u: number, immediate?: boolean, playing?: boolean): void;
   /** Update the render frame-rate cap live without recreating WebGL resources. */
   setFpsCap(fps: SceneFpsCap): void;
-  setInsets(left: number, top: number, bottom: number): void;
-  /** Toggle smooth camera zoom/focus on the pinned landmark galaxy; returns new focused state. */
+  setImmersive(hidden: boolean): void;
+  /** Toggle smooth camera zoom/focus on the current landmark; returns new focused state. */
   toggleTargetFocus(): boolean;
   dispose(): void;
   /** Readback hooks, only with ?bench in the URL. */
@@ -244,6 +244,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   // Preallocated scratch vectors to avoid per-frame / per-pointer allocations.
   const driftOffset = new Vector3();
   const targetWorld = new Vector3();
+  const anchor = new Vector3();
   const focusLocalDir = new Vector3();
   const panRight = new Vector3();
   const panUp = new Vector3();
@@ -293,9 +294,10 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   background.frustumCulled = false;
   background.renderOrder = -1;
   scene.add(background);
-  const localView = createLocalView(noise);
-  scene.add(localView.mesh);
-  let insets = { left: 0, top: 0, bottom: 0 };
+  const localView = createLocalView(noise, baseLookQuat, BOX);
+  scene.add(localView.group);
+  let localWeight = 0;
+  let immersive = false;
 
   // --- Post-processing Composer ---
   const composer = new EffectComposer(renderer);
@@ -541,8 +543,11 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     const height = canvas.clientHeight || window.innerHeight;
     camera.fov = currentFov;
     camera.aspect = width / Math.max(1, height);
-    if (width >= WIDE_FROM_PX) {
-      camera.setViewOffset(width, height, -WIDE_SHIFT * width, 0, width, height);
+    // Shift the whole frustum equally for the web and the local system.
+    const lift = immersive ? 0 : localWeight * 0.14;
+    if (width >= WIDE_FROM_PX || lift > 0) {
+      const shift = width >= WIDE_FROM_PX ? WIDE_SHIFT * (1 - 0.55 * localWeight) : 0;
+      camera.setViewOffset(width, height, -shift * width, lift * height, width, height);
     } else {
       camera.clearViewOffset();
     }
@@ -557,7 +562,6 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   function resize(): void {
     const width = canvas.clientWidth || window.innerWidth;
     const height = canvas.clientHeight || window.innerHeight;
-    localView.layout(width, height, insets.left, insets.top, insets.bottom);
     renderer.setSize(width, height, false);
     composer.setSize(width, height);
     if (bloomPass) bloomPass.resolution.set(width, height);
@@ -605,7 +609,9 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       currentPitch = MathUtils.lerp(currentPitch, targetPitch, damp);
       currentFov = MathUtils.lerp(currentFov, targetFov, damp);
     }
-    if (currentFov !== prevFov) {
+    const weight = targetQ ? state.solarDisc + state.protoEarth : 0;
+    if (currentFov !== prevFov || localWeight !== weight) {
+      localWeight = weight;
       updateProjection();
     }
 
@@ -641,20 +647,15 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
         (visualSeconds * driftSpeed * 0.4) % 1,
         (visualSeconds * driftSpeed * 0.6) % 1,
       );
-      camBox.copy(baseCamBox).add(driftOffset).add(currentPan);
-      camBox.set(
-        camBox.x - Math.floor(camBox.x),
-        camBox.y - Math.floor(camBox.y),
-        camBox.z - Math.floor(camBox.z),
-      );
-    } else {
-      camBox.copy(baseCamBox).add(currentPan);
-      camBox.set(
-        camBox.x - Math.floor(camBox.x),
-        camBox.y - Math.floor(camBox.y),
-        camBox.z - Math.floor(camBox.z),
-      );
     }
+    camBox.copy(baseCamBox).add(driftOffset);
+    if (targetQ && targetPsi) {
+      anchor.copy(targetQ).addScaledVector(targetPsi, state.growthD);
+      localView.update(state, visualSeconds, anchor, camBox, currentPan, camera.aspect);
+    } else {
+      camBox.add(currentPan);
+    }
+    camBox.set(camBox.x - Math.floor(camBox.x), camBox.y - Math.floor(camBox.y), camBox.z - Math.floor(camBox.z));
 
     camera.updateMatrixWorld();
 
@@ -695,14 +696,16 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
 
     // Matter uniforms
     if (matterMaterial && haloMaterial) {
+      // Reduce glare from the dense host cluster behind the young Sun.
+      const gas = state.gasLevel * (1 - 0.65 * state.solarDisc);
       matterMaterial.uniforms.uD!.value = state.growthD;
       matterMaterial.uniforms.uCam!.value.copy(camBox);
-      matterMaterial.uniforms.uGas!.value = state.gasLevel;
+      matterMaterial.uniforms.uGas!.value = gas;
       matterMaterial.uniforms.uGain!.value = state.contrastGain;
 
       haloMaterial.uniforms.uD!.value = state.growthD;
       haloMaterial.uniforms.uCam!.value.copy(camBox);
-      haloMaterial.uniforms.uGas!.value = state.gasLevel;
+      haloMaterial.uniforms.uGas!.value = gas;
       haloMaterial.uniforms.uGain!.value = state.contrastGain;
       haloMaterial.uniforms.uHalo!.value = state.halo;
     }
@@ -714,7 +717,6 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       galaxiesMaterial.uniforms.uVisible!.value = state.galaxiesVisible;
     }
 
-    localView.update(state, visualSeconds);
     const drawn = drawnLayers(state, optimisation.o1);
     background.visible = shouldDrawBackground(state, optimisation.o1);
     if (matterPoints) matterPoints.visible = drawn.matter && !diagnostics.has('nomatter');
@@ -735,18 +737,16 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
 
     // Target galaxy screen projection for local landmark callouts (Milky Way / Solar System / Earth)
     if (options.onTargetScreenPos && targetQ && targetPsi) {
-      const D = state.growthD;
-      let dx = targetQ.x + D * targetPsi.x - camBox.x;
-      let dy = targetQ.y + D * targetPsi.y - camBox.y;
-      let dz = targetQ.z + D * targetPsi.z - camBox.z;
-      dx -= Math.round(dx);
-      dy -= Math.round(dy);
-      dz -= Math.round(dz);
-      targetWorld.set(dx * BOX, dy * BOX, dz * BOX).project(camera);
+      targetWorld.copy(localView.target).project(camera);
       const width = canvas.clientWidth || window.innerWidth;
       const height = canvas.clientHeight || window.innerHeight;
       const sx = (targetWorld.x * 0.5 + 0.5) * width;
-      const sy = (-targetWorld.y * 0.5 + 0.5) * height;
+      // Leave space for the milestone card above the object on narrow screens.
+      const offset = localWeight * height * 0.16 * (DEFAULT_FOV / currentFov);
+      const centreY = (-targetWorld.y * 0.5 + 0.5) * height;
+      const sy = width < WIDE_FROM_PX
+        ? centreY + offset + localWeight * 56
+        : centreY - offset;
       const inView =
         targetWorld.z > 0 &&
         targetWorld.z < 1 &&
@@ -892,7 +892,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
 
       // Primary drag / Shift drag
       interruptFocus();
-      if (e.shiftKey || e.button === 2) {
+      if (e.shiftKey || (e.buttons & 2) !== 0) {
         // Lateral pan through periodic box space
         const panSpeed = (0.0006 * targetFov) / DEFAULT_FOV;
         panRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -1045,10 +1045,12 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       }
       scheduleFrame();
     },
-    setInsets(left, top, bottom) {
-      insets = { left, top, bottom };
-      localView.layout(canvas.clientWidth, canvas.clientHeight, left, top, bottom);
-      if (localView.mesh.visible) scheduleFrame();
+    setImmersive(hidden) {
+      immersive = hidden;
+      if (localWeight > 0) {
+        updateProjection();
+        scheduleFrame();
+      }
     },
     setFpsCap(nextCap: SceneFpsCap) {
       pacing.manual(nextCap);
@@ -1065,20 +1067,12 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
         startFocusMove();
         return false;
       }
-      const state = options.stateAt(currentU);
-      const D = state.growthD;
-      let dx = targetQ.x + D * targetPsi.x - camBox.x;
-      let dy = targetQ.y + D * targetPsi.y - camBox.y;
-      let dz = targetQ.z + D * targetPsi.z - camBox.z;
-      dx -= Math.round(dx);
-      dy -= Math.round(dy);
-      dz -= Math.round(dz);
-      if (dx === 0 && dy === 0 && dz === 0) return false;
-      focusLocalDir.set(dx, dy, dz).normalize().applyQuaternion(invBaseLookQuat).normalize();
+      if (localView.target.lengthSq() === 0) return false;
+      focusLocalDir.copy(localView.target).normalize().applyQuaternion(invBaseLookQuat);
       const maxPitch = (80 * Math.PI) / 180;
       targetPitch = Math.max(-maxPitch, Math.min(maxPitch, Math.asin(MathUtils.clamp(focusLocalDir.y, -1, 1))));
       targetYaw = Math.atan2(-focusLocalDir.x, -focusLocalDir.z);
-      targetFov = FOCUS_FOV;
+      targetFov = localWeight > 0.5 ? 34 : FOCUS_FOV;
       targetFocused = true;
       startFocusMove();
       return true;

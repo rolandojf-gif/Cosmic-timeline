@@ -85,6 +85,7 @@ export function startApp(root: HTMLElement): void {
   const presentation = createPresentation(root, (hidden) => {
     if (hidden) savedAutoPause = control.isAutoPauseEnabled();
     control.setAutoPause(hidden ? false : savedAutoPause);
+    scene?.setImmersive(hidden);
     syncFlash();
     updateLayoutMetrics();
   });
@@ -335,8 +336,10 @@ export function startApp(root: HTMLElement): void {
     }
     const x = Math.round(pos.x);
     const anchorY = Math.round(pos.y);
-    const y = Math.min(anchorY, window.innerHeight - bounds.bottom - 12);
-    const docked = y !== anchorY;
+    const local = currentTargetEpochId === 'solarSystem' || currentTargetEpochId === 'earth';
+    const top = local ? Math.max(anchorY, bounds.top + labelHeight + 8) : anchorY;
+    const y = Math.min(top, window.innerHeight - bounds.bottom - 12);
+    const docked = local || y !== anchorY;
     const clipped = x - labelWidth / 2 < bounds.left || x + labelWidth / 2 > window.innerWidth ||
       y - labelHeight < bounds.top ||
       (x + labelWidth / 2 > bounds.cardLeft && y - labelHeight < bounds.cardBottom);
@@ -357,7 +360,7 @@ export function startApp(root: HTMLElement): void {
 
   const dock = el('div', { class: 'dock' }, control.element, sceneNote, licences.element);
   const updateLayoutMetrics = () => {
-    if (presentation.hidden) return scene?.setInsets(0, 0, 0);
+    if (presentation.hidden) return;
     document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
     const dockHeight = dock.offsetHeight;
     if (dockHeight > 0) {
@@ -372,7 +375,6 @@ export function startApp(root: HTMLElement): void {
       cardBottom: card.offsetTop + card.offsetHeight,
     };
     updateCalloutPosition();
-    scene?.setInsets(left, bounds.top, bottom);
     document.documentElement.style.setProperty('--ticker-height', `${ticker.element.offsetHeight}px`);
   };
   const layoutObserver = new ResizeObserver(updateLayoutMetrics);
@@ -537,11 +539,11 @@ export function startApp(root: HTMLElement): void {
     if (currentTargetEpochId !== 'reheating') {
       reheatingCalloutDismissed = false;
     }
+    if (prevTarget !== currentTargetEpochId && calloutFocused && scene) {
+      calloutFocused = scene.toggleTargetFocus();
+    }
     if (currentTargetEpochId === null || (prevTarget === 'reheating' && currentTargetEpochId !== 'reheating')) {
       targetScreenPos = null;
-      if (calloutFocused && scene) {
-        calloutFocused = scene.toggleTargetFocus();
-      }
     }
     syncCalloutHint();
     updateCalloutPosition();
@@ -600,6 +602,7 @@ export function startApp(root: HTMLElement): void {
     if (scene) {
       sceneReadyForWeb = true;
       sceneLayer.append(scene.element);
+      scene.setImmersive(presentation.hidden);
       updateLayoutMetrics();
       scene.show(u, control.isPlaying(), control.isPlaying());
       syncWebStatus(scale.timeAt(u));

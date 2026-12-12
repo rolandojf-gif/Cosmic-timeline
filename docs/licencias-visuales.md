@@ -107,4 +107,4 @@ Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 2
 
 ## `localView`
 
-**Primeros planos del Sistema Solar y la Tierra.** El disco de polvo iluminado por el Sol joven, los trazos orbitales y la Tierra primitiva con corteza incandescente son ilustraciones superpuestas a la red cósmica. La posición, el tamaño aparente, el relieve, el color y la duración de la transición son elecciones gráficas. Las dos ampliaciones usan escalas independientes de la caja comóvil. El campo galáctico sigue el crecimiento calculado sin exagerar el intervalo entre paradas.
+**Primeros planos del Sistema Solar y la Tierra.** La cámara se acerca al Sol joven dentro de la galaxia que representa la Vía Láctea y sigue a la Tierra en formación por el plano del disco de polvo. Los cuerpos comparten perspectiva y movimiento de cámara con la red cósmica. Ampliamos los tamaños y las distancias locales para que se distingan. La trayectoria de la cámara, las órbitas, los ritmos de crecimiento y rotación, la superficie incandescente y los colores son ilustrativos. El crecimiento del campo galáctico y el tiempo entre épocas siguen el modelo.

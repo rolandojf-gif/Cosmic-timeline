@@ -153,7 +153,8 @@ export interface VisualState {
   readonly galaxiesVisible: number;
   readonly emit: number;
   readonly stretch: number;
-  /** Illustrative local close-ups, cross-faded independently of cosmic growth. */
+  /** Camera approach and illustrative orbit, independent of cosmic growth. */
+  readonly orbitPhase: number;
   readonly solarDisc: number;
   readonly protoEarth: number;
   readonly clump: number;
@@ -328,6 +329,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           galaxiesVisible: 0,
           emit,
           stretch,
+          orbitPhase: 0,
           solarDisc: 0,
           protoEarth: 0,
           clump,
@@ -427,6 +429,7 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         galaxiesVisible,
         emit,
         stretch: 0,
+        orbitPhase: towardsEarth,
         solarDisc,
         protoEarth,
         clump: hadronEra,

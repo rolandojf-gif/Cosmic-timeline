@@ -354,7 +354,7 @@ export const en = {
     localView: {
       name: 'Solar System and Earth close-ups',
       detail:
-        'We magnify the dust disc around the young Sun and the forming Earth against the galaxy field. The orbits, glowing surface and colours are illustrative. These close-ups have their own scale and do not indicate measured positions or distances.',
+        'The camera approaches the dust disc around the young Sun and follows the forming Earth within the marked galaxy. We enlarge both bodies for visibility. Their sizes, distances, orbits, colours and rates of growth and rotation are illustrative.',
     },
     milkyWayPin: {
       name: 'Milky Way location',
@@ -373,7 +373,7 @@ export const en = {
     earthSub: 'Accretion and planetary formation',
     today: 'Milky Way',
     todaySub: 'Our home in the cosmos',
-    focusHint: 'Focus on this galaxy',
+    focusHint: 'Focus on this object',
     unfocusHint: 'Return to wide view',
     dismissHint: 'Click to dismiss',
   },

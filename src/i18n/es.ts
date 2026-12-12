@@ -380,7 +380,7 @@ export const es = {
     localView: {
       name: 'primeros planos del Sistema Solar y la Tierra',
       detail:
-        'Sobre la red galáctica ampliamos el disco de polvo del Sol joven y la Tierra en formación. Las órbitas, la superficie incandescente y los colores son ilustrativos. Estos primeros planos tienen su propia escala y no indican posiciones ni distancias medidas.',
+        'La cámara se acerca al disco de polvo del Sol joven y sigue a la Tierra en formación dentro de la galaxia señalada. Ampliamos los cuerpos para que sean visibles. Sus tamaños, distancias, órbitas, colores y ritmos de crecimiento y rotación son ilustrativos.',
     },
     milkyWayPin: {
       name: 'posición de la Vía Láctea',
@@ -399,7 +399,7 @@ export const es = {
     earthSub: 'Acreción y formación planetaria',
     today: 'Vía Láctea',
     todaySub: 'Nuestro lugar en el cosmos',
-    focusHint: 'Enfocar esta galaxia',
+    focusHint: 'Enfocar este objeto',
     unfocusHint: 'Volver al encuadre general',
     dismissHint: 'Clic para ocultar',
   },
