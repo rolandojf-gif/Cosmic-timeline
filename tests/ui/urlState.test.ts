@@ -24,10 +24,12 @@ describe('shareable URL state', () => {
       u: scale.positions[epochs.findIndex((e) => e.epoch.id === 'milkyWay')]!,
       explicit: true,
     });
-    expect(initialPositionFromUrl('?epoch=reheating', epochs, scale)).toEqual({
-      u: scale.positionOf(REHEATING_TIME_S),
-      explicit: true,
-    });
+    const stop = initialPositionFromUrl('?epoch=reheating', epochs, scale);
+    expect(stop.explicit).toBe(true);
+    const raw = scale.positionOf(REHEATING_TIME_S);
+    expect(stop.u).toBe(scale.timeAt(raw) < REHEATING_TIME_S ? raw + Number.EPSILON : raw);
+    expect(scale.timeAt(stop.u)).toBeGreaterThanOrEqual(REHEATING_TIME_S);
+    expect(initialPositionFromUrl('?t=1e-32', epochs, scale)).toEqual(stop);
   });
 
   it('resolves ?t=<seconds> to the exact control position', () => {
@@ -66,4 +68,15 @@ it.each(epochs)('links to the exact $id milestone without guessing time units', 
   const pos = initialPositionFromUrl('?lang=es&epoch=' + id, epochs, scale);
   expect(pos.explicit).toBe(true);
   expect(scale.timeAt(pos.u)).toBe(anchor);
+});
+
+it('keeps reheating on the correct side when the log round trip rounds down', () => {
+  const raw = scale.positionOf(REHEATING_TIME_S);
+  const rounded = {
+    ...scale,
+    timeAt: (u: number) => u === raw ? REHEATING_TIME_S * (1 - Number.EPSILON) : scale.timeAt(u),
+  };
+  const stop = initialPositionFromUrl('?epoch=recalentamiento', epochs, rounded);
+  expect(stop.u).toBe(raw + Number.EPSILON);
+  expect(rounded.timeAt(stop.u)).toBeGreaterThanOrEqual(REHEATING_TIME_S);
 });

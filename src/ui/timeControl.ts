@@ -5,6 +5,7 @@
 // so the control's resolution never limits which instant can be reached.
 
 import type { TimeScale } from '../timeline';
+import { reheatingPosition } from './urlState';
 import { positionAfterKey, snapToStop } from './controlKeys';
 import { el, setText } from './dom';
 import { formatPowerOfTen } from './format';
@@ -63,7 +64,7 @@ export function createTimeControl(
   let lastTimestamp = 0;
   let animId = 0;
 
-  const reheatingPos = scale.positionOf(1e-32);
+  const reheatingPos = reheatingPosition(scale);
   const milestoneAnchors = [...new Set([...scale.positions, reheatingPos])].sort((a, b) => a - b);
   let autoPauseEnabled = true;
   let lastPausedMilestone = -1;

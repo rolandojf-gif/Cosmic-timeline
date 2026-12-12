@@ -7,6 +7,13 @@ import type { EpochId, ResolvedEpoch, TimeScale } from '../timeline';
 /** Anchor time [s] for the Reheating / Hot Big Bang milestone inside inflation. */
 export const REHEATING_TIME_S = 1e-32;
 
+// Unlike epoch anchors, reheating falls inside a logarithmic segment.
+// Some engines round its inverse just below the start of the milestone.
+export function reheatingPosition(scale: TimeScale): number {
+  const u = scale.positionOf(REHEATING_TIME_S);
+  return scale.timeAt(u) < REHEATING_TIME_S ? u + Number.EPSILON : u;
+}
+
 // Aliases are independent of the UI language. Shared URLs keep the stable IDs.
 const spanishStops = new Map<string, EpochId | 'reheating'>([
   ['epoca-de-planck', 'planck'],
@@ -48,7 +55,7 @@ export function initialPositionFromUrl(
   const epochParam = slug && (spanishStops.get(slug) ?? slug).toLowerCase();
   if (epochParam) {
     if (epochParam === 'reheating') {
-      return { u: scale.positionOf(REHEATING_TIME_S), explicit: true };
+      return { u: reheatingPosition(scale), explicit: true };
     }
     const idx = epochs.findIndex((e) => e.epoch.id.toLowerCase() === epochParam);
     if (idx !== -1) {
@@ -60,7 +67,8 @@ export function initialPositionFromUrl(
   if (timeParam) {
     const parsed = Number(timeParam);
     if (Number.isFinite(parsed) && parsed > 0) {
-      return { u: scale.positionOf(parsed), explicit: true };
+      const u = parsed === REHEATING_TIME_S ? reheatingPosition(scale) : scale.positionOf(parsed);
+      return { u, explicit: true };
     }
   }
 
@@ -87,7 +95,7 @@ export function buildShareUrl(
     url.searchParams.set('lang', locale);
   }
 
-  const reheatingU = scale.positionOf(REHEATING_TIME_S);
+  const reheatingU = reheatingPosition(scale);
   let matchedEpoch: string | null = null;
   let bestDist = EPOCH_MATCH_TOLERANCE;
 
