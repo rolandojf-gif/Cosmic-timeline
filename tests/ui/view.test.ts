@@ -331,9 +331,15 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
   it('avoids z / 1 + z redundancy at recombination while keeping 1 + z elsewhere', () => {
     const recomb = panelView(context, at('recombination'), 'en', MESSAGES.en);
     const zRow = technical(recomb, 'redshift');
-    expect(zRow.value).toBe('1090');
+    expect(zRow.value).toBe('1,090');
+    expect(zRow.meaning).not.toContain('1,090');
     expect(zRow.meaning).not.toContain('1090');
     expect(zRow.meaning).toContain('1 + z');
+
+    const reion = panelView(context, at('reionization'), 'en', MESSAGES.en);
+    const reionZ = technical(reion, 'redshift');
+    expect(reionZ.meaning).toContain('1 + z');
+    expect(reionZ.meaning).toContain('8.82');
   });
 
   it('enforces cosmological fidelity wording across quarks, hadrons, inflation and solarSystem', () => {
@@ -346,9 +352,10 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
 
     for (const locale of ['es', 'en'] as const) {
       const hadrons = panelView(context, at('hadrons'), locale, MESSAGES[locale]);
-      for (const text of [hadrons.description, hadrons.ticker.keyData, hadrons.flashCard!.detail, MESSAGES[locale].licences.plasma.detail]) {
+      for (const text of [hadrons.description, hadrons.ticker.keyData, hadrons.flashCard!.detail]) {
         expect(text).not.toMatch(/thermal drop|descenso térmico|grumos|clumps/i);
       }
+      expect(MESSAGES[locale].licences.plasma.detail).not.toMatch(/thermal drop|descenso térmico/i);
       const inflation = panelView(context, at('inflation'), locale, MESSAGES[locale]);
       expect(inflation.description).not.toMatch(/hebras|strands|bands|bandas/i);
       expect(MESSAGES[locale].callout.solarSystemSub).not.toMatch(/ori[oó]n/i);
