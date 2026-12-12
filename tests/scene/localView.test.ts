@@ -42,7 +42,8 @@ describe('local camera', () => {
     expect(view.earth.position.length()).toBeCloseTo(start.length());
     expect(view.earth.position.distanceTo(start)).toBeGreaterThan(0);
     frame(earth);
-    expect(view.dust.visible).toBe(false);
+    expect(view.dust.visible).toBe(true);
+    expect(view.dust.material.uniforms.uOpacity!.value).toBeGreaterThan(0);
     expect(view.earth.position.dot(normal)).toBeCloseTo(0);
     expect(view.earth.position.length()).toBeCloseTo(start.length());
     view.dispose();
@@ -76,4 +77,38 @@ describe('local camera', () => {
       view.dispose();
     },
   );
+});
+
+describe('local orbit in camera space', () => {
+  it.each([solar, earth])('tracks the pointer, bounds combined gestures and restores the pivot', state => {
+    const { view } = setup();
+    const camera = new PerspectiveCamera(55, 1.5, 0.05, 400);
+    const project = (yaw: number, pitch: number, pan = new Vector3()) => {
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+      camera.updateMatrixWorld();
+      view.update(state, 0, anchor, new Vector3(0.99, 0.5, 0.02), pan, camera.aspect,
+        camera.quaternion, camera.fov, yaw, pitch);
+      return view.target.clone().project(camera);
+    };
+    const start = project(0, 0);
+    const moved = project(0.14, 0.07);
+    expect(moved.x * 600).toBeCloseTo(86, 0);
+    expect(-moved.y * 400).toBeCloseTo(43, 0);
+    for (const aspect of [0.46, 1.5, 2]) {
+      camera.aspect = aspect;
+      camera.fov = 40;
+      camera.updateProjectionMatrix();
+      for (const sign of [-1, 1]) {
+        const point = project(sign * 1.1, sign * 0.24, new Vector3(4, -2, 0));
+        expect(Math.abs(point.x)).toBeLessThan(0.25);
+        expect(Math.abs(point.y)).toBeLessThan(0.16);
+        expect(point.z).toBeLessThan(1);
+      }
+    }
+    camera.aspect = 1.5;
+    camera.fov = 55;
+    camera.updateProjectionMatrix();
+    expect(project(0, 0).distanceTo(start)).toBeLessThan(1e-10);
+    view.dispose();
+  });
 });

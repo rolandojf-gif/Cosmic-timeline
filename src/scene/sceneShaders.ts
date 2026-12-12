@@ -17,6 +17,7 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
   precision highp sampler3D;
   uniform sampler3D uNoise;
   uniform vec3 uOrigin;
+  uniform float uDarkVeil, uCmbReveal;
   uniform float uTime, uHaze, uIntensity, uTurbulence, uCmbLevel, uLow, uHigh, uSigma, uEmit, uStretch, uClump, uFloor, uIonized, uReion;
   uniform vec3 uColour, uCmbHot, uCmbCold;
   in vec3 vDir;
@@ -80,7 +81,7 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
     float transmittance = 1.0;
     // Use the same sky on both sides of last scattering. Large patches
     // already modulate the calm, still-opaque emission at the stop itself.
-    float reveal = (1.0 - smoothstep(0.0, 0.055, uTurbulence)) * step(0.99, uEmit);
+    float reveal = uCmbReveal;
     float hotness = 0.5;
     if (uCmbLevel > 0.0 || reveal > 0.0) hotness = smoothstep(-0.7, 0.9, cmb(dir));
     if (uHaze > 0.001) {
@@ -100,7 +101,7 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
       float peakEmit = mix(uEmit, uEmit * 0.92, uFloor);
       bool doFlare = uIntensity > 1.0;
       float flare = (uIntensity - 1.0) * 4.0;
-      float calm = 1.0 - smoothstep(0.0, 0.12, uTurbulence);
+      float calm = max(reveal, 1.0 - uHaze);
       float emerge = 1.0 - uHaze * uHaze;
       vec3 cmbBase = mix(uCmbCold, uCmbHot, 0.5) * 0.9;
       cmbBase *= mix(1.0, 0.35 + 1.55 * hotness, reveal);
@@ -168,6 +169,11 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
       vec3 tint = mix(vec3(0.42, 0.29, 0.98), vec3(0.13, 0.23, 0.74), uStretch);
       float strength = smoothstep(0.0, 0.3, uStretch) * (1.0 - smoothstep(0.2, 0.8, uHaze));
       colour += strength * tint * (0.024 + 0.38 * veil * veil + strand * strand * 0.11);
+    }
+    if (uDarkVeil > 0.0) {
+      vec3 p = dir * 0.95 + uOrigin * 0.08;
+      float field = 0.72 * n3(p) + 0.28 * n3(p * 2.2);
+      colour += uDarkVeil * vec3(0.011, 0.016, 0.024) * smoothstep(0.23, 0.77, field);
     }
     if (uReion > 0.001) {
       // 3D volumetric reionization bubbles: ionized H II cavities expand

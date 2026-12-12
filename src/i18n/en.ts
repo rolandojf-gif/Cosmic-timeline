@@ -24,7 +24,7 @@ export const en = {
     valueText: '{time}, {epoch}',
     stops: 'Stops',
     rulerCaption: 'True time scale, in seconds: one tick per factor of ten.',
-    keyboardHint: 'Arrows: fine steps (longer with Shift). Page Up and Page Down: next or previous stop. Space: play or pause. H hides or shows controls. F toggles fullscreen. Shift + F shows performance. Escape restores the view or closes the panel.',
+    keyboardHint: 'Arrows: fine steps (longer with Shift). Page Up and Page Down: next or previous stop. Space: play or pause. H toggles controls and preserves automatic stops. F toggles fullscreen. Shift + F shows performance. Escape restores the view or closes the panel.',
     play: 'Play',
     continue: 'Continue',
     continueHint: 'Continue the journey. You can also tap the cosmic scene or Play.',
@@ -40,6 +40,8 @@ export const en = {
     fullscreen: 'Enter fullscreen (F)',
     exitFullscreen: 'Exit fullscreen (F)',
     fullscreenFailed: 'Could not change fullscreen. Try again (F)',
+    fpsPaused: 'Paused',
+    gpuUnavailable: 'GPU unavailable',
     fpsAuto: 'Automatic limit',
     fpsLabel: 'Change scene frame rate limit',
   },
@@ -284,7 +286,7 @@ export const en = {
     brightness: {
       name: 'brightness',
       detail:
-        'True brightness changes by tens of orders of magnitude; here it follows a logarithmic scale of temperature. The light goes out completely below {draper} K ({celsius} °C), where a black body stops being visible to the eye. Once the universe is transparent, matter is drawn as a very faint grey gas so that the dark ages do not look like an empty screen.',
+        'Brightness follows a logarithmic temperature scale. Below {draper} K ({celsius} °C) the plasma stops glowing visibly. In the Dark Ages a faint blue-grey texture suggests matter fluctuations without point sources of light.',
     },
     haze: {
       name: 'haze',
@@ -334,12 +336,12 @@ export const en = {
     camera: {
       name: 'camera',
       detail:
-        'The camera is inside a field with no centre and no edge: space repeats in every direction and everything moves away from everything else. You can freely look around, pan, and adjust the field of view with the mouse or touchscreen, returning to the default framing with a double click.',
+        'The camera moves within a periodic field. The view follows the pointer during a drag. At the Solar System and Earth stops the camera orbits the subject with limited angles, pan and zoom. Select the same stop again or double-click to reset the view.',
     },
     transitions: {
       name: 'steps between instants',
       detail:
-        'When the instant changes, the scene takes {duration} to arrive, speeding up and slowing down gently. If the system asks for less motion, the change is instant. The panel always shows the values of the chosen instant, without delay.',
+        'The scene takes {duration} to reach a selected stop unless reduced motion is enabled. The panel updates immediately. Inflation strands, the reheating flash, hadron clumps, nucleosynthesis shading and recombination patches appear during the last {lead} of the age at each stop. Luminous points switch on at First stars. The disc appears during the last {discLead} of the age at the Solar System stop.',
     },
     grading: {
       name: 'grading and post-processing',
@@ -354,7 +356,7 @@ export const en = {
     localView: {
       name: 'Solar System and Earth close-ups',
       detail:
-        'The camera approaches the dust disc around the young Sun and follows the forming Earth within the marked galaxy. We enlarge both bodies for visibility. Their sizes, distances, orbits, colours and rates of growth and rotation are illustrative.',
+        'We enlarge the Sun and Earth within the marked galaxy. The camera follows the planet between these stops. We keep a faint disc and orbital guide behind Earth, dim the galaxies and return to the wide view by Today. Sizes, orbit, colours and motion are illustrative.',
     },
     milkyWayPin: {
       name: 'Milky Way location',

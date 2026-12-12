@@ -50,7 +50,7 @@ export const es = {
     valueText: '{time}, {epoch}',
     stops: 'Paradas',
     rulerCaption: 'Escala real del tiempo, en segundos: una marca por cada factor diez.',
-    keyboardHint: 'Flechas: avance fino (con Mayús, más largo). Re Pág y Av Pág: parada siguiente o anterior. Espacio: reproducir o pausar. H oculta o muestra la interfaz. F alterna la pantalla completa. Mayús + F muestra el rendimiento. Escape restaura la vista o cierra el panel.',
+    keyboardHint: 'Flechas: avance fino (con Mayús, más largo). Re Pág y Av Pág: parada siguiente o anterior. Espacio: reproducir o pausar. H alterna la interfaz y conserva las pausas. F alterna la pantalla completa. Mayús + F muestra el rendimiento. Escape restaura la vista o cierra el panel.',
     play: 'Reproducir',
     continue: 'Continuar',
     continueHint: 'Continuar el viaje. También puedes tocar la escena o pulsar Reproducir.',
@@ -66,6 +66,8 @@ export const es = {
     fullscreen: 'Pantalla completa (F)',
     exitFullscreen: 'Salir de pantalla completa (F)',
     fullscreenFailed: 'No se pudo cambiar la pantalla completa. Volver a intentar (F)',
+    fpsPaused: 'En pausa',
+    gpuUnavailable: 'GPU no disponible',
     fpsAuto: 'Límite automático',
     fpsLabel: 'Cambiar límite de fotogramas por segundo de la escena',
   },
@@ -310,7 +312,7 @@ export const es = {
     brightness: {
       name: 'brillo',
       detail:
-        'El brillo real cambia en decenas de órdenes de magnitud; aquí sigue una escala logarítmica de la temperatura. La luz se apaga del todo por debajo de {draper} K ({celsius} °C), donde un cuerpo negro deja de verse a simple vista. Desde que el universo se vuelve transparente, la materia se dibuja como un gas gris muy tenue para que la edad oscura no parezca una pantalla vacía.',
+        'El brillo sigue una escala logarítmica de temperatura. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible del plasma. En la Edad oscura solo se insinúan fluctuaciones de materia en gris azulado. Son una textura ilustrativa sin fuentes de luz puntuales.',
     },
     haze: {
       name: 'bruma',
@@ -360,12 +362,12 @@ export const es = {
     camera: {
       name: 'cámara',
       detail:
-        'La cámara está dentro de un campo sin centro ni borde: el espacio se repite en todas direcciones y todo se aleja de todo. Permite orientar la mirada, desplazarse y variar el campo de visión libremente con el ratón o pantalla táctil, volviendo al encuadre inicial con un doble clic.',
+        'La cámara se mueve dentro de un campo periódico. Al arrastrar, la imagen sigue al cursor. En el Sistema Solar y la Tierra, la cámara orbita el objeto con giro, desplazamiento y zoom limitados. Pulsa de nuevo la época o haz doble clic para recuperar el encuadre.',
     },
     transitions: {
       name: 'pasos entre instantes',
       detail:
-        'Al cambiar de instante la escena tarda {duration} en llegar, acelerando y frenando con suavidad. Si el sistema pide menos movimiento, el cambio es instantáneo. El panel muestra siempre los valores del instante elegido, sin retraso.',
+        'La escena tarda {duration} en llegar a la parada elegida, salvo con movimiento reducido. El panel se actualiza al instante. Las hebras de inflación, el destello de recalentamiento, los grumos hadrónicos, el relieve de nucleosíntesis y las manchas de recombinación aparecen en el último {lead} de la edad de cada hito. Los puntos luminosos se encienden al llegar a Primeras estrellas. El disco aparece en el último {discLead} de la edad del Sistema Solar.',
     },
     grading: {
       name: 'etalonaje y postproceso',
@@ -380,7 +382,7 @@ export const es = {
     localView: {
       name: 'primeros planos del Sistema Solar y la Tierra',
       detail:
-        'La cámara se acerca al disco de polvo del Sol joven y sigue a la Tierra en formación dentro de la galaxia señalada. Ampliamos los cuerpos para que sean visibles. Sus tamaños, distancias, órbitas, colores y ritmos de crecimiento y rotación son ilustrativos.',
+        'En la galaxia señalada ampliamos el Sol y la Tierra. La cámara sigue al planeta entre ambas paradas. Mantenemos un disco tenue y una guía orbital detrás de la Tierra, atenuamos las galaxias y recuperamos la vista general al llegar a Hoy. El tamaño, la órbita, el color y el movimiento son ilustrativos.',
     },
     milkyWayPin: {
       name: 'posición de la Vía Láctea',

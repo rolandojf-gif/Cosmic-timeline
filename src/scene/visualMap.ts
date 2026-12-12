@@ -90,7 +90,7 @@ export const INFLATION_COLOUR: Triple = [0.38, 0.32, 0.6];
 /** plasma: hue of the reheating peak, a near-white incandescence. */
 export const REHEAT_COLOUR: Triple = [1.0, 0.97, 0.9];
 /** plasma: the reheating flash peaks between these log10 t [s] (illustrative). */
-export const REHEAT_PEAK_FROM = -30.5;
+export const REHEAT_PEAK_FROM = -32;
 export const REHEAT_PEAK_TO = -29.5;
 /** plasma: brightness and bloom at the reheating peak. */
 export const REHEAT_PEAK_INTENSITY = 1.25;
@@ -107,6 +107,14 @@ export const STARS_RAMP_FACTOR = 3;
 /** density: number of particles (128³ desktop, 64³ mobile). */
 export const PARTICLES_DESKTOP = 2_097_152;
 export const PARTICLES_MOBILE = 262_144;
+
+/** Fraction of each anchor age used for a short visual lead-in. */
+export const FEATURE_LEAD = 0.05;
+export const DISC_LEAD = 0.005;
+
+function arriving(t: number, anchor: number, lead = FEATURE_LEAD) {
+  return smoothstep(1 + (t - anchor) / (anchor * lead));
+}
 
 /** transitions: duration of a step between instants [s], with ease-in-out. */
 export const TRANSITION_SECONDS = 1.75;
@@ -144,6 +152,8 @@ export interface VisualState {
   readonly cmbHot: Triple;
   readonly cmbCold: Triple;
   readonly cmbLevel: number;
+  readonly cmbReveal: number;
+  readonly neutralVeil: number;
   readonly gasLevel: number;
   readonly halo: number;
   readonly growthD: number;
@@ -208,6 +218,9 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
   const zStar = PLANCK2018_DERIVED.zStar.value;
   const firstStars = epochs.find((e) => e.id === 'firstStars');
   if (!firstStars) throw new Error('visualMap: no first-stars epoch');
+  const hadrons = epochs.find((e) => e.id === 'hadrons')!.anchor;
+  const synthesis = epochs.find((e) => e.id === 'nucleosynthesis')!.anchor;
+  const recombination = epochs.find((e) => e.id === 'recombination')!.anchor;
   const solar = epochs.find((e) => e.id === 'solarSystem')!;
   const earth = epochs.find((e) => e.id === 'earth')!;
   const localInterval = earth.anchor - solar.anchor;
@@ -251,8 +264,8 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           bloomStrength = 0.70 - 0.40 * k;
           bloomThreshold = 0.60 + 0.15 * k;
           colour = SPECULATIVE_COLOUR;
-          stretch = 0.3 * smoothstep((lg + 38) / 2);
-        } else if (lg <= -32.0) {
+          stretch = 0.3 * arriving(t, 1e-36);
+        } else if (t <= (1 - FEATURE_LEAD) * 1e-32) {
           // Inflation: exponential metric stretching flattens the foam into
           // long hyperluminal vacuum streaks, supercooling into a dark indigo void.
           const s = smoothstep((lg + 36.0) / 4.0);
@@ -266,14 +279,14 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           colour = mixTriple(SPECULATIVE_COLOUR, INFLATION_COLOUR, s);
           stretch = 0.3 + 0.7 * s;
         } else {
-          stretch = Math.max(0, 1 - (lg + 32.0) / 2.5);
+          stretch = clamp01(1 - (lg + 32.0) / 2.5);
           // Reheating, the hot Big Bang: the inflaton decays and fills all of
           // space at once with hot plasma. No centre, no outside: the whole
           // field ignites. A brief peak, then it cools into the quark plasma
           // and ends exactly on its state at the electroweak crossover.
           const quarkColour = SATURATION_SRGB;
           if (lg < REHEAT_PEAK_FROM) {
-            const r = smoothstep((lg + 32.0) / (REHEAT_PEAK_FROM + 32.0));
+            const r = arriving(t, 1e-32);
             intensity = 0.15 + (REHEAT_PEAK_INTENSITY - 0.15) * r;
             colour = mixTriple(INFLATION_COLOUR, REHEAT_COLOUR, r);
             bloomStrength = 0.30 + (REHEAT_PEAK_BLOOM - 0.30) * r;
@@ -319,7 +332,9 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           contrastGain: 1,
           cmbHot,
           cmbCold,
+          cmbReveal: 0,
           cmbLevel,
+          neutralVeil: 0,
           gasLevel: 0,
           halo: 0,
           growthD: 0,
@@ -361,9 +376,9 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
       // hadron epoch. Below hadrons (nucleosynthesis through warm radiation era),
       // `plasmaFloor` lifts the dark valleys and softens density contrast so the
       // Rayleigh-Jeans blackbody reads as calm incandescence rather than dark blue.
-      const qcdFactor = smoothstep((log10T - 11.5) / 2.0);
+      const qcdFactor = 1 - arriving(t, hadrons);
       const hadronEra = (1 - qcdFactor) * smoothstep((log10T - 9.5) / 1.5);
-      const plasmaFloor = smoothstep((log10T - 4.2) / 1.5) * (1 - smoothstep((log10T - 10.2) / 1.3));
+      const plasmaFloor = smoothstep((log10T - 4.2) / 1.5) * arriving(t, synthesis);
       const baseTurbulence = clamp01((log10T - 3.4) / 12);
       const turbulence = clamp01(baseTurbulence * (1 - 0.4 * hadronEra) * (1 - 0.18 * plasmaFloor));
       const emit = 3.0 + 0.6 * qcdFactor - 0.8 * hadronEra;
@@ -385,7 +400,11 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
       const cmbLevel = 3 * intensity * (1 - haze);
 
       const lateness = smoothstep(Math.log(Math.max(D, 1e-4) / 0.05) / Math.log(1 / 0.05));
-      const gasLevel = (2 - 1.55 * lateness) * (haze >= 0.3 ? 0 : 1 - haze / 0.3) * (D < 0.03 ? 2.5 : 1.6 - 0.6 * smoothstep((D - 0.05) / 0.5));
+      // Before ignition even the halo pass can rasterise as stellar pinpoints.
+      // Show only a low-frequency neutral veil once the CMB glow dies away.
+      const ignited = t >= tStars;
+      const neutralVeil = !ignited && t > recombination ? 1 - visible : 0;
+      const gasLevel = ignited ? (2 - 1.55 * lateness) * (1.6 - 0.6 * smoothstep((D - 0.05) / 0.5)) : 0;
       const halo = 0.6 - 0.25 * lateness;
 
       const bloomStrength = haze > 0.5
@@ -394,11 +413,11 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
           ? 0.6
           : 0.5 - 0.2 * lateness;
       const bloomThreshold = haze > 0.5 ? 0.55 : haze > 0.05 ? 0.7 : 0.8;
-      const galaxiesVisible = haze < 0.5 ? 1 : 0;
+      const galaxiesVisible = ignited ? 1 : 0;
 
       // Keep the two nearby stops distinct without changing their dates.
       const towardsEarth = smoothstep((t - solar.anchor) / localInterval);
-      const solarDisc = smoothstep(1 + (t - solar.anchor) / (solar.anchor * 0.15)) * (1 - towardsEarth);
+      const solarDisc = arriving(t, solar.anchor, DISC_LEAD) * (1 - towardsEarth);
       const protoEarth = towardsEarth * (1 - smoothstep((t - earth.anchor) / (cosmology.age - earth.anchor)));
       const sinceStars = t <= tStars ? 0 : Math.log(t / tStars);
       return {
@@ -413,13 +432,15 @@ export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedE
         separation: clamp01(1 - Math.log(p.a) / lnAStart),
         expansion: p.hubble * t,
         structure: clamp01(sinceStars / lnStarsToToday),
-        stars: smoothstep(sinceStars / Math.log(STARS_RAMP_FACTOR)),
+        stars: ignited ? 0.2 + 0.8 * smoothstep(sinceStars / Math.log(STARS_RAMP_FACTOR)) : 0,
         intensity,
         turbulence,
         contrastGain,
         cmbHot,
         cmbCold,
         cmbLevel,
+        cmbReveal: arriving(t, recombination) * haze,
+        neutralVeil,
         gasLevel,
         halo,
         growthD: D,

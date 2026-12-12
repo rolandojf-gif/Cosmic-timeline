@@ -5,6 +5,7 @@
 // so the control's resolution never limits which instant can be reached.
 
 import type { TimeScale } from '../timeline';
+import { reheatingPosition } from './urlState';
 import { positionAfterKey, snapToStop } from './controlKeys';
 import { el, setText } from './dom';
 import { formatPowerOfTen } from './format';
@@ -39,8 +40,6 @@ export interface TimeControl {
   setPlaying(playing: boolean, isMilestone?: boolean): void;
   isPlaying(): boolean;
   togglePlay(): void;
-  setAutoPause(enabled: boolean): void;
-  isAutoPauseEnabled(): boolean;
 }
 
 /** Ruler labels every this many powers of ten. */
@@ -65,7 +64,7 @@ export function createTimeControl(
   let lastTimestamp = 0;
   let animId = 0;
 
-  const reheatingPos = scale.positionOf(1e-32);
+  const reheatingPos = reheatingPosition(scale);
   const milestoneAnchors = [...new Set([...scale.positions, reheatingPos])].sort((a, b) => a - b);
   let autoPauseEnabled = true;
   let lastPausedMilestone = -1;
@@ -443,11 +442,5 @@ export function createTimeControl(
     setPlaying,
     isPlaying: () => isPlaying,
     togglePlay: () => setPlaying(!isPlaying),
-    setAutoPause(enabled: boolean) {
-      autoPauseEnabled = enabled;
-      btnAutoPause.classList.toggle('active', autoPauseEnabled);
-      btnAutoPause.setAttribute('aria-pressed', autoPauseEnabled ? 'true' : 'false');
-    },
-    isAutoPauseEnabled: () => autoPauseEnabled,
   };
 }
