@@ -322,13 +322,6 @@ a:hover {
   height: 100dvh;
 }
 
-/* The preview drawer sits outside #app. Translation can change its title. */
-body:has(> #app.immersive) > div:has(> iframe:is(
-  [src^="https://app.netlify.com/cdp/"], [title="Netlify Drawer"]
-)) {
-  display: none !important;
-}
-
 #app.immersive > :not(.scene, .restore),
 body:has(#app.immersive) .scene-fps,
 .stage.drawer-open ~ .milestone-flash,
