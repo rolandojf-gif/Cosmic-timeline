@@ -17,7 +17,7 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
   precision highp sampler3D;
   uniform sampler3D uNoise;
   uniform vec3 uOrigin;
-  uniform float uDarkVeil, uCmbReveal;
+  uniform float uDarkVeil, uDarkProgress, uCmbReveal;
   uniform float uTime, uHaze, uIntensity, uTurbulence, uCmbLevel, uLow, uHigh, uSigma, uEmit, uStretch, uClump, uFloor, uIonized, uReion;
   uniform vec3 uColour, uCmbHot, uCmbCold;
   in vec3 vDir;
@@ -171,9 +171,56 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
       colour += strength * tint * (0.024 + 0.38 * veil * veil + strand * strand * 0.11);
     }
     if (uDarkVeil > 0.0) {
-      vec3 p = dir * 0.95 + uOrigin * 0.08;
-      float field = 0.72 * n3(p) + 0.28 * n3(p * 2.2);
-      colour += uDarkVeil * vec3(0.011, 0.016, 0.024) * smoothstep(0.23, 0.77, field);
+      // Dark ages: no stars, but not an empty black cut either. Neutral
+      // hydrogen and helium drift through a cooling microwave background
+      // while gravity slowly gathers gas into filaments and denser knots.
+      // Three soft volumetric layers at different depths give parallax as
+      // the camera glides; contrast and clumping grow with uDarkProgress,
+      // and the tint cools from the last warm afterglow to blue-grey.
+      // Everything stays diffuse: no point sources before first stars.
+      float prog = clamp(uDarkProgress, 0.0, 1.0);
+      vec3 veil = vec3(0.0);
+      float trans = 1.0;
+      for (int i = 0; i < 14; i++) {
+        float fi = float(i);
+        float depth = 0.12 + fi * 0.11;
+        vec3 p = uOrigin * 0.35 + dir * depth;
+        // Slow drift, faster in the nearer layers, so the field lives
+        // even while cosmic time is paused.
+        p += vec3(uTime * 0.004, uTime * 0.0016, -uTime * 0.0026) * (1.4 - depth * 0.35);
+        float scale = mix(0.85, 1.55, prog);
+        vec3 q = p * scale;
+        vec3 warp = vec3(
+          n3(q * 0.45 + vec3(0.0, 0.0, uTime * 0.002)),
+          n3(q * 0.45 + vec3(0.37, uTime * 0.0015, 0.19)),
+          n3(q * 0.45 + vec3(uTime * 0.0012, 0.53, 0.71))
+        );
+        q += (warp - 0.5) * mix(0.55, 1.15, prog);
+        float broad = n3(q);
+        float mid = n3(q * 2.4 + 0.31);
+        float fine = n3(q * 5.1 + 0.73);
+        float ridge = 1.0 - abs(2.0 * mid - 1.0);
+        float field = broad * 0.58 + mid * 0.27 + fine * 0.15;
+        // Filaments sharpen as structure grows; early on it is only
+        // the broad, faint unevenness inherited from recombination.
+        float filament = pow(ridge, mix(3.0, 7.0, prog)) * mix(0.25, 1.0, prog);
+        float knot = smoothstep(mix(0.78, 0.66, prog), 0.95, field) * prog;
+        float density = smoothstep(0.30, 0.82, field) * 0.75
+          + filament * 0.55 + knot * 0.8;
+        vec3 warm = vec3(0.075, 0.052, 0.038);
+        vec3 cold = vec3(0.030, 0.045, 0.075);
+        vec3 gasTint = mix(warm, cold, prog);
+        vec3 knotTint = vec3(0.10, 0.085, 0.13);
+        vec3 emission = gasTint * (0.35 + density)
+          + knotTint * knot * 0.9;
+        float absorbed = 1.0 - exp(-density * 0.16);
+        veil += trans * absorbed * emission;
+        trans *= 1.0 - absorbed * 0.55;
+      }
+      // A faint all-sky floor so voids read as deep space with gas in it,
+      // never as a flat black plane.
+      veil += mix(vec3(0.010, 0.008, 0.010), vec3(0.004, 0.006, 0.012), prog);
+      colour += uDarkVeil * veil * 2.6;
     }
     if (uReion > 0.001) {
       // 3D volumetric reionization bubbles: ionized H II cavities expand

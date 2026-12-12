@@ -219,16 +219,34 @@ describe('milestone visibility', () => {
       expect([s.gasLevel, s.galaxiesVisible, s.stars]).toEqual([0, 0, 0]);
     }
     expect(state('darkAges').neutralVeil).toBe(1);
-    expect(state('firstStars').neutralVeil).toBe(0);
+    // The veil hands over to the lit gas layer instead of cutting to black
+    // or vanishing in one frame at ignition.
+    expect(state('firstStars').neutralVeil).toBe(1);
+    expect(map.visualState(at('firstStars') * 3).neutralVeil).toBe(0);
+    // Dark-ages progress is logarithmic between recombination and ignition,
+    // so the gas visibly gathers across the whole epoch.
+    expect(state('recombination').darkProgress).toBe(0);
+    expect(state('darkAges').darkProgress).toBeGreaterThan(0.4);
+    expect(state('darkAges').darkProgress).toBeLessThan(0.9);
+    expect(state('firstStars').darkProgress).toBe(1);
     expect(state('firstStars').gasLevel).toBeGreaterThan(0);
     expect(state('firstStars').galaxiesVisible).toBe(1);
     expect(state('firstStars').stars).toBeGreaterThan(0);
   });
 
-  it('leaves the Milky Way clear until the final half percent before the solar stop', () => {
-    const t = at('solarSystem');
-    for (const fraction of [0.9, 0.96, 0.9949]) expect(map.visualState(t * fraction).solarDisc).toBe(0);
-    expect(map.visualState(t * 0.9975).solarDisc).toBeCloseTo(0.5);
+  it('approaches the Solar System gradually across the Milky Way segment', () => {
+    const milky = at('milkyWay');
+    const solar = at('solarSystem');
+    const atShare = (share: number) => map.visualState(milky * (solar / milky) ** share).solarDisc;
+    // Wide view at the Milky Way stop, then a slow log-time ramp with no
+    // jump: strictly increasing, already visible mid-segment, complete
+    // only at the solar stop itself.
+    expect(atShare(0)).toBe(0);
+    expect(atShare(0.3)).toBeGreaterThan(0);
+    expect(atShare(0.5)).toBeGreaterThan(atShare(0.3));
+    expect(atShare(0.5)).toBeLessThan(0.9);
+    expect(atShare(0.8)).toBeGreaterThan(atShare(0.5));
+    expect(atShare(1)).toBe(1);
     expect(state('solarSystem').orbitPhase).toBe(0);
     expect(state('earth').orbitPhase).toBe(1);
   });

@@ -7,7 +7,7 @@ import { DEFAULT_EQUAL_SHARE } from '../timeline';
 import {
   COLOUR_SATURATION_K,
   DRIFT_SECONDS,
-  DISC_LEAD,
+  LOCAL_APPROACH_SHARE,
   FEATURE_LEAD,
   PARTICLES_DESKTOP,
   PARTICLES_MOBILE,
@@ -38,7 +38,7 @@ export function licenceVars(locale: Locale, m: Messages, growth: number): Licenc
     transitions: {
       duration: formatDuration(TRANSITION_SECONDS, locale, m.units),
       lead: formatPercent(FEATURE_LEAD, locale),
-      discLead: formatPercent(DISC_LEAD, locale),
+      discLead: formatPercent(LOCAL_APPROACH_SHARE, locale),
     },
     grading: {},
     reionizationBubbles: { zRe: formatNumber(PLANCK2018_DERIVED.zReionization.value, locale) },

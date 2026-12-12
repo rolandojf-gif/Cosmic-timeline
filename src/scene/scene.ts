@@ -272,6 +272,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     uCmbCold: { value: new Color(1, 1, 1) },
     uCmbLevel: { value: 0 },
     uDarkVeil: { value: 0 },
+    uDarkProgress: { value: 0 },
     uCmbReveal: { value: 0 },
     uLow: { value: 0.4 },
     uHigh: { value: 0.85 },
@@ -702,6 +703,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       SRGBColorSpace,
     );
     bgMaterial.uniforms.uDarkVeil!.value = state.neutralVeil;
+    bgMaterial.uniforms.uDarkProgress!.value = state.darkProgress;
     bgMaterial.uniforms.uCmbReveal!.value = state.cmbReveal;
     bgMaterial.uniforms.uCmbLevel!.value = state.cmbLevel;
     bgMaterial.uniforms.uStretch!.value = state.stretch;
