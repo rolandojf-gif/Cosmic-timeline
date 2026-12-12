@@ -11,7 +11,15 @@ import {
   gevToKelvin,
 } from '../../src/physics';
 import { blackbodySrgb } from '../../src/scene/blackbody';
-import { GAS_LEVEL, SPECULATIVE_COLOUR, createVisualMap, type VisualState } from '../../src/scene/visualMap';
+import { BACKGROUND_FRAGMENT_SHADER } from '../../src/scene/sceneShaders';
+import {
+  CMB_CONTRAST_EXAGGERATION,
+  GAS_LEVEL,
+  LOCAL_APPROACH_SHARE,
+  SPECULATIVE_COLOUR,
+  createVisualMap,
+  type VisualState,
+} from '../../src/scene/visualMap';
 import { EPOCHS, resolveEpochs } from '../../src/timeline';
 
 const cosmology = createCosmology();
@@ -33,22 +41,29 @@ describe('visual map', () => {
     }
   });
 
-  it('differentiates planck quantum foam, inflation supercooling and the hot big bang flash in the speculative tier', () => {
+  it('differentiates quiet planck veil, isotropic inflation vacuum and the hot big bang flash in the speculative tier', () => {
     const planck = state('planck');
     const inflation = state('inflation');
-    // Planck: active quantum foam with high turbulence and faint violet ripples
-    expect(planck.turbulence).toBeGreaterThan(0.8);
-    expect(planck.cmbLevel).toBeGreaterThan(0.2);
+    const midInflation = map.visualState(1e-34);
+    // Planck: quiet, uniform, featureless violet-slate veil with zero turbulence or CMB blobs
+    expect(planck.turbulence).toBe(0);
+    expect(planck.cmbLevel).toBe(0);
+    expect(planck.stretch).toBe(0);
+    expect(planck.clump).toBe(0);
     expect(planck.haze).toBeGreaterThan(0.7);
 
-    // Inflation anchor: stretched smooth and supercooled
-    expect(inflation.turbulence).toBeLessThan(0.1);
-    expect(inflation.cmbLevel).toBe(0);
-    expect(inflation.haze).toBeLessThan(0.25);
-    expect(inflation.intensity).toBeLessThan(planck.intensity);
+    // Inflation: uniform, isotropic, dim deep-indigo vacuum with zero stretch or turbulence
+    for (const s of [inflation, midInflation]) {
+      expect(s.turbulence).toBe(0);
+      expect(s.cmbLevel).toBe(0);
+      expect(s.stretch).toBe(0);
+      expect(s.clump).toBe(0);
+      expect(s.haze).toBeLessThan(planck.haze);
+      expect(s.intensity).toBeLessThan(planck.intensity);
+    }
 
-    // Reheating / hot Big Bang flash at its peak (~1e-30 s): brighter than
-    // anything before or after it, fully opaque and turbulent.
+    // Reheating / hot Big Bang flash at its peak (~1e-30 s): uniform isotropic
+    // thermal brightening, brighter than anything before or after it, fully opaque.
     const reheating = map.visualState(1e-30);
     expect(reheating.speculative).toBe(true);
     expect(reheating.intensity).toBeGreaterThan(1.1);
@@ -56,7 +71,8 @@ describe('visual map', () => {
     expect(reheating.bloomStrength).toBeGreaterThan(1.0);
     expect(reheating.colour[0]).toBeGreaterThan(0.95);
     expect(reheating.haze).toBe(1);
-    expect(reheating.turbulence).toBe(1);
+    expect(reheating.turbulence).toBe(0);
+    expect(reheating.stretch).toBe(0);
   });
 
   it('ends the reheating cool-down on the quark-plasma state, without a jump', () => {
@@ -69,24 +85,51 @@ describe('visual map', () => {
     }
   });
 
-  it('differentiates deconfined quarks from confined hadrons across the QCD crossover', () => {
+  it('cools smoothly from deconfined quarks through hadrons across the QCD crossover without turbulence or clumps', () => {
     const quarks = state('quarks');
     const hadrons = state('hadrons');
-    expect(quarks.turbulence).toBeGreaterThan(hadrons.turbulence + 0.3);
+    expect(quarks.turbulence).toBe(0);
+    expect(hadrons.turbulence).toBe(0);
+    expect(quarks.clump).toBe(0);
+    expect(hadrons.clump).toBe(0);
+    expect(quarks.haze).toBe(1);
+    expect(hadrons.haze).toBe(1);
     expect(quarks.emit).toBeGreaterThan(hadrons.emit + 0.8);
-    expect(quarks.bloomStrength).toBeGreaterThan(hadrons.bloomStrength);
+    expect(quarks.bloomStrength).toBeGreaterThan(hadrons.bloomStrength + 0.1);
+    expect(quarks.intensity).toBeGreaterThan(hadrons.intensity);
+
+    // Monotonic smooth cooling with no jump across the QCD crossover
+    const tFrom = at('quarks');
+    const tTo = at('nucleosynthesis');
+    let prevEmit = Infinity;
+    let prevBloom = Infinity;
+    let prevIntensity = Infinity;
+    for (let i = 0; i <= 100; i++) {
+      const s = map.visualState(tFrom * (tTo / tFrom) ** (i / 100));
+      expect(s.emit).toBeLessThanOrEqual(prevEmit + 1e-12);
+      expect(s.bloomStrength).toBeLessThanOrEqual(prevBloom + 1e-12);
+      expect(s.intensity).toBeLessThanOrEqual(prevIntensity + 1e-12);
+      prevEmit = s.emit;
+      prevBloom = s.bloomStrength;
+      prevIntensity = s.intensity;
+    }
   });
 
-  it('leaves nucleosynthesis with its approved emission and bloom, and lifts its calm plasma floor with neutral saturation', () => {
+  it('keeps nucleosynthesis calm and homogeneous with neutral saturation and no wavy relief', () => {
+    const hadrons = state('hadrons');
     const s = state('nucleosynthesis');
-    expect(s.emit).toBeCloseTo(3, 2);
-    expect(s.bloomStrength).toBeCloseTo(0.9, 2);
-    expect(s.plasmaFloor).toBeGreaterThan(0.95);
+    expect(s.turbulence).toBe(0);
+    expect(s.clump).toBe(0);
+    expect(s.plasmaFloor).toBe(0);
+    expect(s.haze).toBe(1);
+    expect(s.emit).toBeLessThan(hadrons.emit);
+    expect(s.bloomStrength).toBeLessThan(hadrons.bloomStrength);
     expect(s.gradingSaturation).toBeCloseTo(1.0, 6);
-    expect(state('quarks').plasmaFloor).toBe(0);
-    expect(state('hadrons').plasmaFloor).toBe(0);
-    expect(state('recombination').plasmaFloor).toBe(0);
     expect(state('today').gradingSaturation).toBeCloseTo(1.2, 6);
+  });
+
+  it('exports CMB_CONTRAST_EXAGGERATION as 1e4', () => {
+    expect(CMB_CONTRAST_EXAGGERATION).toBe(1e4);
   });
 
   it('distinguishes reionization (50% ionized, peak bubbles) from firstStars and milkyWay (~98% ionized)', () => {
@@ -178,11 +221,23 @@ describe('visual map', () => {
 });
 
 describe('illustrative structure at the stops', () => {
-  it('already stretches the foam at the inflation anchor and clears it after reheating', () => {
-    expect(state('planck').stretch).toBe(0);
-    expect(state('inflation').stretch).toBeGreaterThan(0);
-    expect(map.visualState(1e-33).stretch).toBeGreaterThan(state('inflation').stretch);
-    expect(state('quarks').stretch).toBe(0);
+  it('enforces zero turbulence, zero clumps, and zero stretch across a dense early-universe sweep', () => {
+    const tStart = at('planck');
+    const tRec = at('recombination');
+    for (let i = 0; i <= 400; i++) {
+      const t = tStart * (tRec / tStart) ** (i / 400);
+      const s = map.visualState(t);
+      expect(s.turbulence, `t = ${t}`).toBe(0);
+      expect(s.clump, `t = ${t}`).toBe(0);
+      expect(s.stretch, `t = ${t}`).toBe(0);
+      expect(s.plasmaFloor, `t = ${t}`).toBe(0);
+    }
+    expect(BACKGROUND_FRAGMENT_SHADER).not.toMatch(/doStretch|uStretch|doClump|uClump|uFloor|0\.09 \+ 0\.82|0\.58 \+ 0\.78/);
+    const densityBody = BACKGROUND_FRAGMENT_SHADER.slice(
+      BACKGROUND_FRAGMENT_SHADER.indexOf('float density('),
+      BACKGROUND_FRAGMENT_SHADER.indexOf('float cmb('),
+    );
+    expect(densityBody).not.toMatch(/ridge|warp|doStretch|doClump/);
   });
 
   it('cross-fades local close-ups at the original anchors and clears them by today', () => {
@@ -198,23 +253,27 @@ describe('illustrative structure at the stops', () => {
 });
 
 describe('milestone visibility', () => {
-  it.each([
-    ['inflation', 'stretch'], ['hadrons', 'clump'],
-    ['nucleosynthesis', 'plasmaFloor'], ['recombination', 'cmbReveal'],
-  ] as const)('concentrates %s in the final five percent before its stop', (id, field) => {
-    const anchor = at(id);
-    expect(map.visualState(anchor * 0.949)[field]).toBe(0);
-    expect(map.visualState(anchor * 0.975)[field]).toBeGreaterThan(0);
-    expect(state(id)[field]).toBeGreaterThan(map.visualState(anchor * 0.975)[field]);
+  it('concentrates recombination CMB reveal in the final five percent before its stop', () => {
+    const anchor = at('recombination');
+    expect(map.visualState(anchor * 0.949).cmbReveal).toBe(0);
+    expect(map.visualState(anchor * 0.975).cmbReveal).toBeGreaterThan(0);
+    expect(state('recombination').cmbReveal).toBeGreaterThan(map.visualState(anchor * 0.975).cmbReveal);
   });
 
   it('peaks at the actual reheating milestone', () => {
-    expect(map.visualState(9.4e-33).intensity).toBeLessThan(0.2);
+    expect(map.visualState(9.4e-33).intensity).toBeLessThan(0.25);
     expect(map.visualState(1e-32).intensity).toBeGreaterThan(1);
   });
 
-  it('keeps point layers off after scattering until the exact ignition frame', () => {
-    for (const t of [at('recombination'), 738000 * JULIAN_YEAR, at('darkAges'), at('firstStars') * 0.99999]) {
+  it('keeps point layers and stars strictly zero everywhere before firstStars across a dense sweep', () => {
+    const tStart = at('planck');
+    const tStars = at('firstStars');
+    for (let i = 0; i <= 500; i++) {
+      const t = tStart * ((tStars * 0.99999) / tStart) ** (i / 500);
+      const s = map.visualState(t);
+      expect([s.gasLevel, s.galaxiesVisible, s.stars], `t = ${t}`).toEqual([0, 0, 0]);
+    }
+    for (const t of [at('recombination'), 738000 * JULIAN_YEAR, at('darkAges'), tStars * 0.99999]) {
       const s = map.visualState(t);
       expect([s.gasLevel, s.galaxiesVisible, s.stars]).toEqual([0, 0, 0]);
     }
@@ -235,6 +294,7 @@ describe('milestone visibility', () => {
   });
 
   it('approaches the Solar System gradually across the Milky Way segment', () => {
+    expect(LOCAL_APPROACH_SHARE).toBe(0.85);
     const milky = at('milkyWay');
     const solar = at('solarSystem');
     const atShare = (share: number) => map.visualState(milky * (solar / milky) ** share).solarDisc;
