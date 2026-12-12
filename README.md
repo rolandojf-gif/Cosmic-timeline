@@ -38,6 +38,21 @@ En construcción. La versión 1 llega en cuatro pasos: física, épocas y contro
 
 Lo que la web interpreta, y por qué, está en [`docs/licencias-visuales.md`](docs/licencias-visuales.md).
 
+## Controles de vista / View controls
+
+| Tecla / Key | Español | English |
+| --- | --- | --- |
+| H | Oculta la interfaz y suspende las pausas automáticas. El ojo vuelve a mostrar los controles. | Hide controls and suspend automatic stops. The eye restores the controls. |
+| F | Alterna la pantalla completa cuando el navegador la permite. | Toggle fullscreen when supported. |
+| Esc | Sale de ambos modos o cierra las interpretaciones o el panel. | Leave both modes or close the interpretations or science drawer. |
+| Mayús + F / Shift + F | Muestra los FPS reales y el tiempo de GPU disponible. | Show measured FPS and GPU time when available. |
+| Espacio / Space | Reproduce o pausa. | Play or pause. |
+| [ / ] | Salta entre hitos. Las flechas ajustan el tiempo con el deslizador activo. | Step through milestones. Arrow keys fine-tune the focused slider. |
+
+**Rendimiento.** En escritorio, ↕ indica el límite automático. Se inicia en 30 FPS porque el coste cambia con la escena, resolución y GPU. Muestreamos el tiempo de GPU de forma asíncrona y la cadencia efectiva en ventanas de unos 2 s. Con un margen de GPU del 25 % para el nivel siguiente durante unos 6 s, el límite sube de 30 a 45 y luego a 60. Si la GPU supera el presupuesto o el intervalo medio se excede más de un 6 %, baja un nivel. Hay al menos 5 s entre cambios y 20 s de espera para reintentar una subida tras una bajada. Las pausas interrumpen la medición. Sin temporizador de GPU o en una prueba de diagnóstico de capas se conserva el límite inicial. El botón fija la elección hasta recargar y `?fpscap=` fija un límite inicial manual. En móvil se mantiene el límite fijo y la preferencia guardada.
+
+**Performance.** On desktop, ↕ marks an adaptive cap. The scene starts at 30 FPS because cost varies with the scene, resolution and GPU. We sample asynchronous GPU time and actual frame intervals in roughly 2 s windows. With 25% GPU headroom for the next tier over about 6 s, the cap rises from 30 to 45 to 60. It drops one tier if GPU time exceeds the budget or average intervals exceed it by over 6%. Changes are at least 5 s apart, with a 20 s wait before retrying a higher tier after a drop. Pausing interrupts sampling. Without GPU timers or during layer diagnostics the starting cap stays fixed. The button overrides adaptation until reload and `?fpscap=` sets a manual starting cap. Mobile keeps its fixed cap and saved preference.
+
 ## Desarrollo
 
 Requisitos: Node (versión en `.nvmrc`).

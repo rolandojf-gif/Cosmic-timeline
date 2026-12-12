@@ -9,6 +9,7 @@ import { PLANCK2018_DERIVED, accelerationOnset, createCosmology, matterLambdaEqu
 import {
   FPS_CAP_STORAGE_KEY,
   nextFpsCap,
+  parseFpsCap,
   resolveInitialFpsCap,
   type SceneFpsCap,
 } from '../scene/framePacing';
@@ -21,6 +22,7 @@ import { createFlashCard } from './flashCard';
 import { createInfoPanel } from './infoPanel';
 import { licenceVars } from './licenceVars';
 import { createLicenseLine } from './licenseLine';
+import { createPresentation, secondaryView } from './presentation';
 import { createTicker } from './ticker';
 import { createTimeControl } from './timeControl';
 import { buildShareUrl, initialPositionFromUrl } from './urlState';
@@ -54,34 +56,45 @@ export function startApp(root: HTMLElement): void {
   const title = el('h1', { class: 'title' });
   const subtitle = el('p', { class: 'subtitle' });
 
-  let fpsCap: SceneFpsCap = resolveInitialFpsCap(
-    location.search,
-    (() => {
-      try {
-        return localStorage.getItem(FPS_CAP_STORAGE_KEY);
-      } catch {
-        return null;
-      }
-    })(),
-  );
+  const mobile = matchMedia('(max-width: 599px), (pointer: coarse)').matches;
+  let adaptive = !mobile && !parseFpsCap(new URLSearchParams(location.search).get('fpscap'));
+  let storedCap: string | null = null;
+  if (mobile) {
+    try { storedCap = localStorage.getItem(FPS_CAP_STORAGE_KEY); } catch { /* Storage is optional. */ }
+  }
+  let fpsCap = resolveInitialFpsCap(location.search, storedCap);
   const fpsButton = el('button', { type: 'button', class: 'fps-toggle' });
-  setText(fpsButton, `${fpsCap} fps`);
+  function updateFps(cap: SceneFpsCap, automatic: boolean) {
+    fpsCap = cap;
+    adaptive = automatic;
+    const m = MESSAGES[locale].control;
+    const label = [m.fpsLabel, automatic ? m.fpsAuto : '', `${cap} fps`].filter(Boolean).join(' · ');
+    setText(fpsButton, `${automatic ? '↕ ' : ''}${cap} fps`);
+    fpsButton.setAttribute('aria-label', label);
+    fpsButton.title = label;
+  }
   fpsButton.addEventListener('click', () => {
-    fpsCap = nextFpsCap(fpsCap);
-    setText(fpsButton, `${fpsCap} fps`);
-    try {
-      localStorage.setItem(FPS_CAP_STORAGE_KEY, String(fpsCap));
-    } catch {
-      // Ignore storage errors in restricted contexts.
+    updateFps(nextFpsCap(fpsCap), false);
+    if (mobile) {
+      try { localStorage.setItem(FPS_CAP_STORAGE_KEY, String(fpsCap)); } catch { /* Storage is optional. */ }
     }
     scene?.setFpsCap(fpsCap);
+  });
+
+  let savedAutoPause = true;
+  const presentation = createPresentation(root, (hidden) => {
+    if (hidden) savedAutoPause = control.isAutoPauseEnabled();
+    control.setAutoPause(hidden ? false : savedAutoPause);
+    scene?.setImmersive(hidden);
+    syncFlash();
+    updateLayoutMetrics();
   });
 
   const masthead = el(
     'div',
     { class: 'masthead' },
     el('div', { class: 'title-group' }, title, subtitle),
-    fpsButton,
+    el('div', { class: 'view-actions' }, fpsButton, presentation.hide, presentation.fullscreen),
   );
 
   const panelToggle = el('button', {
@@ -97,20 +110,16 @@ export function startApp(root: HTMLElement): void {
   let togglePlayAndPanel = (): void => {};
   const flashCard = createFlashCard();
 
-  // Separate from the cinematic flash card: shown whenever the journey stops
-  // (automatic milestone pauses, manual pauses, or milestone jumps), never on
-  // initial load or while scrubbing the slider.
-  const continueIcon = el('span', { class: 'resume-cue__icon', 'aria-hidden': 'true' }, '▶');
-  const continueLabel = el('span', { class: 'resume-cue__label' });
-  const continueCue = el('button', {
-    type: 'button',
-    class: 'resume-cue',
-  }, continueIcon, continueLabel);
-  continueCue.hidden = true;
+  function syncFlash() {
+    const card = lastView?.flashCard ?? null;
+    const show = secondaryView(panel.isOpen(), !!card, presentation.hidden) === 'milestone';
+    flashCard.show(show ? card : null, isPlaying);
+  }
 
   const header = el('header', { class: 'site-header' }, masthead);
 
   const stage = el('main', { class: 'stage', id: 'science-panel' }, el('div', { class: 'scene-window' }), panel.element);
+  stage.inert = true;
   panelToggle.setAttribute('aria-controls', stage.id);
 
   function updateDrawerClasses(open: boolean, pinned: boolean, expanded: boolean): void {
@@ -125,7 +134,10 @@ export function startApp(root: HTMLElement): void {
   let lastView: ReturnType<typeof panelView> | null = null;
 
   panel.setOnOpenChange((open, pinned, expanded) => {
+    stage.inert = !open;
     updateDrawerClasses(open, pinned, expanded);
+    updateLayoutMetrics();
+    syncFlash();
     if (open && panelDirty && lastView) {
       panel.update(lastView, MESSAGES[locale]);
       panelDirty = false;
@@ -164,31 +176,27 @@ export function startApp(root: HTMLElement): void {
       u = next;
       const wasPlaying = isPlaying;
       isPlaying = playing;
-      const awaitingContinue = shouldShowContinueCue(playing, isMilestonePause, wasPlaying);
-      continueCue.hidden = !awaitingContinue;
-      control.element.classList.toggle('milestone-awaiting-play', awaitingContinue);
-      if (isPlaying) {
-        if (!panel.isPinned()) {
-          panel.setOpen(false);
-        }
-      } else if (isMilestonePause) {
-        // Mobile auto-pause shows a short, readable summary instead of a
-        // giant drawer. The visitor can expand it on demand.
-        if (mobileLayout.matches) panel.setExpanded(false);
-        panel.setOpen(true);
-      }
+      control.setAwaitingResume(u < 1 && shouldShowContinueCue(playing, isMilestonePause, wasPlaying));
+      if (isPlaying && panel.isOpen() && !panel.isPinned()) panel.setOpen(false);
+      if (isMilestonePause) resetReadingPosition();
       schedule();
     },
     [panelToggle, languageButton],
+    () => {
+      control.setAwaitingResume(false);
+      resetReadingPosition();
+    },
   );
 
-  continueCue.addEventListener('click', (event) => {
-    event.stopPropagation();
-    if (!control.isPlaying()) togglePlayAndPanel();
-  });
+  function resetReadingPosition() {
+    stage.scrollTop = 0;
+    licences.close();
+    window.scrollTo(0, 0);
+  }
 
   togglePlayAndPanel = () => {
     const playing = control.isPlaying();
+    if (presentation.hidden) return control.togglePlay();
     if (playing) {
       control.setPlaying(false);
       if (mobileLayout.matches) panel.setExpanded(false);
@@ -297,6 +305,20 @@ export function startApp(root: HTMLElement): void {
     }
   });
 
+  // Keep the reticle attached to its 3D point. When that point slips
+  // under the ticker, keep the focus action accessible above it, without
+  // drawing a false marker. Hide labels obscured by other controls.
+  let bounds = { left: 0, top: 0, bottom: 0, cardLeft: Infinity, cardBottom: 0 };
+  let labelWidth = 0;
+  let labelHeight = 0;
+  const calloutObserver = new ResizeObserver(() => {
+    if (!callout.offsetWidth) return;
+    labelWidth = callout.offsetWidth;
+    labelHeight = callout.offsetHeight;
+    updateCalloutPosition();
+  });
+  calloutObserver.observe(callout);
+
   function updateCalloutPosition(): void {
     const pos =
       currentTargetEpochId === 'reheating'
@@ -313,10 +335,19 @@ export function startApp(root: HTMLElement): void {
       return;
     }
     const x = Math.round(pos.x);
-    const y = Math.round(pos.y);
-    const key = `${x},${y}`;
+    const anchorY = Math.round(pos.y);
+    const local = currentTargetEpochId === 'solarSystem' || currentTargetEpochId === 'earth';
+    const top = local ? Math.max(anchorY, bounds.top + labelHeight + 8) : anchorY;
+    const y = Math.min(top, window.innerHeight - bounds.bottom - 12);
+    const docked = local || y !== anchorY;
+    const clipped = x - labelWidth / 2 < bounds.left || x + labelWidth / 2 > window.innerWidth ||
+      y - labelHeight < bounds.top ||
+      (x + labelWidth / 2 > bounds.cardLeft && y - labelHeight < bounds.cardBottom);
+    const key = `${x},${y},${clipped},${docked}`;
     if (key !== lastCalloutKey) {
       callout.hidden = false;
+      calloutReticle.hidden = docked;
+      callout.style.visibility = clipped ? 'hidden' : 'visible';
       callout.style.left = `${x}px`;
       callout.style.top = `${y}px`;
       callout.classList.add('visible');
@@ -329,13 +360,27 @@ export function startApp(root: HTMLElement): void {
 
   const dock = el('div', { class: 'dock' }, control.element, sceneNote, licences.element);
   const updateLayoutMetrics = () => {
+    if (presentation.hidden) return;
+    document.documentElement.style.setProperty('--header-height', `${header.offsetHeight}px`);
     const dockHeight = dock.offsetHeight;
     if (dockHeight > 0) {
       document.documentElement.style.setProperty('--dock-height', `${dockHeight}px`);
     }
+    const left = panel.isOpen() && !mobileLayout.matches ? stage.offsetWidth : 0;
+    const bottom = dockHeight + (panel.isOpen() && mobileLayout.matches ? stage.offsetHeight : ticker.element.offsetHeight + 14);
+    const card = flashCard.element;
+    bounds = {
+      left, top: header.offsetHeight, bottom,
+      cardLeft: card.offsetWidth ? card.offsetLeft : Infinity,
+      cardBottom: card.offsetTop + card.offsetHeight,
+    };
+    updateCalloutPosition();
     document.documentElement.style.setProperty('--ticker-height', `${ticker.element.offsetHeight}px`);
   };
   const layoutObserver = new ResizeObserver(updateLayoutMetrics);
+  layoutObserver.observe(flashCard.element);
+  layoutObserver.observe(stage);
+  layoutObserver.observe(header);
   layoutObserver.observe(dock);
   layoutObserver.observe(ticker.element);
   requestAnimationFrame(updateLayoutMetrics);
@@ -347,7 +392,7 @@ export function startApp(root: HTMLElement): void {
     ticker.element,
     flashCard.element,
     webStatus,
-    continueCue,
+    presentation.restore,
     dock,
     calloutLayer,
   );
@@ -375,6 +420,8 @@ export function startApp(root: HTMLElement): void {
     ) {
       return;
     }
+    if (presentation.handleKey(event)) return;
+    if (event.key === 'Escape' && licences.close()) return;
     if (event.key === 'Escape' && panel.isOpen()) {
       event.preventDefault();
       panel.setPinned(false);
@@ -415,12 +462,9 @@ export function startApp(root: HTMLElement): void {
       document.querySelector('meta[name="description"]')?.setAttribute('content', m.meta.description);
       setText(title, m.meta.title);
       setText(subtitle, m.meta.subtitle);
-      fpsButton.setAttribute('aria-label', m.control.fpsLabel);
-      fpsButton.setAttribute('title', m.control.fpsLabel);
+      updateFps(fpsCap, adaptive);
       setText(panelToggle, mobileLayout.matches ? 'Info' : m.meta.sciencePanel);
-      setText(continueLabel, m.control.continue);
-      continueCue.setAttribute('aria-label', m.control.continueHint);
-      continueCue.setAttribute('title', m.control.continueHint);
+      presentation.update(m.control);
       panelToggle.setAttribute('aria-label', m.meta.sciencePanelLabel);
       setText(languageButton, m.meta.switchLanguage);
       languageButton.setAttribute('aria-label', m.meta.switchLanguageLabel);
@@ -435,6 +479,7 @@ export function startApp(root: HTMLElement): void {
         rulerCaption: m.control.rulerCaption,
         keyboardHint: m.control.keyboardHint,
         play: m.control.play,
+        resume: m.control.continue,
         pause: m.control.pause,
         reset: m.control.reset,
         prevStop: m.control.prevStop,
@@ -453,7 +498,7 @@ export function startApp(root: HTMLElement): void {
       panelDirty = true;
     }
     ticker.update(view.ticker);
-    flashCard.show(view.flashCard, isPlaying);
+    syncFlash();
     scene?.show(u, isPlaying, isPlaying);
     syncWebStatus(t);
     control.update(u, view.epochIndex);
@@ -494,11 +539,11 @@ export function startApp(root: HTMLElement): void {
     if (currentTargetEpochId !== 'reheating') {
       reheatingCalloutDismissed = false;
     }
+    if (prevTarget !== currentTargetEpochId && calloutFocused && scene) {
+      calloutFocused = scene.toggleTargetFocus();
+    }
     if (currentTargetEpochId === null || (prevTarget === 'reheating' && currentTargetEpochId !== 'reheating')) {
       targetScreenPos = null;
-      if (calloutFocused && scene) {
-        calloutFocused = scene.toggleTargetFocus();
-      }
     }
     syncCalloutHint();
     updateCalloutPosition();
@@ -509,10 +554,6 @@ export function startApp(root: HTMLElement): void {
   }
 
   render();
-  if (initialPos.explicit) {
-    if (mobileLayout.matches) panel.setExpanded(false);
-    panel.setOpen(true);
-  }
   void loadScene();
 
   async function loadScene(): Promise<void> {
@@ -533,12 +574,18 @@ export function startApp(root: HTMLElement): void {
       scene = createParticleScene({
         stateAt: (position) => visualMap.visualState(scale.timeAt(position)),
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
-        mobile: matchMedia('(max-width: 599px), (pointer: coarse)').matches,
+        mobile,
+        adaptive,
+        onFpsChange: updateFps,
         fpsCap,
         onTargetScreenPos: (pos) => {
           if (currentTargetEpochId === 'reheating') return;
           targetScreenPos = pos;
           updateCalloutPosition();
+        },
+        onFocusChange: (focused) => {
+          calloutFocused = focused;
+          syncCalloutHint();
         },
         onSceneClick: () => togglePlayAndPanel(),
         onWebStateChange: (nextState) => {
@@ -555,6 +602,8 @@ export function startApp(root: HTMLElement): void {
     if (scene) {
       sceneReadyForWeb = true;
       sceneLayer.append(scene.element);
+      scene.setImmersive(presentation.hidden);
+      updateLayoutMetrics();
       scene.show(u, control.isPlaying(), control.isPlaying());
       syncWebStatus(scale.timeAt(u));
       if (scene.bench) {

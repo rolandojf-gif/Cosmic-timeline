@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_SCENE_FPS,
   cameraDamping,
+  createAdaptivePacing,
+  frameDeadline,
   nextFpsCap,
   parseFpsCap,
   resolveInitialFpsCap,
@@ -55,5 +57,54 @@ describe('cinematic scene frame pacing', () => {
     expect(sceneNeedsFrames(true, false, false)).toBe(true);
     expect(sceneNeedsFrames(false, true, false)).toBe(true);
     expect(sceneNeedsFrames(false, false, true)).toBe(true);
+  });
+});
+
+describe('adaptive pacing', () => {
+  it('steps down under sustained load, allowing at least five seconds between changes', () => {
+    const p = createAdaptivePacing(60, true);
+    expect(p.sample(1000, 1000, 44, 21)).toBe(60);
+    expect(p.sample(2000, 1000, 44, 21)).toBe(45);
+    expect(p.sample(4000, 2000, 56, 32)).toBe(45);
+    expect(p.sample(6000, 2000, 56, 32)).toBe(45);
+    expect(p.sample(8000, 2000, 56, 32)).toBe(30);
+    for (let t = 10000; t <= 26000; t += 2000) expect(p.sample(t, 2000, 60, 9)).toBe(30);
+    expect(p.sample(28000, 2000, 60, 9)).toBe(45);
+  });
+
+  it('requires continuous headroom for each promotion, ignoring idle time and missing timers', () => {
+    const p = createAdaptivePacing(30, true);
+    for (let t = 2000; t <= 6000; t += 2000) expect(p.sample(t, 2000, 60, NaN)).toBe(30);
+    p.sample(8000, 2000, 60, 10);
+    p.pause();
+    for (let t = 12000; t <= 16000; t += 2000) p.sample(t, 2000, 60, 10);
+    expect(p.cap).toBe(45);
+    for (let t = 18000; t <= 24000; t += 2000) expect(p.sample(t, 2000, 90, 15)).toBe(45);
+    for (let t = 26000; t <= 30000; t += 2000) p.sample(t, 2000, 90, 10);
+    expect(p.cap).toBe(60);
+    expect(p.sample(32000, 2000, 118, 16)).toBe(60);
+    expect(p.sample(36000, 2000, 89, 11)).toBe(45);
+  });
+
+  it('leaves mobile, URL overrides and manual choices alone', () => {
+    expect(createAdaptivePacing(30, false).sample(7000, 7000, 210, 4)).toBe(30);
+    const p = createAdaptivePacing(30, true);
+    p.manual(60);
+    expect(p.sample(7000, 7000, 150, 40)).toBe(60);
+    p.manual(24);
+    expect(p.sample(14000, 7000, 168, 4)).toBe(24);
+  });
+
+  it('delivers the intermediate cap on a 60 Hz display without catch-up bursts', () => {
+    let deadline = 0;
+    let frames = 0;
+    for (let i = 1; i <= 600; i++) {
+      const now = i * 1000 / 60;
+      if (!shouldRenderFrame(now, deadline, 45)) continue;
+      deadline = frameDeadline(now, deadline, 45);
+      frames++;
+    }
+    expect(frames).toBe(450);
+    expect(frameDeadline(20000, deadline, 45)).toBe(20000);
   });
 });

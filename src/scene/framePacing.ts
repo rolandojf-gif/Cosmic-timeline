@@ -51,3 +51,71 @@ export function cameraDamping(frameMs: number, reducedMotion: boolean): number {
   const clampedMs = Math.max(0, Math.min(frameMs, 100));
   return 1 - Math.pow(0.88, clampedMs / (1000 / 60));
 }
+
+/** Carry fractional display intervals (e.g. 45 renders per 60 refreshes).
+ * Never accumulate a backlog of frames after a stall. */
+export function frameDeadline(now: number, previous: number, cap: SceneFpsCap): number {
+  const period = 1000 / cap;
+  return previous === 0 || now - previous >= 2 * period ? now : previous + period;
+}
+
+/** Samples cover consecutive active rendering only. A cheap CPU submission
+ * alone cannot prove GPU headroom, so missing GPU data cannot raise the cap. */
+export function createAdaptivePacing(initial: SceneFpsCap, automatic: boolean) {
+  let cap = initial;
+  let elapsed = 0;
+  let frames = 0;
+  let gpuTime = 0;
+  let gpuFrames = 0;
+  let healthyMs = 0;
+  let lastChange = -Infinity;
+  let retryAfter = -Infinity;
+
+  function clearWindow() {
+    elapsed = frames = gpuTime = gpuFrames = 0;
+  }
+
+  return {
+    get automatic() { return automatic; },
+    get cap() { return cap; },
+    manual(next: SceneFpsCap) {
+      automatic = false;
+      cap = next;
+    },
+    pause() {
+      clearWindow();
+      healthyMs = 0;
+    },
+    sample(now: number, duration: number, count: number, gpuMean: number) {
+      if (!automatic || duration <= 0 || count <= 0) return cap;
+      elapsed += duration;
+      frames += count;
+      if (Number.isFinite(gpuMean) && gpuMean > 0) {
+        gpuTime += gpuMean * count;
+        gpuFrames += count;
+      }
+      if (elapsed < 1950) return cap;
+
+      const interval = elapsed / frames;
+      const gpu = gpuFrames >= frames * 0.75 ? gpuTime / gpuFrames : Infinity;
+      const budget = 1000 / cap;
+      const higher = cap === 30 ? 45 : 60;
+      const overloaded = interval > budget * 1.06 || gpu > budget;
+      const spare = interval < budget * 1.03 && gpu < 0.75 * (1000 / higher);
+      healthyMs = spare ? healthyMs + elapsed : 0;
+      clearWindow();
+
+      if (now - lastChange < 5000) return cap;
+      if (overloaded && cap > 30) {
+        cap = cap === 60 ? 45 : 30;
+        // Don't immediately retry a tier that just failed under load.
+        retryAfter = now + 20000;
+      } else if (cap < 60 && healthyMs >= 5900 && now >= retryAfter) {
+        cap = higher;
+      } else return cap;
+      healthyMs = 0;
+      lastChange = now;
+      return cap;
+    },
+  };
+}

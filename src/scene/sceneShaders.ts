@@ -69,13 +69,20 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
   float cmb(vec3 dir) {
     vec3 p = dir * 2.0;
     float v = (n3(p) - 0.5) * 0.5 + (n3(p * 2.7 + 0.2) - 0.5) * 0.6 + (n3(p * 6.3 + 0.7) - 0.5) * 0.3 + (n3(p * 14.0 + 0.4) - 0.5) * 0.12;
-    return clamp(v * 2.6, -1.0, 1.0);
+    if (uTurbulence > 0.1) return clamp(v * 2.6, -1.0, 1.0);
+    float broad = n3(dir * 0.74 + 0.31) - 0.5;
+    return clamp(v * 2.1 + broad * 2.6, -1.0, 1.0);
   }
 
   void main() {
     vec3 dir = normalize(vDir);
     vec3 colour = vec3(0.0);
     float transmittance = 1.0;
+    // Use the same sky on both sides of last scattering. Large patches
+    // already modulate the calm, still-opaque emission at the stop itself.
+    float reveal = (1.0 - smoothstep(0.0, 0.055, uTurbulence)) * step(0.99, uEmit);
+    float hotness = 0.5;
+    if (uCmbLevel > 0.0 || reveal > 0.0) hotness = smoothstep(-0.7, 0.9, cmb(dir));
     if (uHaze > 0.001) {
       // Precompute loop-invariant terms once per pixel instead of 28 times.
       float f = mix(0.45, 1.5, uTurbulence);
@@ -96,6 +103,7 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
       float calm = 1.0 - smoothstep(0.0, 0.12, uTurbulence);
       float emerge = 1.0 - uHaze * uHaze;
       vec3 cmbBase = mix(uCmbCold, uCmbHot, 0.5) * 0.9;
+      cmbBase *= mix(1.0, 0.35 + 1.55 * hotness, reveal);
       vec3 cmbColdScaled = uCmbCold * 0.4;
       vec3 cmbHotScaled = uCmbHot * 1.5;
       float hazeSigma = uHaze * uSigma;
@@ -132,13 +140,34 @@ export const BACKGROUND_FRAGMENT_SHADER = /* glsl */ `
       }
       colour += transmittance * uColour * mix(0.15, 0.65, uFloor);
       colour *= uIntensity * uHaze;
-      transmittance = 1.0 - uHaze;
+      // Broad, gently moving clumps keep bright hadron clouds legible
+      // after tone mapping. A milder modulation survives during cooling.
+      if (doClump || hasFloor) {
+        vec3 layer = dir * 2.3 + uTime * 0.006;
+        float cloudDensity = n3(layer) * 0.68 + n3(layer * 3.2) * 0.32;
+        float relief = smoothstep(0.35, 0.67, cloudDensity);
+        colour *= mix(1.0, 0.09 + 0.82 * relief * relief, smoothstep(0.0, 0.64, uClump));
+        colour *= mix(1.0, 0.58 + 0.78 * relief, uFloor);
+      }
     }
     if (uCmbLevel > 0.0) {
-      float c = cmb(dir);
-      float hotness = smoothstep(-0.7, 0.9, c);
       vec3 sky = mix(uCmbCold * 0.5, uCmbHot * 1.4, hotness) * (0.12 + 1.6 * hotness * hotness);
       colour += sky * uCmbLevel * 1.4;
+    }
+    // Abstract ribbons on the sky, with no origin or vanishing point.
+    // Stretch along a tilted axis and cool the crests as inflation proceeds.
+    if (uStretch > 0.001) {
+      vec3 p = dir;
+      p.y += 0.32 * p.x;
+      p.y += 0.19 * (n3(dir * 0.8 + 0.3) - 0.5);
+      p *= vec3(1.2 - uStretch, 3.8, 0.7);
+      p.x += uTime * 0.012;
+      float field = n3(p) * 0.62 + n3(p * 2.4 + 0.37) * 0.28 + n3(p * 6.1) * 0.1;
+      float strand = 1.0 - smoothstep(0.0, 0.085, abs(field - 0.54));
+      float veil = smoothstep(0.32, 0.76, field);
+      vec3 tint = mix(vec3(0.42, 0.29, 0.98), vec3(0.13, 0.23, 0.74), uStretch);
+      float strength = smoothstep(0.0, 0.3, uStretch) * (1.0 - smoothstep(0.2, 0.8, uHaze));
+      colour += strength * tint * (0.024 + 0.38 * veil * veil + strand * strand * 0.11);
     }
     if (uReion > 0.001) {
       // 3D volumetric reionization bubbles: ionized H II cavities expand
@@ -209,6 +238,8 @@ export const MATTER_VERTEX_SHADER = /* glsl */ `
       if (i % 8 != 0) size = 0.0;
       vBright *= 8.0 * uHalo;
     }
+    // Soften the brightest tiny cores without enlarging their raster area.
+    if (uHalo == 0.0) vBright *= mix(0.64, 1.0, smoothstep(2.0, 5.5, size));
     gl_PointSize = size;
     vBright *= 9.0 / max(size * size, 1.0);
     gl_Position = projectionMatrix * mv;
