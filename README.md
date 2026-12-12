@@ -55,7 +55,9 @@ Drag to move the view with the pointer. Shift-drag to pan and scroll or pinch to
 
 ### Enlaces de prueba / Test links
 
-Usa `?epoch=` para una parada. El parámetro `?t=` sigue expresando segundos desde el inicio. / Use `?epoch=` for a named stop. The `?t=` parameter is always in seconds.
+`?epoch=` admite identificadores ingleses y alias en español, como `?epoch=sistema-solar` y `?epoch=tierra`. El idioma de la pantalla se elige con `?lang=es` o `?lang=en`. Para un instante exacto, `?t=` expresa segundos desde el inicio.
+
+`?epoch=` accepts English IDs and Spanish aliases in either language. Use `?lang=es` or `?lang=en` for the interface and `?t=` for elapsed seconds.
 
 [Recombinación](https://cosmic-timeline.netlify.app/?lang=es&epoch=recombination) · [Edad oscura](https://cosmic-timeline.netlify.app/?lang=es&epoch=darkAges) · [Primeras estrellas](https://cosmic-timeline.netlify.app/?lang=es&epoch=firstStars) · [Vía Láctea](https://cosmic-timeline.netlify.app/?lang=es&epoch=milkyWay) · [Sistema Solar](https://cosmic-timeline.netlify.app/?lang=es&epoch=solarSystem) · [Tierra](https://cosmic-timeline.netlify.app/?lang=es&epoch=earth)
 

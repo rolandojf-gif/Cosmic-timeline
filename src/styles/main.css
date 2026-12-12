@@ -322,6 +322,11 @@ a:hover {
   height: 100dvh;
 }
 
+/* Netlify can inject its preview drawer outside #app on either edge. */
+body:has(> #app.immersive) > div:has(> iframe[title="Netlify Drawer"]) {
+  display: none !important;
+}
+
 #app.immersive > :not(.scene, .restore),
 body:has(#app.immersive) .scene-fps,
 .stage.drawer-open ~ .milestone-flash,

@@ -2,10 +2,28 @@
 // No DOM dependencies so it can be unit-tested in Node.
 
 import type { Locale } from '../i18n';
-import type { ResolvedEpoch, TimeScale } from '../timeline';
+import type { EpochId, ResolvedEpoch, TimeScale } from '../timeline';
 
 /** Anchor time [s] for the Reheating / Hot Big Bang milestone inside inflation. */
 export const REHEATING_TIME_S = 1e-32;
+
+// Aliases are independent of the UI language. Shared URLs keep the stable IDs.
+const spanishStops = new Map<string, EpochId | 'reheating'>([
+  ['epoca-de-planck', 'planck'],
+  ['inflacion', 'inflation'],
+  ['recalentamiento', 'reheating'],
+  ['plasma-de-quarks-y-gluones', 'quarks'],
+  ['hadrones', 'hadrons'],
+  ['nucleosintesis', 'nucleosynthesis'],
+  ['recombinacion', 'recombination'],
+  ['edad-oscura', 'darkAges'],
+  ['primeras-estrellas', 'firstStars'],
+  ['reionizacion', 'reionization'],
+  ['via-lactea', 'milkyWay'],
+  ['sistema-solar', 'solarSystem'],
+  ['tierra', 'earth'],
+  ['hoy', 'today'],
+]);
 
 /** Control-space tolerance within which a position snaps to a named epoch in share URLs. */
 const EPOCH_MATCH_TOLERANCE = 0.002;
@@ -25,7 +43,9 @@ export function initialPositionFromUrl(
   scale: TimeScale,
 ): InitialUrlPosition {
   const params = new URLSearchParams(search);
-  const epochParam = params.get('epoch')?.trim().toLowerCase();
+  const slug = params.get('epoch')?.trim().toLowerCase()
+    .normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, '-');
+  const epochParam = slug && (spanishStops.get(slug) ?? slug).toLowerCase();
   if (epochParam) {
     if (epochParam === 'reheating') {
       return { u: scale.positionOf(REHEATING_TIME_S), explicit: true };
