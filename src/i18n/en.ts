@@ -64,11 +64,14 @@ export const en = {
     lightLabel: 'Light',
     lightOpaque: 'The universe is opaque: no light from this moment can reach us.',
     lightStretched: 'Light leaving this moment reaches us today stretched {factor} times.',
+    compositionLabel: 'Primordial composition',
+    compositionBbn: '{hFrac} hydrogen and {heFrac} helium by mass (past the deuterium bottleneck).',
     technical: 'Technical data',
     temperature: 'Radiation temperature',
     thermalEnergy: 'Typical thermal energy of a particle: kT = {energy}.',
     redshift: 'Redshift z',
     redshiftMeaning: 'Light arrives stretched 1 + z = {factor} times.',
+    redshiftMeaningHighZ: 'At high redshift, the stretch factor 1 + z coincides with z to this precision.',
     scaleFactor: 'Scale factor a',
     scaleFactorMeaning: 'Distances were 1/a = {factor} times smaller than today.',
     hubble: 'Hubble parameter H',
@@ -112,35 +115,40 @@ export const en = {
     forcesLabel: 'Fundamental forces',
     limitLabel: 'Limit of experimental data',
     planck: {
-      state: 'Quantum foam: smooth continuous spacetime dissolves into quantum fluctuations at the Planck scale.',
-      temp: 'Approximately {temp}: Planck temperature limit, where gravity requires a quantum formulation.',
-      forces: 'Unified quantum gravity: all four fundamental interactions presumably operated as one.',
-      limit: 'No experiment can reach Planckian energies ({energy}). A confirmed quantum theory of gravity is currently lacking.',
+      state: 'Unknown: no confirmed theory of quantum gravity exists yet; any microphysical description is conjecture.',
+      temp: '{temp} is a dimensional scale (the Planck temperature) where classical gravity breaks down, not a measured or confirmed temperature.',
+      forces: 'Unknown: a quantum unification of forces with gravity is conjectured, without a confirmed theory.',
+      limit: 'No experiment reaches the Planck energy scale ({energy}). Here we simply do not know: the control starts here because known theories cease to apply.',
     },
     inflation: {
-      state: 'Supercooled quantum vacuum in accelerated exponential expansion driven by the inflaton field.',
-      temp: 'Supercooled: violent metric expansion dilutes prior thermal radiation, driving temperature towards absolute zero.',
-      forces: 'Gravity decoupled; strong and electroweak interactions probably unified at the GUT scale.',
-      limit: 'The energy scale of inflation is only bounded from above by B-mode polarization limits in the CMB, without direct detection.',
+      state: 'Hypothesis of an accelerated exponential expansion of a near-uniform, isotropic quantum vacuum driven by an inflaton field.',
+      temp: 'Supercooled: expansion dilutes prior radiation, leaving only tiny isotropic quantum fluctuations stretched across all scales.',
+      forces: 'Gravity decoupled; unification of strong and electroweak interactions is conjectured without experimental confirmation.',
+      limit: 'The inflationary energy scale is only bounded from above by cosmic microwave background B-mode limits (below {upperBound}), with no direct detection.',
     },
     reheating: {
-      state: 'Omnidirectional thermal ignition: the inflaton decays suddenly, filling space with an incandescent plasma.',
-      temp: 'Approximately {temp}: the cold vacuum ignites into the true hot Big Bang upon the cessation of inflation.',
-      forces: 'Strong and electroweak forces decoupling during the thermalization of the plasma.',
-      limit: 'The exact reheating temperature depends on the specific inflaton potential and lacks a strict observational lower bound.',
+      state: 'Homogeneous thermalisation: if inflation occurred, the inflaton decays uniformly and isotropically, filling all space with a thermal bath.',
+      temp: 'Unconstrained: the reheating temperature is unbounded between the nucleosynthesis scale ({bbnTemp}, {bbnEnergy}) and the inflationary upper bound ({upperBound}).',
+      forces: 'Strong and electroweak forces decoupling during the thermalisation of the plasma.',
+      limit: 'The exact reheating temperature depends on the inflation model and is unconstrained observationally between Big Bang nucleosynthesis and the inflationary upper bound ({upperBound}).',
     },
     primordialPlasma: {
-      state: 'Relativistic thermal soup: ultra-dense plasma of massless fundamental particles in thermal equilibrium.',
-      temp: 'Continuous cooling from {tempHigh} down to {tempLow} heading towards the electroweak scale.',
+      state: 'Homogeneous, isotropic relativistic thermal bath of massless elementary particles in thermal equilibrium.',
+      temp: 'Continuous cooling down to the electroweak scale ({tempLow}), starting from an unconstrained reheating temperature below {upperBound}.',
       forces: 'Electromagnetic and weak forces unified into a single interaction; the Higgs field has not yet condensed mass.',
-      limit: 'Modern colliders such as the LHC test particle physics up to the electroweak scale. Above this energy no laboratory data exists.',
+      limit: 'Colliders such as the LHC probe up to the electroweak scale; above it no laboratory data exist and the initial temperature is bounded only below {upperBound}.',
     },
   },
+  evidenceLevels: {
+    observed: 'Observed',
+    inferred: 'Inferred',
+    speculative: 'Speculative',
+  },
   evidence: {
-    observed: 'observed',
-    'established-physics': 'established physics, not directly observed',
-    'model-dependent': 'model-dependent, not directly observed',
-    speculative: 'speculative',
+    observed: 'Observed',
+    'established-physics': 'Inferred (established physics, not directly observed)',
+    'model-dependent': 'Inferred (model-dependent, not directly observed)',
+    speculative: 'Speculative',
   },
   units: {
     picoseconds: { one: '{value} picosecond', other: '{value} picoseconds' },
@@ -174,43 +182,43 @@ export const en = {
       name: 'Planck epoch',
       short: 'Planck',
       description:
-        'Here gravity would need a quantum theory that does not exist yet. No confirmed theory describes this instant: the control starts at the Planck time because that is where known theories stop working, not because something starts there. Time is counted from the extrapolated beginning of the expansion, which is not an observed event.',
+        'Here we do not know what happens: gravity would need a quantum theory that does not exist yet. No confirmed theory describes this instant; the control starts at the Planck time because that is where known theories stop working, not because something starts there. Time is counted from the extrapolated beginning of the expansion, which is not an observed event.',
     },
     inflation: {
       name: 'Inflation',
       short: 'Inflation',
       description:
-        'A hypothesis: an accelerated expansion that stretches the vacuum and dilutes any prior fluctuations, cooling the universe down to near absolute zero. Quantum fluctuations in space stretch across macroscopic scales, seeding future galaxies.',
+        'A hypothesis: an accelerated expansion that stretches the vacuum into near-total isotropic uniformity, diluting any prior fluctuations. Tiny isotropic quantum fluctuations stretch across all scales to seed future galaxies before reheating space into a thermal bath.',
       reheatingName: 'Reheating: Hot Big Bang',
       reheatingDescription:
-        'As inflation halts, the decay of the inflaton releases its vast energy into violent thermal reheating: the true hot Big Bang. The cold vacuum ignites into an incandescent plasma of particles filling the entire cosmos with neither center nor edge.',
+        'If inflation occurred, as it halts the inflaton decays uniformly across space, filling the cosmos with a thermal bath: the hot Big Bang, with neither centre nor edge.',
       primordialPlasmaName: 'Primordial plasma',
       primordialPlasmaDescription:
-        'Following the thermal ignition of the hot Big Bang, the cosmos is a dense relativistic soup of all massless Standard Model particles. As space expands, the plasma cools continuously before reaching the electroweak crossover.',
+        'Following reheating, the cosmos is a homogeneous, ultra-relativistic thermal bath of massless Standard Model particles. As space expands, the plasma cools continuously towards the electroweak crossover.',
     },
     quarks: {
       name: 'Quark–gluon plasma',
       short: 'Quarks',
       description:
-        'Born directly from the thermal reheating that ignited the Hot Big Bang, this boiling plasma passes through the electroweak crossover, where particles acquire mass through the Higgs field. Quarks and gluons move freely at relativistic speeds alongside leptons and photons. This is physics tested in colliders, applied to a primordial universe at trillions of degrees.',
+        'Emerging from the thermal bath of reheating, this quark–gluon plasma is an opaque, homogeneous, nearly perfect fluid. It crosses the electroweak transition, where particles acquire mass through the Higgs field, while quarks and gluons move freely alongside leptons and photons. This is physics tested in colliders, applied to a primordial universe at {ewTemp} degrees.',
     },
     hadrons: {
       name: 'Hadron epoch',
       short: 'Hadrons',
       description:
-        'Upon cooling below the quantum chromodynamics crossover, quarks become permanently confined inside protons, neutrons and other hadrons. The near-total annihilation of matter and antimatter leaves a small matter excess and calms the fluid, turning it denser and heavier. Towards the end, neutrinos decouple and the neutron-to-proton ratio freezes.',
+        'Through a smooth analytic quantum chromodynamics crossover (at nearly zero chemical potential), quarks become confined inside protons, neutrons and other hadrons. The change is in particle content rather than a sharp transition or texture: the medium remains an opaque, homogeneous thermal bath. Near-total matter–antimatter annihilation leaves a tiny matter excess, and towards the end neutrinos decouple and the neutron-to-proton ratio freezes.',
     },
     nucleosynthesis: {
       name: 'Big Bang nucleosynthesis',
       short: 'Nucleosynthesis',
       description:
-        'Once photons stop breaking deuterium apart, protons and neutrons combine into nuclei of deuterium, helium and a little lithium. The abundances set in these minutes are measured today in very old gas and match the prediction, except for a known discrepancy in lithium.',
+        'For the first seconds, photons break apart any newly formed nucleus: the deuterium bottleneck. Once the plasma cools enough for deuterium to survive, protons and neutrons fuse within minutes to lock in abundances of {hFrac} hydrogen and {heFrac} helium by mass, plus traces of deuterium and lithium. Those proportions are measured today in very old gas and match predictions, except for a known discrepancy in lithium.',
     },
     recombination: {
       name: 'Recombination',
       short: 'Recombination',
       description:
-        'Electrons and nuclei combine into neutral atoms and light stops scattering off them. That light, stretched by the expansion ever since, is the cosmic microwave background: the oldest image of the universe we can observe.',
+        'Electrons and nuclei bind into neutral atoms and the opaque plasma turns transparent. That light released at last scattering, stretched by the expansion ever since, is the cosmic microwave background: a directly observed state whose temperature variations are only tens of microkelvin (~{cmbFraction}).',
     },
     darkAges: {
       name: 'Dark ages',
@@ -222,13 +230,13 @@ export const en = {
       name: 'First stars',
       short: 'First stars',
       description:
-        'According to simulations, the first stars form in small dark matter halos, from hydrogen and helium without heavier elements, and were probably very massive and short-lived. They have not been observed yet.',
+        'According to simulations, the first stars (Population III) ignite in small dark matter halos from hydrogen and helium without heavier elements, and were probably very massive and short-lived. They have not yet been observed directly.',
     },
     reionization: {
       name: 'Reionization',
       short: 'Reionization',
       description:
-        'Ultraviolet light from the first galaxies strips the electrons from hydrogen again, and the gas between galaxies stops absorbing that light. The anchor is the midpoint measured by Planck; spectra of distant quasars date the end.',
+        'Ultraviolet light from the first stars and galaxies re-ionises intergalactic hydrogen through growing and merging bubbles until the medium turns transparent. The anchor is the midpoint measured by Planck 2018; spectra of distant quasars date the end, and galaxies such as MoM-z14 and JADES-GS-z14-0 already shine inside this epoch.',
     },
     milkyWay: {
       name: 'Milky Way',
@@ -240,7 +248,7 @@ export const en = {
       name: 'Solar System',
       short: 'Solar System',
       description:
-        'The first solids condense in the disk around the young Sun. Their age, measured with radioactive lead clocks in meteorites, is one of the most precise dates in this history.',
+        'The first solids condense in the protoplanetary disk around the young Sun, whose collapse was possibly triggered by a nearby supernova (hypothesis). Their age, measured with radioactive lead clocks in meteorites, is one of the most precise dates in this history.',
     },
     earth: {
       name: 'Earth',
@@ -273,6 +281,25 @@ export const en = {
     heading: 'Declared interpretations',
     intro:
       'The values in the panel come from the model and are never adjusted. What follows is interpretation, chosen so that the history can be explored:',
+    sceneLabel: 'Visual licence',
+    sceneClickHint: 'View all declared interpretations',
+    inScene: {
+      planck: 'No confirmed quantum gravity: abstract uniform epistemic veil ("here we do not know").',
+      inflation: 'Speculative hypothesis: uniform isotropic field with subtle illustrative fluctuations (no bands).',
+      reheating: 'Speculative uniform thermal bath: logarithmic brightness and Rayleigh-Jeans visible hue.',
+      primordialPlasma: 'Speculative homogeneous thermal bath: logarithmic brightness and Rayleigh-Jeans visible hue.',
+      quarks: 'Homogeneous opaque thermal bath: logarithmic brightness and Rayleigh-Jeans visible hue.',
+      hadrons: 'Homogeneous opaque thermal bath across the smooth QCD crossover: logarithmic brightness and Rayleigh-Jeans hue.',
+      nucleosynthesis: 'Homogeneous opaque plasma: logarithmic brightness and Rayleigh-Jeans hue; {hFrac} H / {heFrac} He composition from PDG BBN.',
+      recombination: 'Real CMB state: synthetic pattern with contrast exaggerated ~{cmbExaggeration}x vs real ~{cmbFraction} (~{cmbMicrokelvin} µK) fluctuations.',
+      darkAges: 'Diffuse neutral-gas volumetric veil with exaggerated contrast, zero point sources.',
+      firstStars: 'Schematic Pop III ignition in dark-matter halo peaks (not yet directly observed).',
+      reionization: 'Illustrative three-dimensional H II bubbles and cyan photoionization fronts over Planck 2018 tanh ionization fraction.',
+      milkyWay: 'Representative spiral galaxy highlighted schematically in the cosmic web; overlaps with the end of reionization.',
+      solarSystem: 'Enlarged schematic solar protoplanetary disk; sizes, orbit, motion and colours are illustrative.',
+      earth: 'Enlarged schematic proto-Earth and remnant disk; sizes, orbit, motion and colours are illustrative.',
+      today: 'Statistical schematic of the cosmic web (truncated Zel\'dovich from Planck 2018 power spectrum), not a real galaxy map; marked galaxy is illustrative.',
+    },
     controlScale: {
       name: 'control scale',
       detail:
@@ -281,7 +308,7 @@ export const en = {
     colour: {
       name: 'colour of the light',
       detail:
-        'The colour is that of a black body at the model temperature, computed with the colour-matching functions of the CIE standard observer. Above {saturation} kelvin the hue no longer changes: that light is mostly ultraviolet, X-rays or gamma rays, and the screen only shows its visible part. In the speculative tier, violet represents the quantum foam and inflationary vacuum, flashing into incandescent white during thermal reheating.',
+        'The colour is that of a black body at the model temperature, computed with the colour-matching functions of the CIE standard observer. Above {saturation} kelvin the hue no longer changes: that light is mostly ultraviolet, X-rays or gamma rays, and the screen only shows its visible part. In the speculative tier, a muted violet-slate veil represents the Planck epoch and dark indigo the inflationary vacuum, brightening into incandescent white during thermal reheating.',
     },
     brightness: {
       name: 'brightness',
@@ -296,12 +323,12 @@ export const en = {
     plasma: {
       name: 'plasma',
       detail:
-        'Violet Planck foam stretches into indigo strands during inflation. Their direction, contrast and cooling are illustrative. Reheating lights the whole field. Turbulence distinguishes the quark plasma from clumps in the hadron era. We boost brightness differences at this stage and during nucleosynthesis.',
+        'The early universe is drawn as a homogeneous, opaque bath with no invented turbulent filaments or clumps. Planck is a uniform violet epistemic veil, inflation a near-uniform isotropic indigo vacuum (no bands), and reheating a uniform field-wide thermal brightening. Quarks, hadrons (across a smooth analytic QCD crossover), and nucleosynthesis share a calm opaque fluid distinguished by radiance and logarithmic brightness.',
     },
     cmbContrast: {
       name: 'microwave background contrast',
       detail:
-        'At recombination, warm and cool patches become clearer as the haze lifts. The synthetic pattern combines noise on several scales, including broad patches, with greatly exaggerated contrast.',
+        'At recombination, real cosmic microwave background fluctuations are only ~{fraction} (~{microkelvin} µK). To make them visible as the haze lifts, we use a synthetic multi-scale pattern with contrast exaggerated about {exaggeration} times; it is not the real Planck 2018 sky map, which is observed from Earth.',
     },
     separation: {
       name: 'separation',
@@ -316,7 +343,7 @@ export const en = {
     structure: {
       name: 'structure',
       detail:
-        'The distribution of matter is computed using the truncated Zel\'dovich approximation from the linear power spectrum normalised with Planck 2018. Particles follow displacements and densities derived from the deformation tensor.',
+        'The matter distribution is a statistical schematic computed using the truncated Zel\'dovich approximation from the linear power spectrum normalised with Planck 2018, not a real galaxy map. Particles follow displacements and densities derived from the deformation tensor.',
     },
     density: {
       name: 'number of particles',
@@ -341,7 +368,7 @@ export const en = {
     transitions: {
       name: 'steps between instants',
       detail:
-        'The scene takes {duration} to reach a selected stop unless reduced motion is enabled. The panel updates immediately. Inflation strands, the reheating flash, hadron clumps, nucleosynthesis shading and recombination patches appear during the last {lead} of the age at each stop. Luminous points switch on at First stars. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
+        'The scene takes {duration} to reach a selected stop unless reduced motion is enabled. The panel updates immediately. The reheating brightening, nucleosynthesis luminance floor and recombination pattern emerge smoothly during the last {lead} of the age at each stop, with homogeneity increasing backwards. Luminous points switch on at First stars. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
     },
     grading: {
       name: 'grading and post-processing',
@@ -361,7 +388,7 @@ export const en = {
     milkyWayPin: {
       name: 'Milky Way location',
       detail:
-        'In the periodic cosmic web, a representative spiral galaxy is marked illustratively to spatially contextualise the origin of our galaxy, the Solar System, and the Earth.',
+        'In the periodic cosmic web, a representative luminous spiral galaxy is highlighted illustratively to spatially contextualise the origin of our galaxy (overlapping the end of reionization), the Solar System, and the Earth.',
     },
   },
   callout: {
@@ -370,7 +397,7 @@ export const en = {
     milkyWay: 'Milky Way',
     milkyWaySub: 'Our galaxy forming',
     solarSystem: 'Solar System',
-    solarSystemSub: 'Forming in the Orion Arm',
+    solarSystemSub: 'Solar protoplanetary disk',
     earth: 'The Earth',
     earthSub: 'Accretion and planetary formation',
     today: 'Milky Way',
@@ -385,19 +412,19 @@ export const en = {
     epoch: 'Epoch',
     keyData: 'Key insight',
     items: {
-      planck: 'Quantum foam of spacetime at extreme Planckian densities',
-      inflation: 'Superluminal metric expansion smoothing the fabric of spacetime',
-      reheating: 'Inflaton field decay: birth of the hot thermal Big Bang',
-      primordialPlasma: 'Unified forces and massless elementary particles in thermal equilibrium',
-      quarks: 'Ultradense quark-gluon plasma in a nearly perfect fluid state',
-      hadrons: 'Thermal drop below the QCD crossover: quark confinement into protons and neutrons',
-      nucleosynthesis: 'Primordial fusion: formation of helium, deuterium, and lithium nuclei',
+      planck: 'Unknown frontier: no confirmed theory of quantum gravity yet',
+      inflation: 'Hypothesis of near-uniform isotropic vacuum with tiny stretched fluctuations',
+      reheating: 'Uniform thermalisation after inflation: birth of the hot Big Bang thermal bath',
+      primordialPlasma: 'Homogeneous, isotropic thermal bath of massless elementary particles',
+      quarks: 'Opaque, homogeneous, nearly perfect fluid of free quarks and gluons',
+      hadrons: 'Smooth analytic QCD crossover: confinement into protons and neutrons in a homogeneous bath',
+      nucleosynthesis: 'Deuterium bottleneck cleared: primordial fusion locks in {hFrac} hydrogen and {heFrac} helium by mass',
       recombination: 'Electrons bind to nuclei: the universe turns transparent and releases the cosmic microwave background',
       darkAges: 'Pervasive cosmic darkness before the ignition of the first stars',
-      firstStars: 'Gravitational collapse of primordial pristine clouds: birth of Population III stars',
-      reionization: 'Ultraviolet photons from the first stars and galaxies ionise intergalactic gas',
-      milkyWay: 'Early galactic disk assembly along the local cosmic filament',
-      solarSystem: 'Gravitational collapse of a molecular cloud enriched with supernova heavy elements',
+      firstStars: 'Schematic Population III ignition in dark-matter halos (not yet directly observed)',
+      reionization: 'Growing and merging ionized bubbles driven by ultraviolet light from the first galaxies',
+      milkyWay: 'Early spiral disk assembly of our galaxy (overlapping the end of reionization)',
+      solarSystem: 'Collapse of an enriched molecular cloud, possibly triggered by a nearby supernova (hypothesis)',
       earth: 'Planetary accretion, differentiation, and crust cooling in the circumstellar habitable zone',
       today: 'Dark-energy-dominated universe in accelerated cosmic expansion',
     },
@@ -408,15 +435,15 @@ export const en = {
     items: {
       reheating: {
         title: 'The Hot Big Bang',
-        detail: 'Decay of the inflaton field floods space with thermal radiation, igniting the hot observable universe.',
+        detail: 'Uniform decay of the inflaton field floods space with thermal radiation, igniting the hot universe.',
       },
       hadrons: {
         title: 'Quark confinement',
-        detail: 'As the plasma cools below the QCD crossover, quarks and gluons become permanently bound into protons and neutrons.',
+        detail: 'In a smooth analytic QCD crossover, quarks and gluons become confined into protons and neutrons within a still-homogeneous thermal bath.',
       },
       nucleosynthesis: {
         title: 'Primordial nucleosynthesis',
-        detail: 'Protons and neutrons fuse into the very first atomic nuclei of helium, deuterium, and traces of lithium.',
+        detail: 'Once past the deuterium bottleneck, protons and neutrons yield {hFrac} hydrogen and {heFrac} helium by mass, with traces of deuterium and lithium.',
       },
       recombination: {
         title: 'Recombination and first light',
@@ -432,7 +459,7 @@ export const en = {
       },
       solarSystem: {
         title: 'The Solar System',
-        detail: 'A molecular cloud enriched by past supernova generations collapses to form the Sun and the protoplanetary disk.',
+        detail: 'An enriched gas cloud collapses to form the Sun and protoplanetary disk, possibly triggered by a nearby supernova (hypothesis).',
       },
       earth: {
         title: 'Formation of Earth',

@@ -104,7 +104,12 @@ export function startApp(root: HTMLElement): void {
   const languageButton = el('button', { type: 'button', class: 'language' });
 
   const panel = createInfoPanel();
-  const ticker = createTicker();
+  const licences = createLicenseLine((open) => {
+    ticker.setLicenceExpanded(open);
+  });
+  const ticker = createTicker(() => {
+    licences.toggle();
+  });
 
   let togglePlayAndPanel = (): void => {};
   const flashCard = createFlashCard();
@@ -209,7 +214,6 @@ export function startApp(root: HTMLElement): void {
       control.setPlaying(true);
     }
   };
-  const licences = createLicenseLine();
 
   const visualMap = createVisualMap(cosmology, epochs);
   // three.js arrives in its own chunk after the panel is up (see loadScene below).
