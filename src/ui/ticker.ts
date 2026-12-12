@@ -6,10 +6,11 @@ import type { TickerView } from './view';
 
 export interface Ticker {
   readonly element: HTMLElement;
+  setLicenceExpanded(expanded: boolean): void;
   update(ticker: TickerView): void;
 }
 
-export function createTicker(): Ticker {
+export function createTicker(onLicenceClick?: () => void): Ticker {
   const timeLabel = el('span', { class: 'ticker-label' });
   const timeValue = el('span', { class: 'ticker-value' });
   const timeSub = el('span', { class: 'ticker-sub' });
@@ -18,14 +19,28 @@ export function createTicker(): Ticker {
   const epochLabel = el('span', { class: 'ticker-label' });
   const epochPulse = el('span', { class: 'ticker-pulse' });
   const epochName = el('span', { class: 'ticker-epoch-name' });
-  const epochRow = el('div', { class: 'ticker-epoch-row' }, epochPulse, epochName);
+  const evidenceBadge = el('span', { class: 'evidence-badge' });
+  const epochRow = el('div', { class: 'ticker-epoch-row' }, epochPulse, epochName, evidenceBadge);
   const epochCol = el('div', { class: 'ticker-col ticker-col-epoch' }, epochLabel, epochRow);
 
   const keyDataLabel = el('span', { class: 'ticker-label' });
   const keyDataText = el('span', { class: 'ticker-insight-text' });
   const keyDataCol = el('div', { class: 'ticker-col ticker-col-insight' }, keyDataLabel, keyDataText);
 
-  const element = el('div', { class: 'cosmic-ticker' }, timeCol, epochCol, keyDataCol);
+  const sceneLicenceLabel = el('span', { class: 'scene-licence-label' });
+  const sceneLicenceText = el('span', { class: 'scene-licence-text' });
+  const sceneLicenceBtn = el(
+    'button',
+    { type: 'button', class: 'scene-licence', 'aria-expanded': 'false' },
+    sceneLicenceLabel,
+    sceneLicenceText,
+  );
+  sceneLicenceBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onLicenceClick?.();
+  });
+
+  const element = el('div', { class: 'cosmic-ticker' }, timeCol, epochCol, keyDataCol, sceneLicenceBtn);
 
   let prevEpochName = '';
   let prevKeyData = '';
@@ -38,6 +53,9 @@ export function createTicker(): Ticker {
 
   return {
     element,
+    setLicenceExpanded(expanded) {
+      sceneLicenceBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    },
     update(ticker) {
       setText(timeLabel, ticker.cosmicTimeLabel);
       setText(timeValue, ticker.time);
@@ -54,6 +72,8 @@ export function createTicker(): Ticker {
       }
       prevEpochName = ticker.epochName;
       setText(epochName, ticker.epochName);
+      evidenceBadge.dataset['evidence'] = ticker.evidenceLevel;
+      setText(evidenceBadge, ticker.evidenceLabel);
 
       setText(keyDataLabel, ticker.keyDataLabel);
       if (prevKeyData !== '' && ticker.keyData !== prevKeyData) {
@@ -61,6 +81,11 @@ export function createTicker(): Ticker {
       }
       prevKeyData = ticker.keyData;
       setText(keyDataText, ticker.keyData);
+
+      setText(sceneLicenceLabel, ticker.sceneLicenceLabel);
+      setText(sceneLicenceText, ticker.sceneLicence);
+      sceneLicenceBtn.title = ticker.sceneLicenceHint;
+      sceneLicenceBtn.setAttribute('aria-label', `${ticker.sceneLicenceLabel}: ${ticker.sceneLicence}. ${ticker.sceneLicenceHint}`);
     },
   };
 }

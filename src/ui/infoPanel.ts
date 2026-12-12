@@ -68,6 +68,8 @@ export function createInfoPanel(): InfoPanel {
   });
 
   const evidence = el('p', { class: 'section-heading' });
+  const evidenceBadge = el('span', { class: 'evidence-badge' });
+  const evidenceRow = el('div', { class: 'epoch-evidence-row' }, evidence, evidenceBadge);
   const interval = el('p', { class: 'epoch-interval' });
   const illustrative = el('p', { class: 'epoch-illustrative' });
   const description = el('p', { class: 'epoch-description' });
@@ -155,7 +157,7 @@ export function createInfoPanel(): InfoPanel {
     { class: 'panel' },
     stickyHeader,
     el('div', { class: 'human' }, humanHeading, human.element, tier, speculativeCard),
-    el('div', { class: 'epoch' }, evidence, description, interval, illustrative, landmarksHeading, landmarks, sources),
+    el('div', { class: 'epoch' }, evidenceRow, description, interval, illustrative, landmarksHeading, landmarks, sources),
     technicalBlock,
   );
 
@@ -272,6 +274,8 @@ export function createInfoPanel(): InfoPanel {
       if (view.epochIndex !== renderedEpoch || view.epochName !== renderedEpochName || languageChanged) {
         setText(name, view.epochName);
         setText(evidence, `${m.panel.evidence}: ${view.evidence}`);
+        evidenceBadge.dataset['evidence'] = view.evidenceLevel;
+        setText(evidenceBadge, view.evidenceLabel);
         interval.hidden = view.interval === null;
         setText(interval, view.interval ?? '');
         illustrative.hidden = view.illustrative === null;
