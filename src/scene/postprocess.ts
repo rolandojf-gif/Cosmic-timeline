@@ -39,7 +39,7 @@ export function createPostProcess(renderer: WebGLRenderer, levels: number): Post
     new ShaderMaterial({ glslVersion: GLSL3, depthTest: false, depthWrite: false, vertexShader: SCREEN_VERTEX, fragmentShader, uniforms });
   const prefilter = pass(BLOOM_PREFILTER_FRAGMENT, { uSource: { value: null }, uTexel: { value: new Vector2() }, uThreshold: { value: 1 } });
   const shrink = pass(BLOOM_DOWN_FRAGMENT, { uSource: { value: null }, uTexel: { value: new Vector2() } });
-  const grow = pass(BLOOM_UP_FRAGMENT, { uSource: { value: null }, uLarger: { value: null }, uTexel: { value: new Vector2() }, uSpread: { value: 0.62 } });
+  const grow = pass(BLOOM_UP_FRAGMENT, { uSource: { value: null }, uLarger: { value: null }, uTexel: { value: new Vector2() }, uSpread: { value: 0.78 } });
   const composite = pass(COMPOSITE_FRAGMENT, {
     uScene: { value: scene.texture },
     uBloom: { value: null },

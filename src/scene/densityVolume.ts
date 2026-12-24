@@ -181,7 +181,7 @@ export interface DensityPair {
 }
 
 /** Phases before this growth are smoothed; later ones keep their sharp filaments. */
-const SMOOTH_BELOW = 0.2;
+const SMOOTH_BELOW = 0.1;
 
 /** Voxels per side of the blocks behind the ionised regions, as a share of n. */
 export const BUBBLE_MIP = 3;

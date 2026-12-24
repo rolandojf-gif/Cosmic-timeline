@@ -20,13 +20,15 @@ export const MATTER_VERTEX = /* glsl */ `
     vec4 mv = viewMatrix * vec4(rel, 1.0);
     vDense = clamp(log(rho) / log(30.0), 0.0, 1.0);
     // Points carry a fixed flux whatever their size.
-    float size = clamp((0.4 + 1.1 * uSoft) * uProj / max(-mv.z, 0.1), 1.25 + 0.9 * uSoft, 3.6 + 4.0 * uSoft);
+    // The limits follow the resolution, so that a sharper screen is not a sparser web.
+    float unit = max(uProj / 1150.0, 0.6);
+    float size = clamp((0.4 + 1.1 * uSoft) * uProj / max(-mv.z, 0.1), (1.25 + 0.9 * uSoft) * unit, (3.6 + 4.0 * uSoft) * unit);
     // aOrigin.w undoes the preference for dense places (matterParticles.ts).
-    vBright = uLevel * aOrigin.w * fade * min(pow(rho, uPower), 80.0) * smoothstep(0.5, 4.0, r) * 9.0 / (size * size);
+    vBright = uLevel * aOrigin.w * fade * min(pow(rho, uPower), 80.0) * smoothstep(0.5, 4.0, r) * 9.0 * unit * unit / (size * size);
     // A spread of brightness, so that the points do not look stamped.
     float lot = fract(aOrigin.x * 7919.0 + aOrigin.y * 5381.0);
-    vBright *= 0.3 + 4.0 * lot * lot * lot * lot * lot;
-    vBright *= mix(0.7, 1.0, smoothstep(1.25, 3.6, size));
+    vBright *= 0.22 + 5.0 * pow(lot, 7.0);
+    vBright *= mix(0.7, 1.0, smoothstep(1.25, 3.6, size / unit));
     gl_PointSize = size;
     gl_Position = projectionMatrix * mv;
     // Points too faint to change the image never reach the rasteriser.
