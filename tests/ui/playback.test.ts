@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createScrollMap } from '../../src/timeline';
+import { createJourney } from '../../src/timeline';
 import { JOURNEY_SECONDS, createPlayback } from '../../src/ui/playback';
 
 const stops = [0, 0.2, 0.5, 0.8, 1];
-const map = createScrollMap(stops);
+const journey = createJourney(stops);
 const FRAME = 1 / 60;
 
 function play(pauseAtStops: boolean, speed: 1 | 2 | 4 = 1) {
-  const playback = createPlayback(map, stops, 0.5);
+  const playback = createPlayback(journey, stops, 0.5);
   playback.pauseAtStops = pauseAtStops;
   playback.speed = speed;
   const pauses: number[] = [];

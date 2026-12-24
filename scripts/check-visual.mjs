@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const require = createRequire(process.env.PLAYWRIGHT_PATH ?? '/opt/node22/lib/node_modules/');
 const { chromium } = require('playwright');
-const { W = '1440', H = '900', DPR = '1', TIER = 'low', PORT = '5174', LANG_ = 'es', OUT = '' } = process.env;
+const { W = '1440', H = '900', DPR = '1', TIER = 'adapted', PORT = '5174', LANG_ = 'es', OUT = '' } = process.env;
 const ALL = 'planck,inflation,reheating,quarks,hadrons,nucleosynthesis,recombination,darkAges,firstStars,reionization,milkyWay,solarSystem,earth,today';
 const stops = (process.argv[2] ?? ALL).split(',');
 const touch = Number(W) < 900;

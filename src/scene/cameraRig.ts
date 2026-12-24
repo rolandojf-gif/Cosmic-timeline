@@ -12,6 +12,10 @@ const LOCAL_FOCUS_FOV = 40;
 const FOCUS_MS = 1500;
 const CLICK_MS = 500;
 const CLICK_PX = 8;
+/** A click waits this long, in case it is the first half of a double click. */
+const DOUBLE_CLICK_MS = 260;
+/** Most that one wheel event counts [px]. */
+const WHEEL_STEP = 160;
 const MAX_PITCH = (80 * Math.PI) / 180;
 
 export interface CameraRigOptions {
@@ -54,6 +58,7 @@ export function createCameraRig(options: CameraRigOptions): CameraRig {
   const up = new Vector3();
   const pointers = new Map<number, { x: number; y: number }>();
   let pinch = 0;
+  let pendingClick: ReturnType<typeof setTimeout> | undefined;
   let click: { x: number; y: number; time: number } | null = null;
 
   const isLocal = (): boolean => local > 0.5;
@@ -87,6 +92,7 @@ export function createCameraRig(options: CameraRigOptions): CameraRig {
 
   function onPointerDown(e: PointerEvent): void {
     if (e.button > 2) return;
+    clearTimeout(pendingClick);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
       canvas.setPointerCapture?.(e.pointerId);
@@ -124,19 +130,25 @@ export function createCameraRig(options: CameraRigOptions): CameraRig {
     }
   }
   function onPointerUp(e: PointerEvent): void {
-    // A cancelled pointer turned into a scroll of the page: not a click.
-    if (e.type === 'pointerup' && click && e.button === 0 && performance.now() - click.time < CLICK_MS) options.onClick();
+    // The system took a cancelled pointer over: not a click.
+    if (e.type === 'pointerup' && click && e.button === 0 && performance.now() - click.time < CLICK_MS) {
+      pendingClick = setTimeout(options.onClick, DOUBLE_CLICK_MS);
+    }
     click = null;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = 0;
     options.onChange();
   }
-  // The plain wheel belongs to time. With Ctrl (also what a trackpad pinch
-  // sends) it zooms, and the page must not zoom with it.
+  function onDoubleClick(): void {
+    clearTimeout(pendingClick);
+    recenter();
+  }
+  // The wheel zooms. A trackpad pinch arrives as a wheel with Ctrl and much
+  // smaller steps, and the page must not zoom with it.
   function onWheel(e: WheelEvent): void {
-    if (!e.ctrlKey) return;
     e.preventDefault();
-    zoomBy(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.006));
+    const pixels = e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 24 : 1);
+    zoomBy(Math.exp(MathUtils.clamp(pixels, -WHEEL_STEP, WHEEL_STEP) * (e.ctrlKey ? 0.01 : 0.0018)));
   }
 
   canvas.addEventListener('pointerdown', onPointerDown);
@@ -144,7 +156,7 @@ export function createCameraRig(options: CameraRigOptions): CameraRig {
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('pointercancel', onPointerUp);
   canvas.addEventListener('wheel', onWheel, { passive: false });
-  canvas.addEventListener('dblclick', recenter);
+  canvas.addEventListener('dblclick', onDoubleClick);
 
   return {
     get yaw() { return current.yaw; },
@@ -202,12 +214,13 @@ export function createCameraRig(options: CameraRigOptions): CameraRig {
     },
     zoomBy,
     dispose() {
+      clearTimeout(pendingClick);
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('wheel', onWheel);
-      canvas.removeEventListener('dblclick', recenter);
+      canvas.removeEventListener('dblclick', onDoubleClick);
     },
   };
 }

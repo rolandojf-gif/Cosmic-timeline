@@ -7,7 +7,7 @@
 // W, H, DPR, TIER, PORT and FORMAT (png|webp|jpeg) come from the environment.
 //
 // The still images that stand in for the scene are made with
-//   NAMES=plain W=1600 H=900 FORMAT=webp QUALITY=0.78 node scripts/capture-scene.mjs public/fallback
+//   NAMES=plain W=1600 H=900 FORMAT=webp QUALITY=0.5 node scripts/capture-scene.mjs public/fallback
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 

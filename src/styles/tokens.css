@@ -35,6 +35,5 @@
   --settle: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   /* Set by the interface. */
-  --range: 0px;
   --dock-height: 120px;
 }

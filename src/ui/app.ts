@@ -10,7 +10,7 @@ import { PLANCK2018_DERIVED, accelerationOnset, createCosmology, matterLambdaEqu
 import type { ReadingBlock } from '../scene/postprocess';
 import { FPS_CAP_STORAGE_KEY, chosenFpsCap, type SceneFpsCap } from '../scene/framePacing';
 import { TRANSITION_SECONDS, createVisualMap, needsCosmicWeb } from '../scene/visualMap';
-import { EPOCHS, createScrollMap, createTimeScale, resolveEpochs } from '../timeline';
+import { EPOCHS, createJourney, createTimeScale, resolveEpochs } from '../timeline';
 import { createCallout, markedObjectOf, type MarkedObject } from './callout';
 import { createDetailSheet } from './detailSheet';
 import { button, el, setText } from './dom';
@@ -22,10 +22,9 @@ import { createPlayback } from './playback';
 import { createPresentation } from './presentation';
 import { createSceneHost } from './sceneHost';
 import { createSceneStills } from './sceneStills';
-import { createScrollDriver } from './scrollDriver';
 import { createScrubber } from './scrubber';
 import { createSheet, type SheetName } from './sheet';
-import { storyRanges } from './storyRanges';
+import { storyStarts } from './storyStarts';
 import { createTimeStore } from './timeStore';
 import { buildShareUrl, initialPositionFromUrl, reheatingPosition } from './urlState';
 import { panelView, type Context } from './view';
@@ -33,6 +32,7 @@ import { createViewMenu } from './viewMenu';
 
 /** Steps with the buttons or [ and ] skip a milestone this close to the current position. */
 const SAME_STOP = 0.004;
+const QUALITY_LOCK_STORAGE_KEY = 'cosmic-timeline:quality';
 /** Longest frame that moves time [s]: a stalled tab does not make it jump. */
 const MAX_FRAME_SECONDS = 0.1;
 
@@ -47,7 +47,7 @@ function store(key: string, value: string | null): void {
 }
 
 export function startApp(root: HTMLElement): void {
-  // --- The model and the maps between time, control and scroll.
+  // --- The model and the maps between time, control and journey.
   const modelStart = performance.now();
   const cosmology = createCosmology();
   const epochs = resolveEpochs(cosmology, EPOCHS);
@@ -70,15 +70,14 @@ export function startApp(root: HTMLElement): void {
     .concat({ id: 'reheating', u: reheatingPosition(scale) })
     .sort((a, b) => a.u - b.u);
   const milestonePositions = milestones.map((stop) => stop.u);
-  const scrollMap = createScrollMap(milestonePositions);
-  const ranges = storyRanges(epochs, scale, scrollMap);
+  const journey = createJourney(milestonePositions);
   const visualMap = createVisualMap(cosmology, epochs);
 
   // --- State.
   let locale: Locale = detectLocale(location.search, navigator.languages);
   let localeChanged = true;
   const time = createTimeStore(initialPositionFromUrl(location.search, epochs, scale).u, TRANSITION_SECONDS);
-  const playback = createPlayback(scrollMap, milestonePositions, scale.positions[epochs.findIndex((e) => e.id === 'recombination')]!);
+  const playback = createPlayback(journey, milestonePositions, scale.positions[epochs.findIndex((e) => e.id === 'recombination')]!);
   let playing = false;
   let journeyStarted = false;
   let trueScale = false;
@@ -92,17 +91,13 @@ export function startApp(root: HTMLElement): void {
     if (playing === next) return;
     playing = next;
     journeyStarted ||= next;
-    if (playing && time.u >= 1) {
-      time.set(0);
-      scroll.sync(0);
-    }
+    if (playing && time.u >= 1) time.set(0);
     request();
   }
   function travelTo(u: number): void {
     setPlaying(false);
     stopChosen = true;
     time.travel(u, performance.now() / 1000);
-    if (!time.moving) scroll.sync(u); // Already there: nothing left to follow.
     request();
   }
   function step(direction: 1 | -1): void {
@@ -116,7 +111,6 @@ export function startApp(root: HTMLElement): void {
   function scrubTo(u: number): void {
     setPlaying(false);
     time.set(u);
-    scroll.sync(u);
     request();
   }
   function setTrueScale(on: boolean): void {
@@ -151,12 +145,12 @@ export function startApp(root: HTMLElement): void {
     el('nav', { class: 'site-nav' }, interpretationsLink, hideLink, menuLink, languageLink),
   );
 
-  const story = createEpochStory(ranges, {
+  const story = createEpochStory(storyStarts(epochs), {
     onDetails: () => sheet.toggle('details'),
     onInterpretations: () => sheet.toggle('interpretations'),
   });
   const hud = createHud();
-  const scrollHint = el('p', { class: 'scroll-hint', 'aria-hidden': 'true' });
+  const startHint = el('p', { class: 'start-hint', 'aria-hidden': 'true' });
   const scrubber = createScrubber(scale, milestonePositions, {
     onScrub: scrubTo,
     onTogglePlay: () => setPlaying(!playing),
@@ -196,6 +190,10 @@ export function startApp(root: HTMLElement): void {
       store(FPS_CAP_STORAGE_KEY, cap === null ? null : String(cap));
       host.live?.setFpsCap(cap ?? 'auto');
     },
+    onQualityLock(locked) {
+      store(QUALITY_LOCK_STORAGE_KEY, locked ? 'max' : null);
+      host.live?.setQualityLock(locked);
+    },
   });
   const sheet = createSheet({ details, interpretations: licences, menu }, (open) => {
     root.classList.toggle('sheet-open', open !== null);
@@ -216,6 +214,7 @@ export function startApp(root: HTMLElement): void {
 
   // --- Scene.
   let fpsCap: SceneFpsCap | null = chosenFpsCap(location.search, readStored(FPS_CAP_STORAGE_KEY));
+  const lockQuality = readStored(QUALITY_LOCK_STORAGE_KEY) === 'max';
   let focused = false;
   let marked: MarkedObject | null = null;
   const callout = createCallout(() => {
@@ -223,12 +222,13 @@ export function startApp(root: HTMLElement): void {
     focused = host.live.toggleTargetFocus();
     callout.setFocused(focused);
   });
-  const stills = createSceneStills(milestones.map(({ id, u }) => ({ id, at: scrollMap.progressOf(u) })));
+  const stills = createSceneStills(milestones.map(({ id, u }) => ({ id, at: journey.progressOf(u) })));
   const host = createSceneHost(stills, {
     stateAt: (position) => visualMap.visualState(scale.timeAt(position)),
     reducedMotion: reducedMotion.matches,
     mobile: matchMedia('(max-width: 599px), (pointer: coarse)').matches,
     fpsCap,
+    lockQuality,
     fpsLabels: () => MESSAGES[locale].control,
     onFpsChange: (cap) => menu.setFrameRate(fpsCap, cap),
     onTargetScreenPos: (at) => callout.place(at.visible ? at : null),
@@ -241,6 +241,7 @@ export function startApp(root: HTMLElement): void {
     },
   });
   menu.setSceneAvailable(false);
+  menu.setQualityLock(lockQuality);
 
   const dock = el('div', { class: 'dock' }, hud.element, scrubber.element);
   root.replaceChildren(
@@ -248,25 +249,12 @@ export function startApp(root: HTMLElement): void {
     story.element,
     callout.element,
     header,
-    scrollHint,
+    startHint,
     host.status,
     dock,
     sheet.element,
     presentation.restore,
   );
-
-  const scroll = createScrollDriver(scrollMap, story.element, {
-    onScroll(u) {
-      setPlaying(false);
-      time.follow(u);
-      request();
-    },
-    onGesture() {
-      setPlaying(false);
-      // A journey under way stops where it is, and the scroll goes on from there.
-      if (time.travelling) time.set(time.u);
-    },
-  });
 
   // --- Layout: the scene and the labels need to know where there is text.
   function layout(): void {
@@ -297,15 +285,11 @@ export function startApp(root: HTMLElement): void {
   }
   const observer = new ResizeObserver(layout);
   for (const element of [dock, header]) observer.observe(element);
-  window.addEventListener('resize', () => {
-    scroll.measure(time.u);
-    layout();
-  });
+  window.addEventListener('resize', layout);
   void document.fonts?.ready.then(layout);
 
   reducedMotion.addEventListener('change', () => {
     time.setInstant(reducedMotion.matches);
-    scroll.sync(time.u);
     host.live?.setReducedMotion(reducedMotion.matches);
     request();
   });
@@ -345,12 +329,9 @@ export function startApp(root: HTMLElement): void {
     if (playing) {
       const next = playback.advance(time.u, dt);
       time.set(next.u);
-      scroll.sync(next.u);
       if (next.stopped) playing = false;
     } else if (time.moving) {
-      const travelling = time.travelling;
-      time.step(now / 1000, dt);
-      if (travelling) scroll.sync(time.u);
+      time.step(now / 1000);
     }
     render();
     const moving = playing || time.moving;
@@ -370,7 +351,7 @@ export function startApp(root: HTMLElement): void {
     scrubber.setPlayback(playing ? 'pause' : journeyStarted && u > 0 && u < 1 ? 'continue' : 'play');
     root.classList.toggle('at-start', u === 0 && !playing);
     if (sheet.open === 'details') details.update(view, m);
-    stills.show(scrollMap.progressOf(u));
+    stills.show(journey.progressOf(u));
     host.update(needsCosmicWeb(visualMap.visualState(t)));
     host.live?.show(u, playing || time.moving);
 
@@ -408,8 +389,8 @@ export function startApp(root: HTMLElement): void {
     languageLink.setAttribute('aria-label', m.meta.switchLanguageLabel);
     languageLink.setAttribute('lang', locale === 'es' ? 'en' : 'es');
     setText(presentation.restore, m.view.show);
-    setText(scrollHint, m.view.scrollHint);
-    story.setTexts(m, (range) => panelView(context, range.time, locale, m));
+    setText(startHint, m.view.startHint);
+    story.setTexts(m, (start) => panelView(context, start.time, locale, m));
     hud.setTexts(m);
     scrubber.setTexts(m, m.epochs.today.short);
     licences.setTexts(m, licenceVars(locale, m, visualMap.growth));
@@ -423,7 +404,6 @@ export function startApp(root: HTMLElement): void {
   }
 
   render();
-  scroll.measure(time.u);
   void host.load().then((scene) => {
     if (!scene) return;
     menu.setSceneAvailable(true);

@@ -17,6 +17,8 @@ export interface MenuActions {
   readonly onZoom: (factor: number) => void;
   readonly onRecenter: () => void;
   readonly onFrameRate: (cap: SceneFpsCap | null) => void;
+  /** Keep the image at full resolution whatever the frame rate. */
+  readonly onQualityLock: (locked: boolean) => void;
 }
 
 export interface ViewMenu extends SheetPage {
@@ -26,6 +28,7 @@ export interface ViewMenu extends SheetPage {
   setFullscreen(state: 'unavailable' | 'on' | 'off' | 'failed'): void;
   /** `cap` null: automatic; `shown` is the rate the scene aims for now. */
   setFrameRate(cap: SceneFpsCap | null, shown: SceneFpsCap): void;
+  setQualityLock(locked: boolean): void;
   setSceneAvailable(available: boolean): void;
 }
 
@@ -75,9 +78,10 @@ export function createViewMenu(stops: number, actions: MenuActions): ViewMenu {
   const recenter = button('menu-item', actions.onRecenter);
   const zoomRow = el('div', { class: 'menu-inline' }, zoomIn, zoomOut, recenter);
   const rate = choice<SceneFpsCap | null>(FRAME_RATES, null, actions.onFrameRate);
+  const quality = choice([false, true] as const, false, actions.onQualityLock);
 
   const keyboardHeading = heading();
-  const scrollHint = el('p', {});
+  const pointerHint = el('p', {});
   const keyboardHint = el('p', {});
 
   let texts: Messages | null = null;
@@ -104,8 +108,8 @@ export function createViewMenu(stops: number, actions: MenuActions): ViewMenu {
       { class: 'menu' },
       el('section', {}, jumpHeading, stopList),
       el('section', {}, playHeading, speed.element, pause, trueScale),
-      el('section', {}, imageHeading, interpretations, hide, fullscreen, zoomRow, rate.element),
-      el('section', {}, keyboardHeading, scrollHint, keyboardHint),
+      el('section', {}, imageHeading, interpretations, hide, fullscreen, zoomRow, quality.element, rate.element),
+      el('section', {}, keyboardHeading, pointerHint, keyboardHint),
     ),
     setTexts(m, stopNames) {
       texts = m;
@@ -124,8 +128,12 @@ export function createViewMenu(stops: number, actions: MenuActions): ViewMenu {
       setText(zoomOut, m.view.zoomOut);
       setText(recenter, m.view.recenter);
       setText(keyboardHeading, m.view.keyboard);
-      setText(scrollHint, m.view.keyboardScroll);
+      setText(pointerHint, m.view.pointerHint);
       setText(keyboardHint, m.control.keyboardHint);
+      setText(quality.label, m.view.quality);
+      quality.group.setAttribute('aria-label', m.view.quality);
+      setText(quality.buttons[0]!, m.view.automatic);
+      setText(quality.buttons[1]!, m.view.qualityMax);
       syncFullscreen();
       syncRate();
     },
@@ -144,8 +152,11 @@ export function createViewMenu(stops: number, actions: MenuActions): ViewMenu {
       automatic = cap === null ? shown : null;
       syncRate();
     },
+    setQualityLock(locked) {
+      quality.select(locked);
+    },
     setSceneAvailable(available) {
-      zoomRow.hidden = rate.element.hidden = !available;
+      zoomRow.hidden = quality.element.hidden = rate.element.hidden = !available;
     },
   };
 }

@@ -32,7 +32,7 @@ export function createSheet(pages: Readonly<Record<SheetName, SheetPage>>, onCha
   const body = el('div', { class: 'sheet-body' });
   const element = el(
     'aside',
-    { class: 'sheet', id: 'sheet', 'aria-labelledby': 'sheet-title', 'data-own-scroll': '' },
+    { class: 'sheet', id: 'sheet', 'aria-labelledby': 'sheet-title' },
     el('div', { class: 'sheet-head' }, title, actions, closeButton),
     body,
   );

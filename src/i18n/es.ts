@@ -89,7 +89,7 @@ export const es = {
     detailsTitle: 'Detalles',
     previous: 'Anterior',
     next: 'Siguiente',
-    scrollHint: 'Desplázate para avanzar en el tiempo',
+    startHint: 'Pulsa Reproducir o arrastra la línea para recorrer el tiempo',
     detailsOf: 'Ver detalles: {epoch}',
     trueScale: 'Escala real del tiempo',
     jumpTo: 'Ir a una época',
@@ -98,10 +98,12 @@ export const es = {
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
     recenter: 'Recentrar',
+    quality: 'Resolución',
+    qualityMax: 'Siempre máxima',
     frameRate: 'Fotogramas por segundo',
     automatic: 'Automático',
     keyboard: 'Teclado',
-    keyboardScroll: 'La rueda y el gesto vertical recorren el tiempo. Arrastrar mira alrededor; Ctrl y rueda, o un pellizco, acercan la imagen.',
+    pointerHint: 'La rueda o un pellizco acercan la imagen. Arrastrar mira alrededor; con Mayús, desplaza la cámara. Doble clic recupera el encuadre.',
     still: 'Este dispositivo no puede dibujar la escena en vivo. Se muestran imágenes fijas de ella; el texto, las cifras y la línea temporal funcionan igual.',
   },
   panel: {
@@ -432,7 +434,7 @@ export const es = {
     transitions: {
       name: 'pasos entre instantes',
       detail:
-        'La escena tarda {duration} en llegar a la parada elegida y atraviesa los instantes intermedios, salvo con movimiento reducido. El encendido del recalentamiento y las manchas de la recombinación aparecen de forma suave poco antes de cada hito. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
+        'La escena tarda {duration} en llegar a la parada elegida y atraviesa los instantes intermedios, salvo con movimiento reducido. La reproducción va más despacio junto a cada parada, para que dé tiempo a leer, y más deprisa en el universo temprano. El encendido del recalentamiento y las manchas de la recombinación aparecen de forma suave poco antes de cada hito. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
     },
     grading: {
       name: 'etalonaje y postproceso',

@@ -6,20 +6,14 @@
 
 html {
   background: var(--ink);
-  overflow-x: clip;
-  /* The timeline already shows where in the scroll we are. */
-  scrollbar-width: none;
   -webkit-text-size-adjust: 100%;
-}
-
-html::-webkit-scrollbar {
-  display: none;
 }
 
 body {
   margin: 0;
-  overflow-x: clip;
-  overflow-anchor: none;
+  /* One screen: nothing scrolls but the sheet. */
+  overflow: hidden;
+  overscroll-behavior: none;
   color: var(--paper);
   font: 400 15px / 1.45 var(--sans);
   font-size: clamp(15px, 0.35vw + 10px, 22px);
@@ -120,8 +114,8 @@ sup {
 
 .scene canvas {
   display: block;
-  /* Vertical gestures scroll through time; the rest reach the camera. */
-  touch-action: pan-y;
+  /* Every gesture reaches the camera. */
+  touch-action: none;
   cursor: grab;
   outline: none;
 }
@@ -217,6 +211,10 @@ sup {
   opacity: 1;
 }
 
+.sheet-open .subtitle {
+  display: none;
+}
+
 .site-nav {
   display: flex;
   gap: clamp(18px, 1.9em, 40px);
@@ -235,7 +233,7 @@ sup {
   opacity: 0;
 }
 
-.immersive :is(.site-header, .story, .dock, .callout, .scene-status, .scroll-hint) {
+.immersive :is(.site-header, .story, .dock, .callout, .scene-status, .start-hint) {
   opacity: 0;
   visibility: hidden;
 }
@@ -244,31 +242,27 @@ sup {
   transition: opacity var(--slow), visibility var(--slow);
 }
 
-/* --- Story: one section per epoch along the scroll --------------------- */
-
-.story {
-  position: relative;
-  z-index: 1;
-  height: calc(var(--range) + 100lvh);
-  pointer-events: none;
-}
+/* --- Story: one section per epoch, all in the same place ---------------- */
 
 .story-section {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--range) * var(--from));
-  height: calc(100dvh + var(--range) * var(--span));
-}
-
-.story-frame {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100dvh;
+  position: fixed;
+  z-index: 1;
+  inset: 0;
   display: flex;
   align-items: flex-end;
   padding: 0 var(--edge) var(--dock-height);
+  pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0ms 160ms;
+}
+
+.story-section.current {
+  visibility: visible;
+  transition: none;
+}
+
+.immersive .story-section.current {
+  visibility: hidden;
 }
 
 .story-block {
@@ -279,7 +273,7 @@ sup {
   transition: opacity 160ms linear, transform 0ms 160ms;
 }
 
-.current > .story-frame > .story-block {
+.current > .story-block {
   opacity: 1;
   transform: none;
   transition: opacity 420ms 120ms linear, transform 700ms 120ms var(--settle);
@@ -326,7 +320,7 @@ sup {
 
 .story-licence {
   max-width: 64ch;
-  color: var(--paper-soft);
+  color: var(--paper);
   font-size: 0.9em;
   text-wrap: pretty;
 }
@@ -351,7 +345,7 @@ sup {
   background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
 
-.scroll-hint {
+.start-hint {
   position: fixed;
   z-index: 2;
   left: 50%;
@@ -362,7 +356,7 @@ sup {
   pointer-events: none;
 }
 
-.at-start .scroll-hint {
+.at-start .start-hint {
   opacity: 1;
 }
 
@@ -439,7 +433,7 @@ sup {
     margin-top: 0.2em;
   }
 
-  .scroll-hint {
+  .start-hint {
     display: none;
   }
 }
@@ -473,7 +467,7 @@ sup {
   *,
   *::before,
   *::after {
-    transition-duration: 1ms !important;
-    transition-delay: 0ms !important;
+    /* Not a tiny duration: that would animate inherited values level by level. */
+    transition: none !important;
   }
 }

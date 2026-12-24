@@ -63,7 +63,7 @@ export const en = {
     detailsTitle: 'Details',
     previous: 'Previous',
     next: 'Next',
-    scrollHint: 'Scroll to move through time',
+    startHint: 'Press Play or drag the line to move through time',
     detailsOf: 'Read details: {epoch}',
     trueScale: 'True time scale',
     jumpTo: 'Go to an epoch',
@@ -72,10 +72,12 @@ export const en = {
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     recenter: 'Recentre',
+    quality: 'Resolution',
+    qualityMax: 'Always full',
     frameRate: 'Frames per second',
     automatic: 'Automatic',
     keyboard: 'Keyboard',
-    keyboardScroll: 'The wheel and vertical swipes move through time. Drag to look around; Ctrl and wheel, or a pinch, zoom the image.',
+    pointerHint: 'The wheel or a pinch zooms the image. Drag to look around; with Shift, to move the camera sideways. Double-click recentres it.',
     still: 'This device cannot draw the live scene. You are seeing still images of it; the text, the figures and the timeline work the same.',
   },
   panel: {
@@ -406,7 +408,7 @@ export const en = {
     transitions: {
       name: 'steps between instants',
       detail:
-        'The scene takes {duration} to reach a selected stop and passes through the instants in between, unless reduced motion is enabled. The reheating brightening and the recombination patches emerge smoothly shortly before each milestone. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
+        'The scene takes {duration} to reach a selected stop and passes through the instants in between, unless reduced motion is enabled. Playback slows down at each stop, to leave time to read, and goes faster through the early universe. The reheating brightening and the recombination patches emerge smoothly shortly before each milestone. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
     },
     grading: {
       name: 'grading and post-processing',

@@ -6,7 +6,7 @@ import { el } from './dom';
 
 export interface Still {
   readonly id: string;
-  /** Scroll progress of its stop: images change at the pace of the page. */
+  /** Journey progress of its stop: images change at the pace of the journey. */
   readonly at: number;
 }
 

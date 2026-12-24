@@ -47,6 +47,7 @@ Los niveles 4 y 5 solo se alcanzan si el equipo no sostiene 30 fps durante vario
 
 - `?fps` muestra fotogramas por segundo, nivel, vértices enviados y, si el navegador lo permite, milisegundos de GPU.
 - `?tier=max|adapted` fija un nivel; `?fpscap=30|45|60` fija el límite de fotogramas.
+- El menú ofrece «Resolución: siempre máxima», que impide bajar de nivel en ese navegador.
 - `?diag=novolume,nomatter,nogalaxies,nobloom` quita partes para saber cuál cuesta. Cambian la imagen a propósito.
 - `node scripts/capture-scene.mjs <carpeta>` guarda capturas sin interfaz.
 

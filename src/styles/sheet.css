@@ -234,6 +234,11 @@
 }
 
 @media (max-width: 899px) {
+  /* The sheet covers them, but it is not quite opaque. Still focusable: focus returns here. */
+  .sheet-open :is(.story, .dock) {
+    opacity: 0;
+  }
+
   .sheet {
     inset: auto 0 0;
     width: auto;

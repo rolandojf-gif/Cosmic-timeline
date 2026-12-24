@@ -1,8 +1,8 @@
-// Checks how the interface moves: wheel, drag, keys, playback, jumps, sheets,
+// Checks how the interface moves: drag, keys, playback, jumps, zoom, sheets,
 // hidden interface, reduced motion, and the site without WebGL.
 //
 //   npx vite build && npx vite preview --port 5174 --strictPort &
-//   node scripts/check-behaviour.mjs
+//   node scripts/check-behaviour.mjs [desktop,links,phone,graphics]
 //
 // Runs without WebGL on purpose, except for the last group: time must move the
 // same with or without the scene. Exits with 1 if anything fails.
@@ -69,7 +69,7 @@ async function open({ w = 1440, h = 900, query = '', gl = false, reduced = false
   });
   const page = await context.newPage();
   page.on('console', (m) => {
-    if (['error', 'warning'].includes(m.type()) && !/ERR_|cloudflare|ReadPixels|CONTEXT_LOST|Context Lost/.test(m.text())) check('console', false, m.text().slice(0, 160));
+    if (['error', 'warning'].includes(m.type()) && !/ERR_|cloudflare|ReadPixels|CONTEXT_LOST|Context Lost|WebGL/.test(m.text())) check('console', false, m.text().slice(0, 160));
   });
   page.on('pageerror', (e) => check('page error', false, e.message));
   if (!gl) {
@@ -80,7 +80,7 @@ async function open({ w = 1440, h = 900, query = '', gl = false, reduced = false
       };
     });
   }
-  await page.goto(`http://localhost:${PORT}/?lang=es&tier=low${query}`);
+  await page.goto(`http://localhost:${PORT}/?lang=es&tier=adapted${query}`);
   await page.waitForSelector('.current h2');
   await page.waitForTimeout(500);
   return page;
@@ -91,10 +91,9 @@ async function desktop() {
   check('without WebGL: still image and notice', await page.evaluate(() => document.querySelector('.stills.active') !== null && !document.querySelector('.scene-status').hidden));
 
   await page.mouse.move(700, 300);
-  const wheel = shape(await trace(page, async () => {
-    for (let i = 0; i < 25; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(40); }
-  }));
-  check('wheel moves time forward without jumps', wheel.back < 1e-6 && wheel.speed < 0.65 && (await u(page)) > 0.05, `fastest ${wheel.speed.toFixed(2)}/s, ${wheel.frames} frames`);
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(300);
+  check('the wheel does not move time, nor the page', (await u(page)) === 0 && await page.evaluate(() => scrollY === 0 && document.documentElement.scrollHeight <= innerHeight));
 
   const rest = await u(page);
   await page.waitForTimeout(400);
@@ -102,20 +101,15 @@ async function desktop() {
 
   const jump = shape(await trace(page, async () => { await page.keyboard.press(']'); await page.keyboard.press(']'); }));
   check('] twice travels without going back', jump.back < 1e-6 && jump.speed < 1.5, `fastest ${jump.speed.toFixed(2)}/s`);
-  const before = await u(page);
-  await page.mouse.wheel(0, 60);
-  await settle(page);
-  const nudge = (await u(page)) - before;
-  check('the scroll goes on from the stop chosen', nudge > 0 && nudge < 0.02, nudge.toFixed(4));
-
   await page.mouse.move(700, 300);
   await page.keyboard.press(' ');
+  await page.waitForTimeout(120);
   const play = await page.evaluate(() => document.querySelector('.play').textContent);
   const playing = shape(await trace(page, async () => {
     await page.waitForTimeout(1500);
-    await page.mouse.wheel(0, -1);
+    await page.keyboard.press(' ');
   }));
-  check('Space plays; the wheel stops it', /Pausa/.test(play) && !/Pausa/.test(await page.evaluate(() => document.querySelector('.play').textContent)), `"${play}", fastest ${playing.speed.toFixed(3)}/s`);
+  check('Space plays and stops', /Pausa/.test(play) && !/Pausa/.test(await page.evaluate(() => document.querySelector('.play').textContent)), `"${play}", fastest ${playing.speed.toFixed(3)}/s`);
 
   const rail = await page.locator('.scrub-rail').boundingBox();
   await page.mouse.move(rail.x + rail.width * 0.3, rail.y + rail.height / 2);
@@ -124,12 +118,6 @@ async function desktop() {
   await page.mouse.up();
   const dragged = await settle(page);
   check('dragging the timeline follows the pointer', Math.abs(dragged - 0.7) < 0.02, dragged.toFixed(3));
-  const y = await page.evaluate(() => scrollY);
-  await page.mouse.move(700, 300);
-  await page.mouse.wheel(0, 40);
-  await settle(page);
-  check('the scroll was carried along', Math.abs((await u(page)) - dragged) < 0.02 && y > 0);
-
   const slider = page.locator('[role=slider]');
   await slider.focus();
   const keys = [];
@@ -192,13 +180,6 @@ async function links() {
 
 async function phone() {
   const page = await open({ w: 390, h: 844, touch: true });
-  const cdp = await page.context().newCDPSession(page);
-  const swipe = shape(await trace(page, async () => {
-    for (let i = 0; i < 3; i++) {
-      await cdp.send('Input.synthesizeScrollGesture', { x: 195, y: 300, yDistance: -500, speed: 1600 });
-    }
-  }));
-  check('phone: swipes move time forward without jumps', swipe.back < 1e-6 && swipe.speed < 0.65 && (await u(page)) > 0.03, `u ${(await u(page)).toFixed(3)}, fastest ${swipe.speed.toFixed(2)}/s`);
   const small = await page.evaluate(() => [...document.querySelectorAll('button, [role=slider], a')]
     .filter((e) => !e.closest('[inert]') && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && (!e.closest('.story-block') || e.closest('.current')))
     .map((e) => {
@@ -224,6 +205,17 @@ async function graphics() {
   const page = await open({ w: 800, h: 500, gl: true, query: '&epoch=today' });
   await page.waitForFunction(() => document.querySelector('.scene canvas') && !document.querySelector('.stills.active'), null, { timeout: 40000 });
   check('with WebGL the live scene replaces the still', true);
+  // The mark of the Milky Way moves away from the centre when the image zooms.
+  const mark = () => page.evaluate(() => { const r = document.querySelector('.callout').getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - innerWidth / 2, r.bottom - innerHeight / 2); });
+  const start = [await mark(), await u(page)];
+  await page.mouse.move(600, 150);
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
+  await page.waitForTimeout(2500);
+  const near = [await mark(), await u(page)];
+  await page.mouse.dblclick(600, 150);
+  await page.waitForTimeout(2500);
+  const back = await mark();
+  check('the wheel zooms without moving time, and a double click recentres', near[0] > start[0] * 1.1 && near[1] === start[1] && Math.abs(back - start[0]) < 12, [start[0], near[0], back].map((v) => v.toFixed(0)).join(' '));
   const has = await page.evaluate(() => {
     const canvas = document.querySelector('.scene canvas');
     window.lose = canvas.getContext('webgl2').getExtension('WEBGL_lose_context');
@@ -238,7 +230,9 @@ async function graphics() {
   await page.context().close();
 }
 
-const groups = await Promise.allSettled([desktop(), links(), phone(), graphics()]);
+const all = { desktop, links, phone, graphics };
+const wanted = process.argv[2]?.split(',') ?? Object.keys(all);
+const groups = await Promise.allSettled(wanted.map((group) => all[group]()));
 for (const g of groups) if (g.status === 'rejected') check('group', false, String(g.reason).slice(0, 400));
 console.log(lines.join('\n'));
 console.log(failed ? `${failed} failed` : 'All passed');

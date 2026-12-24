@@ -105,7 +105,7 @@ Son elecciones: la densidad se convierte en luz con un exponente mayor que uno, 
 
 ## `camera`
 
-**Cámara y navegación interactiva.** La cámara está situada dentro de la caja periódica, mirando hacia el pico de densidad más masivo. El espacio se repite periódicamente en todas direcciones y los puntos se atenúan suavemente con la distancia, garantizando que no se aprecie ningún borde ni centro. En la vista general, el arrastre mira alrededor; Ctrl + rueda o el pellizco cambian el campo de visión, y el doble clic recupera el encuadre. Al pulsar la etiqueta galáctica, la cámara apunta al objeto y estrecha el campo de visión durante 1,5 s. En los dos hitos locales, el giro rodea el Sol o la Tierra, el desplazamiento del centro se limita al 12 % del ancho y el 7,5 % de la altura y el campo de visión se mantiene entre 40° y 72°. Al entrar o repetir una de esas paradas se recupera el encuadre inicial.
+**Cámara y navegación interactiva.** La cámara está situada dentro de la caja periódica, mirando hacia el pico de densidad más masivo. El espacio se repite periódicamente en todas direcciones y los puntos se atenúan suavemente con la distancia, garantizando que no se aprecie ningún borde ni centro. En la vista general, el arrastre mira alrededor; la rueda o el pellizco cambian el campo de visión, y el doble clic recupera el encuadre. Al pulsar la etiqueta galáctica, la cámara apunta al objeto y estrecha el campo de visión durante 1,5 s. En los dos hitos locales, el giro rodea el Sol o la Tierra, el desplazamiento del centro se limita al 12 % del ancho y el 7,5 % de la altura y el campo de visión se mantiene entre 40° y 72°. Al entrar o repetir una de esas paradas se recupera el encuadre inicial.
 
 ## `pointer`
 
@@ -114,6 +114,8 @@ Son elecciones: la densidad se convierte en luz con un exponente mayor que uno, 
 ## `transitions`
 
 **Pasos entre instantes.** Al cambiar de instante, la escena recorre el camino en 1,75 s (`TRANSITION_SECONDS`) con una curva suave de aceleración y frenado (`tween.ts`). Si el control se mueve durante el paso, el recorrido se redirige sin saltos de posición ni de velocidad. Con `prefers-reduced-motion` el cambio es instantáneo. El panel no espera: siempre muestra el instante elegido.
+
+La reproducción reparte el recorrido a partes iguales entre las paradas (`journey.ts`). El tiempo avanza despacio justo después de cada una, para poder leer, y acelera camino de la siguiente. Hasta la recombinación va 1,6 veces más deprisa (`EARLY_PACE`), porque el plasma cambia poco.
 
 Las ventanas de aparición usan la edad del modelo en la parada correspondiente. Los porcentajes son fracciones de esa edad, no de la posición del deslizador. En la tabla se distingue el inicio de un efecto de su evolución posterior.
 

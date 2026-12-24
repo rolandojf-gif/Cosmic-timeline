@@ -1,7 +1,7 @@
-// Automatic journey. It advances along the scroll, not along the control, so
-// it inherits the reading zones of scrollMap.ts. Pure: no DOM, no clock.
+// Automatic playback along the journey, which slows down at the stops
+// (journey.ts). Pure: no DOM, no clock.
 
-import type { ScrollMap } from '../timeline';
+import type { Journey } from '../timeline';
 
 /** Whole journey at normal speed [s], without pauses. */
 export const JOURNEY_SECONDS = 60;
@@ -24,18 +24,17 @@ export interface Playback {
 }
 
 /** `earlyUntil`: control position where the universe becomes transparent. */
-export function createPlayback(map: ScrollMap, stops: readonly number[], earlyUntil: number): Playback {
-  const end = map.progressOf(1);
-  const early = map.progressOf(earlyUntil);
+export function createPlayback(journey: Journey, stops: readonly number[], earlyUntil: number): Playback {
+  const early = journey.progressOf(earlyUntil);
   // Progress per second in the late part, so that the total is JOURNEY_SECONDS.
-  const base = (early / EARLY_PACE + (end - early)) / JOURNEY_SECONDS;
+  const base = (early / EARLY_PACE + (1 - early)) / JOURNEY_SECONDS;
   return {
     speed: 1,
     pauseAtStops: false,
     advance(u, dt) {
-      const from = map.progressOf(u);
+      const from = journey.progressOf(u);
       const pace = from < early ? EARLY_PACE : 1;
-      const next = map.positionAt(from + dt * base * pace * this.speed);
+      const next = journey.positionAt(from + dt * base * pace * this.speed);
       if (this.pauseAtStops) {
         const stop = stops.find((s) => s > u + SAME && s <= next);
         if (stop !== undefined) return { u: stop, stopped: true };

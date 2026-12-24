@@ -1,16 +1,14 @@
-// The texts of the epochs, as real sections of the page placed along the
-// scroll. Each one stays pinned while its stretch lasts and fades out after.
-// They are also what a screen reader or the browser's own search walks
-// through: reaching a section scrolls to its instant.
+// The texts of the epochs, one section each, stacked in the same place. Only
+// the one of the instant on screen is visible, also to a screen reader.
 
 import { fill, type Messages } from '../i18n';
 import { button, el, rich, setText } from './dom';
-import type { StoryRange } from './storyRanges';
+import type { StoryStart } from './storyStarts';
 import type { PanelView, StoryKey } from './view';
 
 export interface EpochStory {
   readonly element: HTMLElement;
-  setTexts(m: Messages, viewOf: (range: StoryRange) => PanelView): void;
+  setTexts(m: Messages, viewOf: (start: StoryStart) => PanelView): void;
   show(key: StoryKey): void;
   /** Size of the visible text and height of the name in it [px]. */
   readonly size: { readonly height: number; readonly name: number };
@@ -20,10 +18,10 @@ export interface EpochStory {
 const LONG_NAME = 20;
 
 export function createEpochStory(
-  ranges: readonly StoryRange[],
+  starts: readonly StoryStart[],
   actions: { readonly onDetails: () => void; readonly onInterpretations: () => void },
 ): EpochStory {
-  const sections = ranges.map((range) => {
+  const sections = starts.map((start) => {
     const name = el('h2', { class: 'story-name' });
     const lede = el('p', { class: 'story-lede' });
     const description = el('p', { class: 'visually-hidden' });
@@ -40,11 +38,8 @@ export function createEpochStory(
       el('p', { class: 'story-actions' }, evidence, details, interpretations),
       licence,
     );
-    const element = el('section', { class: 'story-section', id: `epoch-${range.key}` }, el('div', { class: 'story-frame' }, block));
-    element.style.setProperty('--from', range.from.toFixed(6));
-    element.style.setProperty('--span', (range.to - range.from).toFixed(6));
-    details.tabIndex = interpretations.tabIndex = -1;
-    return { range, name, lede, description, evidence, details, interpretations, licence, block, element };
+    const element = el('section', { class: 'story-section', id: `epoch-${start.key}` }, block);
+    return { start, name, lede, description, evidence, details, interpretations, licence, block, element };
   });
   let current: (typeof sections)[number] | null = null;
 
@@ -56,7 +51,7 @@ export function createEpochStory(
     },
     setTexts(m, viewOf) {
       for (const s of sections) {
-        const view = viewOf(s.range);
+        const view = viewOf(s.start);
         setText(s.name, view.epochName);
         s.name.classList.toggle('long', view.epochName.length > LONG_NAME);
         s.lede.replaceChildren(...rich(view.lede));
@@ -70,12 +65,13 @@ export function createEpochStory(
       }
     },
     show(key) {
-      if (current?.range.key === key) return;
-      const next = sections.find((s) => s.range.key === key) ?? null;
+      if (current?.start.key === key) return;
+      const next = sections.find((s) => s.start.key === key) ?? null;
       current?.element.classList.remove('current');
-      if (current) current.details.tabIndex = current.interpretations.tabIndex = -1;
       next?.element.classList.add('current');
-      if (next) next.details.tabIndex = next.interpretations.tabIndex = 0;
+      // The keyboard stays on the same link when the text around it changes.
+      const link = (['details', 'interpretations'] as const).find((l) => current?.[l] === document.activeElement);
+      if (link) next?.[link].focus({ preventScroll: true });
       current = next;
     },
   };
