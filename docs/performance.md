@@ -1,37 +1,54 @@
-# Rendimiento GPU sin degradación visual
+# Rendimiento de la escena
 
-Esta intervención conserva la **misma geometría, el mismo número de partículas,
-los mismos shaders, el bloom y la resolución** que la versión cinematográfica
-anterior (reversión de la PR #15). Solo regula cuándo se invoca
-`composer.render()`.
+Regla: en escritorio la calidad manda. La escena arranca en cualquier equipo a la resolución de la pantalla, con todas las partículas y todos los halos. Si los fotogramas no llegan a tiempo se cede primero en fotogramas por segundo, no en imagen. En móvil el objetivo es al menos 30 fps.
 
-## Comportamiento
+## Qué cuesta cada fotograma
 
-- **Presentación reproduciéndose:** máximo 30 fotogramas WebGL/s. El control
-  de la cronología sigue avanzando a su cadencia normal: cada fotograma dibuja
-  la posición más reciente, sin alterar la edad física de los hitos.
-- **Pausa, sin gestos ni transiciones pendientes:** cero fotogramas de WebGL
-  hasta interacción, cambio de hito, carga del campo o redimensionado. La cámara
-  y el fondo volumétrico quedan congelados para no ocupar la GPU en reposo.
-- **Transición a un hito o interacción de cámara:** vuelve a dibujar a la cadencia
-  limitada y se duerme cuando termina.
-- **Pestaña en segundo plano:** detiene fotogramas; al volver, no acumula de golpe
-  la deriva de cámara.
+| Parte | Escritorio | Dónde se regula |
+| --- | --- | --- |
+| Medio (espuma, láminas, plasma, niebla, gas) | una pasada a pantalla completa y resolución nativa; dos mientras se funden | `shaders/media.ts`, `mediumLayer.ts` |
+| Gas de la era de la materia | 36 pasos por píxel; una sola lectura en las regiones vacías | `GAS_STEPS` |
+| Puntos | campo de 8,4 millones; solo se envían los bloques a la vista | `particleField.ts`, `shaders/matter.ts` |
+| Halos | una de cada cuatro celdas | `HALO_EVERY` |
+| Galaxias | hasta unos 7 500 sprites | `shaders/galaxies.ts` |
+| Bloom y composición | pirámide a partir de media resolución | `postprocess.ts` |
 
-## Cómo comparar
+El campo de materia, los ocho volúmenes de densidad y los bloques se calculan una sola vez en un Web Worker. La primera imagen no espera a ese cálculo.
 
-Abrir **dos pestañas por separado, no simultáneamente** en el mismo equipo,
-para que no compitan por la misma GPU:
+## Trabajo que se ahorra sin tocar la imagen
 
-1. `?fps&fpscap=30` (nuevo comportamiento predeterminado).
-2. `?fps&fpscap=60` (misma calidad visual, más renderizados/segundo).
-3. `?fps&fpscap=24` (opción de menor uso de GPU si 30 sigue siendo demasiado).
+- **Bloques a la vista.** Las partículas se agrupan en 4 096 bloques de 8³ celdas. En cada fotograma la CPU descarta los que no pueden caer en el encuadre ni dentro del alcance, contando con su desplazamiento. Un test comprueba que no se pierde ninguna partícula visible.
+- **Posición en la GPU.** El desplazamiento vive en dos texturas 3D de 16 bits por canal. No hay un buffer de posiciones por partícula.
+- **Halos anchos.** A partir de 32 píxeles (`HALO_BUFFER_FROM`) los halos se suman en un buffer de la mitad de lado, porque son manchas suaves sin detalle fino. Comparado en 4K en la Vía Láctea con los halos a tamaño completo, el 98,3 % de los valores de color es idéntico y el resto difiere en un nivel de 255.
+- **Medio único.** Cada época usa su propio shader, así que ninguna paga por las demás.
 
-Comprobar en reheating, recombination y cosmic web. En una pausa estable el
-contador debe indicar `paused · 0 fps`, excepto durante la llegada al hito
-o interacciones. Medir además el **uso real de GPU** con el monitor del sistema.
-El contador de FPS indica cadencia, **no** tiempo de ejecución del shader ni
-porcentaje de uso de GPU. Un límite de FPS puede reducir trabajo, pero no
-garantiza por sí solo un porcentaje concreto de utilización.
+## Calidad adaptativa
 
-No fusionar con `main` sin aceptar tanto la fluidez como la fidelidad visual.
+`qualityTiers.ts` define una escala por tipo de equipo.
+
+| Escritorio | Resolución | Fotogramas |
+| --- | --- | --- |
+| 1, inicio | nativa, hasta 2 px por píxel CSS | 60 |
+| 2 | igual | 45 |
+| 3 | igual | 30 |
+| 4 | hasta 1,5 px, al 75 % | 30 |
+| 5 | hasta 1 px, al 60 % | 30 |
+
+Los niveles 4 y 5 solo se alcanzan si el equipo no sostiene 30 fps durante varios segundos (`STRUGGLE_MS`). `setQualityLock(true)` los prohíbe. El número de partículas y los halos no cambian en ningún nivel. Se vuelve a subir con margen claro, y cada reintento fallido espera el doble.
+
+## Cuándo se dibuja
+
+- Reproducción, transición, gesto o movimiento del puntero: al ritmo del nivel.
+- Sin interacción: la deriva sigue 20 s (`DRIFT_SECONDS`) y después no se dibuja ningún fotograma.
+- Pestaña oculta: nada. Al volver no se acumula la deriva.
+- `prefers-reduced-motion`: solo al cambiar de instante.
+
+## Cómo medir
+
+- `?fps` muestra fotogramas por segundo, nivel, vértices enviados y, si el navegador lo permite, milisegundos de GPU.
+- `?tier=max|adapted` fija un nivel; `?fpscap=30|45|60` fija el límite de fotogramas.
+- El menú ofrece «Resolución: siempre máxima», que impide bajar de nivel en ese navegador.
+- `?diag=novolume,nomatter,nogalaxies,nobloom` quita partes para saber cuál cuesta. Cambian la imagen a propósito.
+- `node scripts/capture-scene.mjs <carpeta>` guarda capturas sin interfaz.
+
+El contenedor de desarrollo no tiene GPU: las capturas salen de un renderizador por software y sus tiempos no dicen nada de un equipo real. Las medidas reales están pendientes.

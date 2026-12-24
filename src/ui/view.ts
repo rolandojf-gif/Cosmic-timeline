@@ -6,23 +6,36 @@
 import { fill, type Locale, type Messages } from '../i18n';
 import {
   ASTRONOMICAL_UNIT,
+  BBN_HELIUM_MASS_FRACTION,
+  BBN_HYDROGEN_MASS_FRACTION,
   CELSIUS_ZERO_K,
+  CMB_ANISOTROPY_FRACTION,
+  CMB_ANISOTROPY_MICROKELVIN,
   ELECTROWEAK_CROSSOVER_GEV,
+  INFLATION_ENERGY_UPPER_BOUND_GEV,
   LIGHT_YEAR,
+  NEUTRON_FREEZE_OUT_GEV,
+  PLANCK_TEMPERATURE_K,
   SUN_CENTRAL_TEMPERATURE_K,
   SUN_SURFACE_TEMPERATURE_K,
   gevToKelvin,
   type Cosmology,
 } from '../physics';
+import { CMB_CONTRAST_EXAGGERATION } from '../scene/visualMap';
 import {
   COMPARISON_SOURCES,
   MODEL_SOURCES,
   SOURCES,
   epochIndexAt,
+  evidenceLevel,
+  type EpochId,
+  type EvidenceLevel,
   type ResolvedEpoch,
   type Source,
 } from '../timeline';
 import {
+  countQuantity,
+  durationQuantity,
   formatCelsius,
   formatCount,
   formatDate,
@@ -30,10 +43,16 @@ import {
   formatHubble,
   formatLength,
   formatNumber,
+  formatPercent,
   formatTemperature,
   formatThermalEnergy,
   roundSignificant,
+  type Quantity,
 } from './format';
+
+/** Illustrative limits of reheating inside inflation [s]. */
+const REHEATING_START_S = 1e-32;
+const REHEATING_END_S = 1e-28;
 
 /** Above this temperature [K] the panel also gives k_B·T (≈ 1 keV). */
 const THERMAL_ENERGY_FROM_K = 1e7;
@@ -67,7 +86,7 @@ function humanTemperature(kelvin: number, locale: Locale, m: Messages): string {
 
 /** A line of the main layer: a value in everyday terms. */
 export interface HumanRow {
-  readonly key: 'temperature' | 'distances' | 'observedRegion' | 'expansion' | 'light';
+  readonly key: 'temperature' | 'composition' | 'distances' | 'observedRegion' | 'expansion' | 'light';
   readonly label: string;
   readonly text: string;
 }
@@ -93,24 +112,20 @@ export interface SpeculativeView {
   readonly limit: string;
 }
 
-export interface TickerView {
-  readonly cosmicTimeLabel: string;
-  readonly time: string;
-  readonly lookbackLabel: string | null;
-  readonly lookback: string | null;
-  readonly epochLabel: string;
-  readonly epochName: string;
-  readonly keyDataLabel: string;
-  readonly keyData: string;
+/** Stretch of the story with a text of its own: the stops, plus the two that follow inflation. */
+export type StoryKey = keyof Messages['ticker']['items'];
+
+/** The three figures that stay on screen; null where the model gives no value. */
+export interface HudView {
+  readonly time: Quantity;
+  readonly temperature: Quantity | null;
+  readonly distances: Quantity | null;
 }
 
-export interface FlashCardView {
+export interface MilestoneView {
   readonly id: string;
   readonly title: string;
   readonly detail: string;
-  readonly meta: string;
-  readonly milestoneLabel: string;
-  readonly closeLabel: string;
 }
 
 export interface PanelView {
@@ -119,6 +134,9 @@ export interface PanelView {
   readonly lookback: string | null;
   readonly epochName: string;
   readonly evidence: string;
+  readonly evidenceLevel: EvidenceLevel;
+  readonly evidenceLabel: string;
+  readonly sceneLicence: string;
   readonly interval: string | null;
   readonly illustrative: string | null;
   readonly description: string;
@@ -137,23 +155,29 @@ export interface PanelView {
   readonly comparisonSources: readonly Source[];
   /** aria-valuetext of the control. */
   readonly valueText: string;
-  readonly ticker: TickerView;
-  readonly flashCard: FlashCardView | null;
+  readonly storyKey: StoryKey;
+  readonly hud: HudView;
+  /** One line with the essential fact of the epoch. */
+  readonly keyData: string;
+  readonly milestone: MilestoneView | null;
+  /** What the main view says under the name: the milestone, or else the key fact. */
+  readonly lede: string;
 }
 
 export function buildSpeculativeView(t: number, tEW: number, locale: Locale, m: Messages): SpeculativeView {
   const spec = m.speculative;
+  const upperBound = formatTemperature(gevToKelvin(INFLATION_ENERGY_UPPER_BOUND_GEV), locale, m.units);
   let phase: { state: string; temp: string; forces: string; limit: string };
 
   if (t < 1e-36) {
     phase = {
       state: spec.planck.state,
       temp: fill(spec.planck.temp, {
-        temp: formatTemperature(1.417e32, locale, m.units),
+        temp: formatTemperature(PLANCK_TEMPERATURE_K, locale, m.units),
       }),
       forces: spec.planck.forces,
       limit: fill(spec.planck.limit, {
-        energy: formatThermalEnergy(1.417e32, locale, m.units),
+        energy: formatThermalEnergy(PLANCK_TEMPERATURE_K, locale, m.units),
       }),
     };
   } else if (t < 1e-32) {
@@ -161,26 +185,29 @@ export function buildSpeculativeView(t: number, tEW: number, locale: Locale, m: 
       state: spec.inflation.state,
       temp: spec.inflation.temp,
       forces: spec.inflation.forces,
-      limit: spec.inflation.limit,
+      limit: fill(spec.inflation.limit, { upperBound }),
     };
   } else if (t <= 1e-28) {
+    const bbnTempK = gevToKelvin(NEUTRON_FREEZE_OUT_GEV);
     phase = {
       state: spec.reheating.state,
       temp: fill(spec.reheating.temp, {
-        temp: formatTemperature(1e27, locale, m.units),
+        bbnTemp: formatTemperature(bbnTempK, locale, m.units),
+        bbnEnergy: formatThermalEnergy(bbnTempK, locale, m.units),
+        upperBound,
       }),
       forces: spec.reheating.forces,
-      limit: spec.reheating.limit,
+      limit: fill(spec.reheating.limit, { upperBound }),
     };
   } else {
     phase = {
       state: spec.primordialPlasma.state,
       temp: fill(spec.primordialPlasma.temp, {
-        tempHigh: formatTemperature(1e27, locale, m.units),
         tempLow: formatTemperature(gevToKelvin(ELECTROWEAK_CROSSOVER_GEV), locale, m.units),
+        upperBound,
       }),
       forces: spec.primordialPlasma.forces,
-      limit: spec.primordialPlasma.limit,
+      limit: fill(spec.primordialPlasma.limit, { upperBound }),
     };
   }
 
@@ -212,6 +239,33 @@ function electroweakTime(cosmology: Cosmology): number {
   return cached;
 }
 
+/** Inflation is one stop with three texts: itself, reheating and the plasma after it. */
+export function storyKeyAt(id: EpochId, t: number): StoryKey {
+  if (id !== 'inflation' || t < REHEATING_START_S) return id;
+  return t <= REHEATING_END_S ? 'reheating' : 'primordialPlasma';
+}
+
+function hudView(
+  t: number,
+  physical: ReturnType<Cosmology['stateAt']>['physical'],
+  locale: Locale,
+  m: Messages,
+): HudView {
+  const time = durationQuantity(t, locale, m.units);
+  if (physical === null) return { time, temperature: null, distances: null };
+  const stretch = 1 / physical.a;
+  return {
+    time,
+    temperature: countQuantity(physical.temperatureK, m.hud.kelvin, locale, m.units),
+    distances: countQuantity(
+      stretch,
+      roundSignificant(stretch) > 1 ? m.hud.timesSmaller : m.hud.asToday,
+      locale,
+      m.units,
+    ),
+  };
+}
+
 export function panelView(context: Context, t: number, locale: Locale, m: Messages): PanelView {
   const { cosmology, epochs, milestones } = context;
   const duration = (seconds: number): string => formatDuration(seconds, locale, m.units);
@@ -235,24 +289,35 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
       : null;
 
   if (epoch.id === 'inflation') {
-    if (t < 1e-32) {
+    if (t < REHEATING_START_S) {
       epochName = text.name;
       rawDescription = text.description;
-      intervalText = fill(m.panel.interval, { start: duration(1e-36), end: duration(1e-32) });
-    } else if (t <= 1e-28) {
+      intervalText = fill(m.panel.interval, { start: duration(1e-36), end: duration(REHEATING_START_S) });
+    } else if (t <= REHEATING_END_S) {
       epochName = m.epochs.inflation.reheatingName ?? text.name;
       rawDescription = m.epochs.inflation.reheatingDescription ?? text.description;
-      intervalText = fill(m.panel.interval, { start: duration(1e-32), end: duration(1e-28) });
+      intervalText = fill(m.panel.interval, { start: duration(REHEATING_START_S), end: duration(REHEATING_END_S) });
     } else {
       epochName = m.epochs.inflation.primordialPlasmaName ?? text.name;
       rawDescription = m.epochs.inflation.primordialPlasmaDescription ?? text.description;
-      intervalText = fill(m.panel.interval, { start: duration(1e-28), end: duration(tEW) });
+      intervalText = fill(m.panel.interval, { start: duration(REHEATING_END_S), end: duration(tEW) });
     }
   }
+
+  const hFrac = formatPercent(BBN_HYDROGEN_MASS_FRACTION, locale);
+  const heFrac = formatPercent(BBN_HELIUM_MASS_FRACTION, locale);
+  const ewTemp = formatCount(gevToKelvin(ELECTROWEAK_CROSSOVER_GEV), locale, m.units);
+  const cmbExaggeration = formatNumber(CMB_CONTRAST_EXAGGERATION, locale);
+  const cmbFraction = formatNumber(CMB_ANISOTROPY_FRACTION, locale);
+  const cmbMicrokelvin = formatNumber(CMB_ANISOTROPY_MICROKELVIN, locale);
 
   const description = fill(rawDescription, {
     acceleration: duration(cosmology.age - milestones.acceleration),
     darkEnergy: duration(cosmology.age - milestones.darkEnergy),
+    ewTemp,
+    hFrac,
+    heFrac,
+    cmbFraction,
   });
 
   let ctxLandmarks = landmarkCache.get(context);
@@ -303,6 +368,13 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
     human = [
       { key: 'temperature', label: m.panel.temperatureLabel, text: humanTemperature(p.temperatureK, locale, m) },
     ];
+    if (epoch.id === 'nucleosynthesis') {
+      human.push({
+        key: 'composition',
+        label: m.panel.compositionLabel,
+        text: fill(m.panel.compositionBbn, { hFrac, heFrac }),
+      });
+    }
     // Today the factors are 1: nothing to say.
     if (roundSignificant(stretch) > 1) {
       human.push({ key: 'distances', label: m.panel.distancesLabel, text: fill(m.panel.distances, { factor: count(stretch) }) });
@@ -326,8 +398,14 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
     }
 
     const factor = formatNumber(stretch, locale);
+    const zStr = formatNumber(p.z, locale);
     // Today 1 + z = 1/a = 1: the meaning line would say nothing.
     const stretched = roundSignificant(stretch) > 1;
+    const redshiftMeaning = !stretched
+      ? null
+      : zStr === factor
+        ? m.panel.redshiftMeaningHighZ
+        : fill(m.panel.redshiftMeaning, { factor });
     technical = [
       {
         key: 'temperature',
@@ -338,7 +416,7 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
             ? fill(m.panel.thermalEnergy, { energy: formatThermalEnergy(p.temperatureK, locale, m.units) })
             : null,
       },
-      { key: 'redshift', label: m.panel.redshift, value: formatNumber(p.z, locale), meaning: stretched ? fill(m.panel.redshiftMeaning, { factor }) : null },
+      { key: 'redshift', label: m.panel.redshift, value: zStr, meaning: redshiftMeaning },
       {
         key: 'scaleFactor',
         label: m.panel.scaleFactor,
@@ -368,65 +446,22 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
     ];
   }
 
-  let tickerItemKey: keyof typeof m.ticker.items = 'today';
-  if (epoch.id === 'inflation') {
-    if (t < 1e-32) tickerItemKey = 'inflation';
-    else if (t <= 1e-28) tickerItemKey = 'reheating';
-    else tickerItemKey = 'primordialPlasma';
-  } else if (epoch.id in m.ticker.items) {
-    tickerItemKey = epoch.id as keyof typeof m.ticker.items;
-  }
-  const keyData = m.ticker.items[tickerItemKey];
+  const storyKey = storyKeyAt(epoch.id, t);
+  const keyData = fill(m.ticker.items[storyKey], { hFrac, heFrac });
+  const sceneLicence = fill(m.licences.inScene[storyKey], {
+    hFrac,
+    heFrac,
+    cmbExaggeration,
+    cmbFraction,
+    cmbMicrokelvin,
+  });
+  const evLevel = evidenceLevel(epoch.evidence);
+  const evLabel = m.evidenceLevels[evLevel];
 
-  const ticker: TickerView = {
-    cosmicTimeLabel: m.ticker.cosmicTime,
-    time,
-    lookbackLabel: lookback !== null ? m.ticker.lookback : null,
-    lookback,
-    epochLabel: m.ticker.epoch,
-    epochName,
-    keyDataLabel: m.ticker.keyData,
-    keyData,
-  };
-
-  let milestoneId: keyof typeof m.flash.items | null = null;
-  if (epoch.id === 'inflation' && t >= 1e-32 && t <= 1e-28) {
-    milestoneId = 'reheating';
-  } else if (epoch.id === 'hadrons') {
-    milestoneId = 'hadrons';
-  } else if (epoch.id === 'nucleosynthesis') {
-    milestoneId = 'nucleosynthesis';
-  } else if (epoch.id === 'recombination') {
-    milestoneId = 'recombination';
-  } else if (epoch.id === 'firstStars') {
-    milestoneId = 'firstStars';
-  } else if (epoch.id === 'milkyWay') {
-    milestoneId = 'milkyWay';
-  } else if (epoch.id === 'solarSystem') {
-    milestoneId = 'solarSystem';
-  } else if (epoch.id === 'earth') {
-    milestoneId = 'earth';
-  } else if (epoch.id === 'today') {
-    milestoneId = 'today';
-  }
-
-  const flashMeta = (() => {
-    if (state.physical === null) return time;
-    const p = state.physical;
-    if (p.temperatureK >= 1000) return `${time} · ${formatTemperature(p.temperatureK, locale, m.units)}`;
-    if (p.z >= 0.05) return `${time} · z = ${formatNumber(p.z, locale)}`;
-    return time;
-  })();
-
-  const flashCard: FlashCardView | null = milestoneId
-    ? {
-        id: milestoneId,
-        title: m.flash.items[milestoneId].title,
-        detail: m.flash.items[milestoneId].detail,
-        meta: flashMeta,
-        milestoneLabel: m.flash.milestone,
-        closeLabel: m.flash.close,
-      }
+  const milestoneTexts: Readonly<Record<string, { title: string; detail: string } | undefined>> = m.flash.items;
+  const milestoneText = milestoneTexts[storyKey];
+  const milestone: MilestoneView | null = milestoneText
+    ? { id: storyKey, title: milestoneText.title, detail: fill(milestoneText.detail, { hFrac, heFrac }) }
     : null;
 
   return {
@@ -435,6 +470,9 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
     lookback,
     epochName,
     evidence: m.evidence[epoch.evidence],
+    evidenceLevel: evLevel,
+    evidenceLabel: evLabel,
+    sceneLicence,
     interval: intervalText,
     illustrative: epoch.illustrativeAnchor ? m.panel.illustrative : null,
     description,
@@ -449,7 +487,10 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
     modelSources: MODEL_SOURCE_LIST,
     comparisonSources: COMPARISON_SOURCE_LIST,
     valueText: fill(m.control.valueText, { time, epoch: epochName }),
-    ticker,
-    flashCard,
+    storyKey,
+    hud: hudView(t, state.physical, locale, m),
+    keyData,
+    milestone,
+    lede: milestone?.detail ?? keyData,
   };
 }

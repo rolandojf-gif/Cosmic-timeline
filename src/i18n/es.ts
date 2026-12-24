@@ -3,7 +3,7 @@
 // Texts never contain figures. Every number is interpolated from the model or
 // from epochs.ts through a {placeholder}, so a text cannot contradict the data.
 
-import type { Evidence, EpochId } from '../timeline';
+import type { Evidence, EvidenceLevel, EpochId } from '../timeline';
 import type { Tier } from '../physics';
 
 export interface EpochText {
@@ -71,6 +71,41 @@ export const es = {
     fpsAuto: 'Límite automático',
     fpsLabel: 'Cambiar límite de fotogramas por segundo de la escena',
   },
+  hud: {
+    temperature: 'Temperatura',
+    distances: 'Distancias',
+    kelvin: 'K',
+    timesSmaller: 'veces menores que hoy',
+    asToday: 'vez las de hoy',
+    noValue: 'sin valor fiable',
+  },
+  view: {
+    menu: 'Menú',
+    interpretations: 'Interpretaciones',
+    hide: 'Ocultar interfaz',
+    show: 'Mostrar interfaz',
+    close: 'Cerrar',
+    details: 'Ver detalles',
+    detailsTitle: 'Detalles',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    startHint: 'Pulsa Reproducir o arrastra la línea para recorrer el tiempo',
+    detailsOf: 'Ver detalles: {epoch}',
+    trueScale: 'Escala real del tiempo',
+    jumpTo: 'Ir a una época',
+    playback: 'Reproducción',
+    image: 'Imagen',
+    zoomIn: 'Acercar',
+    zoomOut: 'Alejar',
+    recenter: 'Recentrar',
+    quality: 'Resolución',
+    qualityMax: 'Siempre máxima',
+    frameRate: 'Fotogramas por segundo',
+    automatic: 'Automático',
+    keyboard: 'Teclado',
+    pointerHint: 'La rueda o un pellizco acercan la imagen. Arrastrar mira alrededor; con Mayús, desplaza la cámara. Doble clic recupera el encuadre.',
+    still: 'Este dispositivo no puede dibujar la escena en vivo. Se muestran imágenes fijas de ella; el texto, las cifras y la línea temporal funcionan igual.',
+  },
   panel: {
     time: 'Tiempo cósmico',
     lookback: 'Hace',
@@ -90,11 +125,14 @@ export const es = {
     lightLabel: 'Luz',
     lightOpaque: 'El universo es opaco: ninguna luz de este momento puede llegarnos.',
     lightStretched: 'La luz que sale de aquí nos llega hoy estirada {factor} veces.',
+    compositionLabel: 'Composición primordial',
+    compositionBbn: '{hFrac} de hidrógeno y {heFrac} de helio en masa (superado el cuello de botella del deuterio).',
     technical: 'Datos técnicos',
     temperature: 'Temperatura de la radiación',
     thermalEnergy: 'Energía térmica típica de una partícula: kT = {energy}.',
     redshift: 'Corrimiento al rojo z',
     redshiftMeaning: 'La luz llega estirada 1 + z = {factor} veces.',
+    redshiftMeaningHighZ: 'A alto corrimiento al rojo, el factor de estiramiento 1 + z coincide con z a esta precisión.',
     scaleFactor: 'Factor de escala a',
     scaleFactorMeaning: 'Las distancias eran 1/a = {factor} veces menores que hoy.',
     hubble: 'Parámetro de Hubble H',
@@ -138,35 +176,40 @@ export const es = {
     forcesLabel: 'Fuerzas fundamentales',
     limitLabel: 'Límite del dato experimental',
     planck: {
-      state: 'Espuma cuántica: el espacio-tiempo continuo se descompone en fluctuaciones cuánticas a la escala de Planck.',
-      temp: 'Aproximadamente {temp}: temperatura límite de Planck, donde la gravedad exige una formulación cuántica.',
-      forces: 'Gravedad cuántica unificada: las cuatro fuerzas fundamentales operaban presumiblemente como una sola interacción.',
-      limit: 'Ningún experimento puede alcanzar energías de Planck ({energy}). Se carece de una teoría comprobada de gravedad cuántica.',
+      state: 'Desconocido: aquí no existe aún una teoría confirmada de gravedad cuántica; cualquier descripción microfísica es conjetura.',
+      temp: '{temp} es una escala dimensional (temperatura de Planck) donde falla la gravedad clásica, no una temperatura medida ni confirmada.',
+      forces: 'Desconocidas: se conjetura una unificación cuántica de las fuerzas con la gravedad, sin teoría confirmada.',
+      limit: 'Ningún experimento alcanza la escala de energía de Planck ({energy}). Aquí simplemente no sabemos: el control empieza aquí porque dejan de valer las teorías conocidas.',
     },
     inflation: {
-      state: 'Vacío cuántico superenfriado en expansión exponencial acelerada impulsada por el campo inflatón.',
-      temp: 'Superenfriada: la violenta expansión métrica diluye toda radiación térmica previa, acercando la temperatura al cero absoluto.',
-      forces: 'Gravedad desacoplada; interacciones fuerte y electrodébil probablemente unificadas en la escala GUT.',
-      limit: 'La escala de energía de la inflación está acotada superiormente por límites en modos B del fondo de microondas, sin detección directa.',
+      state: 'Hipótesis de vacío cuántico en expansión exponencial acelerada, casi uniforme e isótropa, impulsada por un campo inflatón.',
+      temp: 'Superenfriada: la expansión diluye la radiación previa, dejando solo diminutas fluctuaciones cuánticas isótropas estiradas a todas las escalas.',
+      forces: 'Gravedad desacoplada; se conjetura unificación de las interacciones fuerte y electrodébil, sin confirmación experimental.',
+      limit: 'La escala de energía inflacionaria solo tiene cota superior por límites en modos B del fondo de microondas (por debajo de {upperBound}), sin detección directa.',
     },
     reheating: {
-      state: 'Ignición térmica omnidireccional: el inflatón decae súbitamente y llena el espacio de un plasma incandescente.',
-      temp: 'Aproximadamente {temp}: el vacío frío se enciende en el auténtico Big Bang caliente tras el cese de la inflación.',
-      forces: 'Fuerza nuclear fuerte y electrodébil en desacoplamiento durante la termalización del plasma.',
-      limit: 'La temperatura de recalentamiento depende del modelo específico de inflatón y carece de cota inferior observacional estricta.',
+      state: 'Termalización homogénea: si hubo inflación, el inflatón decae de forma uniforme e isótropa llenando todo el espacio de un baño térmico.',
+      temp: 'Sin valor fijo: la temperatura de recalentamiento no está acotada entre la escala de nucleosíntesis ({bbnTemp}, {bbnEnergy}) y la cota superior inflacionaria ({upperBound}).',
+      forces: 'Fuerzas fuerte y electrodébil desacoplándose durante la termalización del plasma.',
+      limit: 'La temperatura exacta de recalentamiento depende del modelo inflacionario y carece de restricción observacional entre la nucleosíntesis primordial y la cota superior inflacionaria ({upperBound}).',
     },
     primordialPlasma: {
-      state: 'Sopa térmica relativista: plasma ultradenso de partículas fundamentales sin masa en equilibrio térmico.',
-      temp: 'Enfriamiento continuo desde {tempHigh} hasta {tempLow} en la antesala de la escala electrodébil.',
-      forces: 'Fuerzas electromagnética y débil unificadas en una única interacción; el campo de Higgs aún no condensa masa.',
-      limit: 'Los colisionadores actuales como el LHC exploran energías hasta la escala electrodébil. Por encima no hay datos de laboratorio.',
+      state: 'Baño térmico relativista homogéneo e isótropo de partículas elementales sin masa en equilibrio térmico.',
+      temp: 'Enfriamiento continuo hasta la escala electrodébil ({tempLow}), desde una temperatura de recalentamiento sin fijar por debajo de {upperBound}.',
+      forces: 'Fuerzas electromagnética y débil unificadas en una sola interacción; el campo de Higgs aún no condensa masa.',
+      limit: 'Los colisionadores como el LHC exploran hasta la escala electrodébil; por encima no hay datos de laboratorio y la temperatura inicial queda acotada solo bajo {upperBound}.',
     },
   },
+  evidenceLevels: {
+    observed: 'Observado',
+    inferred: 'Inferido',
+    speculative: 'Especulativo',
+  } satisfies Record<EvidenceLevel, string>,
   evidence: {
-    observed: 'observado',
-    'established-physics': 'física establecida, sin observación directa',
-    'model-dependent': 'dependiente de modelos, sin observación directa',
-    speculative: 'especulativo',
+    observed: 'Observado',
+    'established-physics': 'Inferido (física establecida, sin observación directa)',
+    'model-dependent': 'Inferido (dependiente de modelos, sin observación directa)',
+    speculative: 'Especulativo',
   } satisfies Record<Evidence, string>,
   units: {
     picoseconds: { one: '{value} picosegundo', other: '{value} picosegundos' },
@@ -200,43 +243,43 @@ export const es = {
       name: 'Época de Planck',
       short: 'Planck',
       description:
-        'Aquí la gravedad necesitaría una teoría cuántica que todavía no existe. Ninguna teoría confirmada describe este instante: el control empieza en el tiempo de Planck porque ahí dejan de valer las conocidas, no porque ahí empiece algo. El tiempo se cuenta desde el inicio extrapolado de la expansión, que no es un suceso observado.',
+        'Aquí no sabemos qué ocurre: la gravedad necesitaría una teoría cuántica que todavía no existe. Ninguna teoría confirmada describe este instante; el control empieza en el tiempo de Planck porque ahí dejan de valer las conocidas, no porque ahí empiece algo. El tiempo se cuenta desde el inicio extrapolado de la expansión, que no es un suceso observado.',
     },
     inflation: {
       name: 'Inflación',
       short: 'Inflación',
       description:
-        'Una hipótesis: una expansión acelerada que estira el vacío y diluye cualquier fluctuación previa, enfriando el universo casi hasta el cero absoluto. Las fluctuaciones cuánticas del espacio se estiran a escalas macroscópicas, sembrando las futuras galaxias.',
+        'Una hipótesis: una expansión acelerada que estira el vacío hasta hacerlo casi uniforme e isótropo y diluye cualquier fluctuación previa. Diminutas fluctuaciones cuánticas isótropas se estiran a todas las escalas, sembrando las futuras galaxias antes de recalentar el espacio en un baño térmico.',
       reheatingName: 'Recalentamiento: Big Bang caliente',
       reheatingDescription:
-        'Al frenar la inflación, el decaimiento del inflatón libera su inmensa energía en un recalentamiento térmico violento: el auténtico Big Bang caliente. El vacío frío se enciende en un plasma incandescente de partículas que inunda todo el cosmos sin centro ni frontera.',
+        'Si hubo inflación, al frenar el campo inflatón decae de manera uniforme en todo el espacio y llena el cosmos de un baño térmico: el Big Bang caliente, sin centro ni frontera.',
       primordialPlasmaName: 'Plasma primordial',
       primordialPlasmaDescription:
-        'Tras la ignición térmica del Big Bang caliente, el cosmos es una densa sopa ultra-relativista de todas las partículas del Modelo Estándar sin masa. A medida que el espacio se expande, el plasma se enfría de forma continua en su camino hacia el cruce electrodébil.',
+        'Tras el recalentamiento, el cosmos es un baño térmico homogéneo y ultrarrelativista de partículas del Modelo Estándar sin masa. Al expandirse el espacio, el plasma se enfría de forma continua en su camino hacia el cruce electrodébil.',
     },
     quarks: {
       name: 'Plasma de quarks y gluones',
       short: 'Quarks',
       description:
-        'Heredero directo del recalentamiento que encendió el Big Bang caliente, este plasma hirviente atraviesa el cruce electrodébil, donde las partículas adquieren masa con el campo de Higgs. Quarks y gluones campan libres a velocidades relativistas junto a leptones y fotones. Es física probada en colisionadores, aplicada a un universo primordial a billones de grados.',
+        'Heredero del baño térmico del recalentamiento, este plasma de quarks y gluones es un fluido casi perfecto, opaco y homogéneo. Atraviesa el cruce electrodébil, donde las partículas adquieren masa con el campo de Higgs, mientras quarks y gluones se mueven libres junto a leptones y fotones. Es física probada en colisionadores, aplicada a un universo primordial a {ewTemp} grados.',
     },
     hadrons: {
       name: 'Época hadrónica',
       short: 'Hadrones',
       description:
-        'Al enfriarse por debajo del cruce de la cromodinámica cuántica, los quarks quedan confinados para siempre en protones, neutrones y otros hadrones. La aniquilación casi total de materia y antimateria deja un tenue exceso de materia y apacigua el fluido, volviéndolo más denso y pesado. Hacia el final, los neutrinos se desacoplan y la proporción entre neutrones y protones queda congelada.',
+        'Mediante un cruce analítico suave de la cromodinámica cuántica (a potencial químico casi nulo), los quarks quedan confinados en protones, neutrones y otros hadrones. El cambio es de contenido de partículas, no una ruptura brusca: el medio sigue siendo un baño térmico opaco y homogéneo. La aniquilación casi total de materia y antimateria deja un tenue exceso de materia y, hacia el final, los neutrinos se desacoplan y queda fijada la proporción entre neutrones y protones.',
     },
     nucleosynthesis: {
       name: 'Nucleosíntesis primordial',
       short: 'Nucleosíntesis',
       description:
-        'Cuando los fotones dejan de romper el deuterio, protones y neutrones se unen en núcleos de deuterio, helio y algo de litio. Las abundancias que salen de estos minutos se miden hoy en gas muy antiguo y coinciden con la predicción, salvo una discrepancia conocida en el litio.',
+        'Durante los primeros segundos, los fotones rompen cualquier núcleo recién formado: es el cuello de botella del deuterio. Cuando el plasma se enfría lo bastante para que el deuterio sobreviva, protones y neutrones se fusionan en pocos minutos hasta fijar unas abundancias de {hFrac} de hidrógeno y {heFrac} de helio en masa, más trazas de deuterio y litio. Esas proporciones se miden hoy en gas muy antiguo y coinciden con la predicción, salvo una discrepancia conocida en el litio.',
     },
     recombination: {
       name: 'Recombinación',
       short: 'Recombinación',
       description:
-        'Electrones y núcleos se unen en átomos neutros y la luz deja de chocar con ellos. Esa luz, estirada desde entonces por la expansión, es el fondo cósmico de microondas: la imagen más antigua del universo que podemos observar.',
+        'Electrones y núcleos se unen en átomos neutros y el plasma opaco se vuelve transparente. Esa luz liberada en la última dispersión, estirada desde entonces por la expansión, es el fondo cósmico de microondas: un estado real observado directamente, con variaciones de temperatura de apenas decenas de microkelvin (~{cmbFraction}).',
     },
     darkAges: {
       name: 'Edad oscura',
@@ -248,13 +291,13 @@ export const es = {
       name: 'Primeras estrellas',
       short: 'Primeras estrellas',
       description:
-        'Según las simulaciones, las primeras estrellas se forman en pequeños halos de materia oscura, a partir de hidrógeno y helio sin elementos más pesados, y probablemente eran muy masivas y de vida corta. Aún no se han observado.',
+        'Según las simulaciones, las primeras estrellas (Población III) se encienden en pequeños halos de materia oscura a partir de hidrógeno y helio sin elementos más pesados, y probablemente fueron muy masivas y de vida corta. Aún no se han observado directamente.',
     },
     reionization: {
       name: 'Reionización',
       short: 'Reionización',
       description:
-        'La luz ultravioleta de las primeras galaxias vuelve a arrancar los electrones del hidrógeno, y el gas entre galaxias deja de absorber esa luz. El ancla es el punto medio que mide Planck; los espectros de cuásares lejanos fechan el final.',
+        'La luz ultravioleta de las primeras estrellas y galaxias vuelve a ionizar el hidrógeno entre galaxias mediante burbujas que crecen y se fusionan hasta volver transparente el medio intergaláctico. El ancla es el punto medio medido por Planck 2018; los espectros de cuásares lejanos fechan el final, y galaxias como MoM-z14 y JADES-GS-z14-0 ya brillan en esta época.',
     },
     milkyWay: {
       name: 'Vía Láctea',
@@ -266,7 +309,7 @@ export const es = {
       name: 'Sistema Solar',
       short: 'Sistema Solar',
       description:
-        'Se condensan los primeros sólidos del disco que rodea al Sol joven. Su edad, medida con relojes radiactivos de plomo en meteoritos, es una de las fechas más precisas de esta historia.',
+        'Se condensan los primeros sólidos del disco protoplanetario que rodea al Sol joven, cuyo colapso pudo haber sido desencadenado por una supernova cercana (hipótesis). Su edad, medida con relojes radiactivos de plomo en meteoritos, es una de las fechas más precisas de esta historia.',
     },
     earth: {
       name: 'Tierra',
@@ -299,6 +342,25 @@ export const es = {
     heading: 'Interpretaciones declaradas',
     intro:
       'Los valores del panel salen del modelo y no se ajustan. Lo que sigue es interpretación, elegida para que la historia se pueda recorrer:',
+    sceneLabel: 'Licencia visual',
+    sceneClickHint: 'Ver todas las interpretaciones declaradas',
+    inScene: {
+      planck: 'Imagen abstracta: aquí no sabemos qué aspecto tendría nada. Formas y colores son inventados.',
+      inflation: 'Hipótesis. La imagen se estira en una dirección para que se note; la expansión real es igual en todas.',
+      reheating: 'Hipótesis: todo el campo se enciende a la vez, sin centro. Color, brillo y duración ilustrativos.',
+      primordialPlasma: 'El plasma real era uniforme y opaco. Brillo elegido; los hilos de luz sugieren agitación, no son estructura.',
+      quarks: 'El plasma real era uniforme y opaco. Color de cuerpo negro, brillo elegido; los hilos de luz sugieren agitación, no son estructura.',
+      hadrons: 'El cruce real es suave y el plasma seguía siendo uniforme. Las gotas son una imagen del confinamiento: su tamaño y número no son datos.',
+      nucleosynthesis: 'Luz uniforme y opaca que se enfría; composición {hFrac} H y {heFrac} He (PDG BBN). Las nubes y los destellos son ilustrativos.',
+      recombination: 'Manchas con el contraste exagerado ~{cmbExaggeration}×; las reales son de ~{cmbFraction} (~{cmbMicrokelvin} µK).',
+      darkAges: 'El gas no tenía luz propia: aquí se dibuja en azul violáceo tenue para que se vea, con el contraste exagerado.',
+      firstStars: 'Encendido esquemático en los picos de densidad. Estas estrellas aún no se han observado.',
+      reionization: 'Las regiones despejadas ocupan la fracción de volumen del modelo; su forma y color son ilustrativos.',
+      milkyWay: 'Una galaxia espiral cualquiera del campo representa a la nuestra; se solapa con el final de la reionización.',
+      solarSystem: 'Disco ampliado; tamaños, órbita, movimiento y colores ilustrativos.',
+      earth: 'Planeta y disco ampliados; tamaños, órbita, movimiento y colores ilustrativos.',
+      today: 'Red cósmica estadística calculada con Planck 2018, no un mapa real de galaxias. La galaxia señalada es ilustrativa.',
+    },
     controlScale: {
       name: 'escala del control',
       detail:
@@ -307,47 +369,47 @@ export const es = {
     colour: {
       name: 'color de la luz',
       detail:
-        'El color es el que tendría un cuerpo negro a la temperatura del modelo, calculado con las funciones de color del observador patrón CIE. Por encima de {saturation} kelvin el tono ya no cambia: esa luz es sobre todo ultravioleta, rayos X o gamma, y la pantalla solo muestra su parte visible. En el tramo especulativo, el violeta representa la espuma cuántica y el vacío inflacionario, iluminándose en un blanco incandescente durante el recalentamiento térmico.',
+        'El color es el que tendría un cuerpo negro a la temperatura del modelo, calculado con las funciones de color del observador patrón CIE. Por encima de {saturation} kelvin el tono ya no cambia: esa luz es sobre todo ultravioleta, rayos X o gamma, y la pantalla solo muestra su parte visible. En el tramo especulativo no hay temperatura que dé un color, así que los colores de Planck, la inflación y el recalentamiento son inventados: violeta y magenta, añil y brasa. Los tonos del gas también son elegidos: azul violáceo en la edad oscura, azul con las primeras estrellas, violeta cuando se dibuja la red y cálido hacia hoy. Lo lejano se tiñe un poco más de azul para dar profundidad.',
     },
     brightness: {
       name: 'brillo',
       detail:
-        'El brillo sigue una escala logarítmica de temperatura. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible del plasma. En la Edad oscura no hay estrellas, pero tampoco un negro plano: capas difusas de gas neutro se desplazan despacio y se agrupan en filamentos a medida que avanza la época, con un tinte que se enfría desde el último resplandor del fondo de microondas. Es una textura ilustrativa, sin fuentes de luz puntuales, y su contraste está exagerado para que se vea.',
+        'El brillo del plasma es casi el mismo mientras la luz se ve: el real cambia tanto que ninguna pantalla puede mostrarlo. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible y queda gas neutro sin luz propia. Lo dibujamos muy oscuro para que se vea: en la realidad sería negro.',
     },
     haze: {
       name: 'bruma',
       detail:
-        'Hasta la última dispersión, a z = {zStar}, la luz no viaja libre y la escena se ve como una bruma luminosa. Después la bruma se despeja; la rapidez con que lo hace es una elección.',
+        'Hasta la última dispersión, a z = {zStar}, la luz no viaja libre y solo se ve un resplandor a muy corta distancia. La niebla empieza a rasgarse durante el último {lead} de la edad de ese momento y después se despeja. La forma de los jirones y la rapidez con que se van son elecciones.',
     },
     plasma: {
       name: 'plasma',
       detail:
-        'La espuma violeta de Planck se estira en hebras índigo durante la inflación. Su dirección, contraste y enfriamiento son ilustrativos. El recalentamiento ilumina todo el campo. La turbulencia distingue el plasma de quarks de los grumos de la época hadrónica. Reforzamos las diferencias de brillo en esta etapa y durante la nucleosíntesis.',
+        'El universo temprano era casi perfectamente uniforme. Todo lo que se mueve en él es un recurso gráfico, con el contraste muy exagerado: ni es estructura real ni representa partículas. Los hilos de luz sugieren agitación; al confinarse los quarks se cierran en gotas, poco a poco y sin ningún cambio brusco; y al formarse los núcleos quedan nubes tranquilas con destellos. Antes de eso, la espuma de Planck es una imagen de lo que no sabemos, la inflación la estira a lo largo de un eje de la imagen, aunque la real estira por igual en todas direcciones, y el recalentamiento prende en todas partes a la vez.',
     },
     cmbContrast: {
       name: 'contraste del fondo de microondas',
       detail:
-        'En la recombinación aparecen manchas cálidas y frías que se distinguen mejor al disiparse la bruma. Combinamos ruido a varias escalas, con zonas amplias y un contraste muy exagerado. El dibujo es sintético.',
+        'En la recombinación, las fluctuaciones reales del fondo cósmico son de apenas ~{fraction} (~{microkelvin} µK). Para hacerlas visibles usamos un contraste exagerado unas {exaggeration} veces. Las manchas grandes salen del mismo campo de materia que después forma los filamentos; las pequeñas son ruido. No son el mapa real de Planck 2018, que se observa desde la Tierra.',
     },
     separation: {
       name: 'separación',
       detail:
-        'Entre el primer instante con valores del modelo y hoy las distancias crecen unas {range} veces. En pantalla, la separación entre partículas sigue el logaritmo de ese crecimiento, no su valor.',
+        'Entre el primer instante con valores del modelo y hoy las distancias crecen unas {range} veces. La escena no muestra ese alejamiento: dibuja siempre la misma porción de materia, como si la cámara se expandiera con ella. Lo que cambia es cuánto se ha agrupado.',
     },
     motion: {
       name: 'movimiento',
       detail:
-        'La cámara recorre el campo periódico con una deriva lenta y continua mientras la página está visible, mostrando la profundidad y el paralaje de las estructuras. Con preferencia de movimiento reducido, la cámara permanece fija.',
+        'La cámara avanza despacio por el campo para mostrar su profundidad. Sin interacción, la escena sigue viva {drift} y después se detiene para no gastar energía. Con preferencia de movimiento reducido, la cámara permanece fija.',
     },
     structure: {
       name: 'estructura',
       detail:
-        'La distribución de materia se calcula mediante la aproximación de Zel\'dovich truncada a partir del espectro lineal de potencias normalizado con Planck 2018. Las partículas siguen los desplazamientos y densidades derivados del tensor de deformación.',
+        'La distribución de materia es un esquema estadístico calculado mediante la aproximación de Zel\'dovich truncada a partir del espectro lineal de potencias normalizado con Planck 2018, no un mapa real de galaxias. La convertimos en volúmenes de densidad para varias fases de crecimiento y mezclamos los dos más cercanos a cada instante. El contraste con que se ve el gas y su relieve más fino son elecciones.',
     },
     density: {
       name: 'número de partículas',
       detail:
-        'La escena dibuja {desktop} partículas en escritorio y {mobile} en móvil. Representan materia. Atenuamos los puntos más pequeños para reducir el centelleo.',
+        'El campo tiene {desktop} puntos en escritorio y {mobile} en móvil, y uno de cada cuatro grupos lleva además un halo. Representan materia, no estrellas. Solo se dibujan los que caen a la vista. El brillo crece más deprisa que la densidad para que se lean los filamentos.',
     },
     peaks: {
       name: 'encendido de galaxias',
@@ -362,22 +424,27 @@ export const es = {
     camera: {
       name: 'cámara',
       detail:
-        'La cámara se mueve dentro de un campo periódico. Al arrastrar, la imagen sigue al cursor. En el Sistema Solar y la Tierra, la cámara orbita el objeto con giro, desplazamiento y zoom limitados. Pulsa de nuevo la época o haz doble clic para recuperar el encuadre.',
+        'La cámara está dentro de un campo que se repite, sin borde ni centro. El arrastre mira alrededor. En Sistema Solar y Tierra gira en torno al objeto, con ángulos y zoom limitados. Doble clic recupera el encuadre.',
+    },
+    pointer: {
+      name: 'puntero',
+      detail:
+        'El movimiento del cursor gira la cámara poco más de un grado y agita el plasma o aviva un poco el gas bajo él. Es una respuesta de la interfaz, sin significado físico, y se apaga con movimiento reducido.',
     },
     transitions: {
       name: 'pasos entre instantes',
       detail:
-        'La escena tarda {duration} en llegar a la parada elegida, salvo con movimiento reducido. El panel se actualiza al instante. Las hebras de inflación, el destello de recalentamiento, los grumos hadrónicos, el relieve de nucleosíntesis y las manchas de recombinación aparecen en el último {lead} de la edad de cada hito. Los puntos luminosos se encienden al llegar a Primeras estrellas. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
+        'La escena tarda {duration} en llegar a la parada elegida y atraviesa los instantes intermedios, salvo con movimiento reducido. La reproducción va más despacio junto a cada parada, para que dé tiempo a leer, y más deprisa en el universo temprano. El encendido del recalentamiento y las manchas de la recombinación aparecen de forma suave poco antes de cada hito. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
     },
     grading: {
       name: 'etalonaje y postproceso',
       detail:
-        'La imagen final pasa por un mapeo de tonos para comprimir el rango dinámico del resplandor, un ligero viñeteado en los bordes y un grano sutil para evitar bandas de color en los degradados suaves. En el régimen de plasma se mantiene la saturación neutra para respetar el tono real del cuerpo negro.',
+        'La imagen final comprime el rango de brillos con una curva de tonos de cine, oscurece un poco los bordes, añade un halo suave a lo más luminoso y un ruido mínimo que evita bandas en los degradados. La curva refuerza el color y el contraste, también en el plasma, y lleva la luz más intensa hacia el blanco.',
     },
     reionizationBubbles: {
       name: 'burbujas de reionización',
       detail:
-        'La fracción global de hidrógeno reionizado sigue la transición en tangente hiperbólica de Planck 2018 centrada en z = {zRe}. La geometría tridimensional de las burbujas, el brillo cian de los frentes de fotoionización y la tenue bruma del gas neutro restante son una representación visual para distinguir el medio en transición.',
+        'La fracción de hidrógeno reionizado sigue la transición en tangente hiperbólica de Planck 2018, centrada en z = {zRe}, y las regiones despejadas ocupan esa misma fracción del volumen. Crecen desde los lugares más densos hacia fuera. Su forma, el velo del gas neutro y el tono pálido de los frentes son ilustrativos.',
     },
     localView: {
       name: 'primeros planos del Sistema Solar y la Tierra',
@@ -387,7 +454,7 @@ export const es = {
     milkyWayPin: {
       name: 'posición de la Vía Láctea',
       detail:
-        'En la red cósmica periódica, se señala ilustrativamente una galaxia espiral representativa para contextualizar espacialmente el origen de nuestra galaxia, el Sistema Solar y la Tierra.',
+        'En la red cósmica periódica, se señala ilustrativamente una galaxia espiral luminosa representativa para contextualizar espacialmente el origen de nuestra galaxia (solapado con el final de la reionización), el Sistema Solar y la Tierra.',
     },
   },
   callout: {
@@ -396,7 +463,7 @@ export const es = {
     milkyWay: 'Vía Láctea',
     milkyWaySub: 'Nuestra galaxia en formación',
     solarSystem: 'Sistema Solar',
-    solarSystemSub: 'Formación en el brazo de Orión',
+    solarSystemSub: 'Disco protoplanetario solar',
     earth: 'La Tierra',
     earthSub: 'Acreción y formación planetaria',
     today: 'Vía Láctea',
@@ -411,19 +478,19 @@ export const es = {
     epoch: 'Época',
     keyData: 'Dato clave',
     items: {
-      planck: 'Espuma cuántica del espacio-tiempo a densidades extremas',
-      inflation: 'Expansión métrica hiperlumínica que alisa el espacio-tiempo',
-      reheating: 'Decaimiento del inflatón: nace el Big Bang caliente térmico',
-      primordialPlasma: 'Fuerzas unificadas y partículas elementales sin masa en equilibrio térmico',
-      quarks: 'Sopa ultradensa de quarks y gluones en estado de plasma líquido',
-      hadrons: 'Descenso térmico por debajo del cruce QCD: confinamiento de protones y neutrones',
-      nucleosynthesis: 'Fusión primordial: formación de núcleos de helio, deuterio y litio',
+      planck: 'Frontera desconocida: sin teoría confirmada de gravedad cuántica',
+      inflation: 'Hipótesis de vacío casi uniforme e isótropo con diminutas fluctuaciones estiradas',
+      reheating: 'Termalización uniforme tras la inflación: nace el baño térmico del Big Bang caliente',
+      primordialPlasma: 'Baño térmico homogéneo e isótropo de partículas elementales sin masa',
+      quarks: 'Fluido casi perfecto, opaco y homogéneo de quarks y gluones libres',
+      hadrons: 'Cruce analítico suave QCD: confinamiento en protones y neutrones en un baño homogéneo',
+      nucleosynthesis: 'Cuello de botella del deuterio superado: el plasma fija {hFrac} de hidrógeno y {heFrac} de helio en masa',
       recombination: 'Los electrones se unen a los núcleos: el universo se vuelve transparente y libera el fondo cósmico',
       darkAges: 'Oscuridad cósmica total antes del encendido de las primeras estrellas',
-      firstStars: 'Colapso gravitatorio de nubes primordiales: nace la Población III',
-      reionization: 'La radiación ultravioleta de las primeras galaxias ioniza de nuevo el gas intergaláctico',
-      milkyWay: 'Ensamblaje del disco galáctico primitivo en el filamento local',
-      solarSystem: 'Colapso de una nebulosa molecular rica en metales generados por supernovas',
+      firstStars: 'Encendido esquemático de Población III en halos de materia oscura (sin observación directa aún)',
+      reionization: 'Burbujas ionizadas que crecen y se fusionan por la luz ultravioleta de las primeras galaxias',
+      milkyWay: 'Disco espiral primitivo de nuestra galaxia (solapado con el final de la reionización)',
+      solarSystem: 'Colapso de una nube molecular enriquecida, posiblemente desencadenado por una supernova cercana (hipótesis)',
       earth: 'Acreción planetaria y enfriamiento de la corteza en la zona habitable',
       today: 'Universo dominado por la energía oscura en expansión cósmica acelerada',
     },
@@ -434,15 +501,15 @@ export const es = {
     items: {
       reheating: {
         title: 'El Big Bang caliente',
-        detail: 'El decaimiento del inflatón inunda el espacio de radiación térmica. Nace el universo caliente y observable.',
+        detail: 'El decaimiento uniforme del inflatón llena el espacio de radiación térmica: nace el universo caliente.',
       },
       hadrons: {
         title: 'Confinamiento de quarks',
-        detail: 'Al enfriarse el plasma por debajo del cruce QCD, los quarks y gluones quedan atrapados para siempre en protones y neutrones.',
+        detail: 'En un cruce analítico suave de la cromodinámica cuántica, los quarks y gluones quedan confinados en protones y neutrones dentro de un baño térmico aún homogéneo.',
       },
       nucleosynthesis: {
         title: 'Nucleosíntesis primordial',
-        detail: 'Los protones y neutrones se fusionan en los primeros núcleos atómicos de helio, deuterio y trazas de litio.',
+        detail: 'Superado el cuello de botella del deuterio, protones y neutrones forman {hFrac} de hidrógeno y {heFrac} de helio en masa, con trazas de deuterio y litio.',
       },
       recombination: {
         title: 'Recombinación y primera luz',
@@ -458,7 +525,7 @@ export const es = {
       },
       solarSystem: {
         title: 'El Sistema Solar',
-        detail: 'Una nube de gas enriquecida por generaciones previas de supernovas colapsa formando el Sol y el disco protoplanetario.',
+        detail: 'Una nube de gas enriquecida colapsa formando el Sol y el disco protoplanetario, posiblemente desencadenado por una supernova cercana (hipótesis).',
       },
       earth: {
         title: 'Formación de la Tierra',

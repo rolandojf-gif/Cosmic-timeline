@@ -118,7 +118,13 @@ interface Rung {
   readonly template: Template;
 }
 
-function formatWithLadder(value: number, ladder: readonly Rung[], locale: Locale, units: Units): string {
+/** A figure and its unit, for columns that keep each in its place. */
+export interface Quantity {
+  readonly value: string;
+  readonly unit: string;
+}
+
+function ladderText(value: number, ladder: readonly Rung[], locale: Locale): { template: string; value: string } {
   let i = 0;
   while (i < ladder.length - 1 && value >= ladder[i + 1]!.from) i++;
   // Rounding can carry a value over the next threshold (59.97 s → "60 s").
@@ -133,15 +139,25 @@ function formatWithLadder(value: number, ladder: readonly Rung[], locale: Locale
     typeof rung.template === 'string'
       ? rung.template
       : rung.template[pluralRule(locale, SIGNIFICANT_DIGITS).select(rounded) === 'one' ? 'one' : 'other'];
-  return fill(template, { value: number });
+  return { template, value: number };
+}
+
+function formatWithLadder(value: number, ladder: readonly Rung[], locale: Locale): string {
+  const text = ladderText(value, ladder, locale);
+  return fill(text.template, { value: text.value });
+}
+
+/** Every template starts with the figure: what follows is its unit. */
+function ladderQuantity(value: number, ladder: readonly Rung[], locale: Locale): Quantity {
+  const text = ladderText(value, ladder, locale);
+  return { value: text.value, unit: fill(text.template, { value: '' }).trim() };
 }
 
 const MINUTE = 60;
 const HOUR = 3600;
 const DAY = 86_400;
 
-/** A duration in seconds, in the most readable unit. */
-export function formatDuration(seconds: number, locale: Locale, units: Units): string {
+function durationLadder(units: Units): readonly Rung[] {
   let ladder = durationLadders.get(units);
   if (!ladder) {
     ladder = [
@@ -163,7 +179,16 @@ export function formatDuration(seconds: number, locale: Locale, units: Units): s
     ];
     durationLadders.set(units, ladder);
   }
-  return formatWithLadder(seconds, ladder, locale, units);
+  return ladder;
+}
+
+/** A duration in seconds, in the most readable unit. */
+export function formatDuration(seconds: number, locale: Locale, units: Units): string {
+  return formatWithLadder(seconds, durationLadder(units), locale);
+}
+
+export function durationQuantity(seconds: number, locale: Locale, units: Units): Quantity {
+  return ladderQuantity(seconds, durationLadder(units), locale);
 }
 
 /** A length in metres: mm, m, km, astronomical units or light-years. */
@@ -181,15 +206,10 @@ export function formatLength(meters: number, locale: Locale, units: Units): stri
     ];
     lengthLadders.set(units, ladder);
   }
-  return formatWithLadder(meters, ladder, locale, units);
+  return formatWithLadder(meters, ladder, locale);
 }
 
-/**
- * A large count in words: "1,27 billones de" (es), "1.27 trillion" (en).
- * Spanish forms end in "de" so that a noun can follow ("… de veces").
- * Below a million, digits; from 10¹⁸ on, scientific notation.
- */
-export function formatCount(x: number, locale: Locale, units: Units): string {
+function countLadder(units: Units): readonly Rung[] {
   let ladder = countLadders.get(units);
   if (!ladder) {
     ladder = [
@@ -202,7 +222,22 @@ export function formatCount(x: number, locale: Locale, units: Units): string {
     ];
     countLadders.set(units, ladder);
   }
-  return formatWithLadder(x, ladder, locale, units);
+  return ladder;
+}
+
+/**
+ * A large count in words: "1,27 billones de" (es), "1.27 trillion" (en).
+ * Spanish forms end in "de" so that a noun can follow ("… de veces").
+ * Below a million, digits; from 10¹⁸ on, scientific notation.
+ */
+export function formatCount(x: number, locale: Locale, units: Units): string {
+  return formatWithLadder(x, countLadder(units), locale);
+}
+
+/** A count followed by what is counted: 1090 · "veces", 1,2 · "billones de veces". */
+export function countQuantity(x: number, noun: string, locale: Locale, units: Units): Quantity {
+  const { value, unit } = ladderQuantity(x, countLadder(units), locale);
+  return { value, unit: unit === '' ? noun : `${unit}\u00a0${noun}` };
 }
 
 /** Kelvin → whole degrees Celsius, with a true minus sign. */

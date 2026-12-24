@@ -2,6 +2,8 @@
 
 Documento de traspaso para el agente que continúe la PR 4. Fecha: 2026-10-03. Léelo después de [`CLAUDE.md`](../CLAUDE.md), cuyas reglas siguen mandando. El plan general está en [`plan.md`](plan.md), las fuentes en [`fuentes.md`](fuentes.md) y las licencias en [`licencias-visuales.md`](licencias-visuales.md).
 
+> **2026-12-24.** La escena que describe este relevo se sustituyó en `feat/interactive-cosmic-overhaul` por un motor nuevo (volúmenes de densidad con raymarching, menos puntos y calidad adaptativa). Lo que sigue se conserva como historia. El estado actual está en [`performance.md`](performance.md) y [`licencias-visuales.md`](licencias-visuales.md).
+
 ## 1. Dónde está la rama
 
 La PR #4 (`feat/scene` → `main`) está abierta y **no se fusiona**: la fusiona Rolando cuando la apruebe. Las PR 1–3 (física, épocas y control, interfaz) ya están en `main`.

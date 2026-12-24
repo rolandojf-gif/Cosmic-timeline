@@ -9,7 +9,7 @@ Una fuente nueva entra aquí antes de usarse en el código, con su DOI o identif
 ### `planck2018-vi`
 Planck Collaboration (2020). Planck 2018 results. VI. Cosmological parameters. *Astronomy & Astrophysics* 641, A6. [doi:10.1051/0004-6361/201833910](https://doi.org/10.1051/0004-6361/201833910) · [arXiv:1807.06209](https://arxiv.org/abs/1807.06209)
 
-Se usa la Tabla 2, última columna (TT,TE,EE+lowE+lensing+BAO): H₀ = 67,66 ± 0,42 km s⁻¹ Mpc⁻¹; Ω_m = 0,3111 ± 0,0056; Ω_b h² = 0,02242 ± 0,00014; n_s = 0,9665 ± 0,0038; σ₈ = 0,8102 ± 0,0060 (entradas del modelo y de la red cósmica). Valores con los que se contrasta el modelo: Ω_Λ = 0,6889 ± 0,0056; edad 13,787 ± 0,020 Gyr; z\* = 1089,80 ± 0,21; z_eq = 3387 ± 21; z_re = 7,82 ± 0,71 (con anchura fija Δz = 0,5 en el modelo tanh de reionización).
+Se usa la Tabla 2, última columna (TT,TE,EE+lowE+lensing+BAO): H₀ = 67,66 ± 0,42 km s⁻¹ Mpc⁻¹; Ω_m = 0,3111 ± 0,0056; Ω_b h² = 0,02242 ± 0,00014; n_s = 0,9665 ± 0,0038; σ₈ = 0,8102 ± 0,0060 (entradas del modelo y de la red cósmica). Valores con los que se contrasta el modelo: Ω_Λ = 0,6889 ± 0,0056; edad 13,787 ± 0,020 Gyr; z\* = 1089,80 ± 0,21; z_eq = 3387 ± 21; z_re = 7,82 ± 0,71 (con anchura fija Δz = 0,5 en el modelo tanh de reionización; contribución a la profundidad óptica por encima de z = 15 inferior al 1 %, τ(z > 15) < 0,01). Anisotropías térmicas del CMB: ΔT/T ~ 10⁻⁵, del orden de decenas de microkelvin hoy (amplitud típica / RMS a gran escala ~ 30 μK, en línea con COBE DMR y la documentación de ESA/NASA sobre Planck).
 
 ### `lewis2008`
 Lewis, A. (2008). Cosmological parameters from WMAP 5-year temperature maps. *Physical Review D* 78, 023002. [doi:10.1103/PhysRevD.78.023002](https://doi.org/10.1103/PhysRevD.78.023002) · [arXiv:0804.3865](https://arxiv.org/abs/0804.3865)
@@ -36,25 +36,27 @@ Astropy Collaboration. `astropy.cosmology.FlatLambdaCDM`, versión 8.0.1. Implem
 ### `donofrio-rummukainen-2016`
 D'Onofrio, M. y Rummukainen, K. (2016). Standard Model cross-over on the lattice. *Physical Review D* 93, 025003. [doi:10.1103/PhysRevD.93.025003](https://doi.org/10.1103/PhysRevD.93.025003) · [arXiv:1508.07161](https://arxiv.org/abs/1508.07161)
 
-Temperatura del cruce electrodébil: T_c = 159,5 ± 1,5 GeV. Frontera entre los niveles "especulativo" y "física conocida".
+Temperatura del cruce electrodébil: T_c = 159,5 ± 1,5 GeV (≈ 1,851 × 10¹⁵ K), cruce suave en el retículo del Modelo Estándar. Frontera entre los niveles "especulativo" y "física conocida".
 
 ### `hotqcd-2019`
 HotQCD Collaboration, Bazavov, A. et al. (2019). Chiral crossover in QCD at zero and non-zero chemical potentials. *Physics Letters B* 795, 15–21. [doi:10.1016/j.physletb.2019.05.013](https://doi.org/10.1016/j.physletb.2019.05.013) · [arXiv:1812.08235](https://arxiv.org/abs/1812.08235)
 
-Temperatura del cruce QCD: T_c = 156,5 ± 1,5 MeV.
+Temperatura del cruce quiral QCD: T_c(0) = 156,5 ± 1,5 MeV, un cruce analítico suave a potencial químico bariónico casi nulo.
 
 ### `pdg-bbn-2025`
 Fields, B. D., Molaro, P. y Sarkar, S. Big-Bang Nucleosynthesis. En Particle Data Group, *Review of Particle Physics* (2025). [PDF](https://pdg.lbl.gov/2025/reviews/rpp2025-rev-bbang-nucleosynthesis.pdf)
 
-Desacoplamiento neutrón-protón a T ~ 1 MeV (frontera del nivel "observado"); los núcleos empiezan a formarse a T ≈ 0,1 MeV; abundancias fijadas hacia t ~ 180 s.
+Desacoplamiento neutrón-protón a T ~ 1 MeV (t ~ 1 s, frontera del nivel "observado"). La nucleosíntesis primordial abarca aproximadamente desde t ~ 10 s hasta t ~ 20 min (1200 s); al superarse el cuello de botella del deuterio hacia T ≈ 0,1 MeV (≈ 132 s en el modelo) se sintetizan los núcleos ligeros. Fracción másica primordial de ⁴He: Y_p = 0,245 ± 0,003 (~25 % de ⁴He y ~75 % de ¹H en masa, con trazas de ²H, ³He y ⁷Li).
 
 ### `planck2018-x`
 Planck Collaboration (2020). Planck 2018 results. X. Constraints on inflation. *Astronomy & Astrophysics* 641, A10. [doi:10.1051/0004-6361/201833887](https://doi.org/10.1051/0004-6361/201833887) · [arXiv:1807.06211](https://arxiv.org/abs/1807.06211)
 
+Cota superior sobre la escala de energía de la inflación: V_\*^(1/4) < 1,6 × 10¹⁶ GeV (95 % CL, combinada con BICEP2/Keck). Es únicamente una cota superior sobre la escala de energía inflacionaria, no una temperatura real de recalentamiento.
+
 ### `bicep-keck-2021`
 BICEP/Keck Collaboration, Ade, P. A. R. et al. (2021). Improved constraints on primordial gravitational waves using Planck, WMAP, and BICEP/Keck observations through the 2018 observing season. *Physical Review Letters* 127, 151301. [doi:10.1103/PhysRevLett.127.151301](https://doi.org/10.1103/PhysRevLett.127.151301) · [arXiv:2110.00483](https://arxiv.org/abs/2110.00483)
 
-r₀.₀₅ < 0,036 (95 %): cota superior de la escala de energía de la inflación.
+r₀.₀₅ < 0,036 (95 % CL): cota superior al cociente tensor-escalar y a la escala de energía de la inflación (≲ 1,6 × 10¹⁶ GeV; cota superior únicamente, no una temperatura de recalentamiento).
 
 ## Astrofísica
 
@@ -66,18 +68,22 @@ Primeras estrellas en minihalos que colapsan a z ≈ 20–30.
 ### `carniani2024`
 Carniani, S. et al. (2024). Spectroscopic confirmation of two luminous galaxies at a redshift of 14. *Nature* 633, 318–322. [doi:10.1038/s41586-024-07860-9](https://doi.org/10.1038/s41586-024-07860-9)
 
+JADES-GS-z14-0, galaxia confirmada espectroscópicamente con JWST a z_spec = 14,32 (dentro del intervalo de reionización z = 15 → 5,3).
+
 ### `naidu2026`
 Naidu, R. P. et al. (2026). A Cosmic Miracle: A Remarkably Luminous Galaxy at z_spec = 14.44 Confirmed with JWST. *The Open Journal of Astrophysics* 9. [arXiv:2505.11263](https://arxiv.org/abs/2505.11263)
 
-MoM-z14, galaxia más lejana confirmada espectroscópicamente a fecha de 2026-10-03.
+MoM-z14 (z_spec = 14,44), galaxia más lejana confirmada espectroscópicamente a fecha de 2026-10-03 (dentro del intervalo de reionización z = 15 → 5,3).
 
 ### `bosman2022`
 Bosman, S. E. I. et al. (2022). Hydrogen reionization ends by z = 5.3: Lyman-α optical depth measured by the XQR-30 sample. *Monthly Notices of the Royal Astronomical Society* 514, 55–76. [doi:10.1093/mnras/stac1046](https://doi.org/10.1093/mnras/stac1046) · [arXiv:2108.03699](https://arxiv.org/abs/2108.03699)
 
+Final de la reionización del hidrógeno cósmico hacia z = 5,3 (≈ 1,1 Gyr tras el Big Bang), determinado mediante la profundidad óptica Lyman-α de la muestra XQR-30.
+
 ### `xiang-rix-2022`
 Xiang, M. y Rix, H.-W. (2022). A time-resolved picture of our Milky Way's early formation history. *Nature* 603, 599–603. [doi:10.1038/s41586-022-04496-5](https://doi.org/10.1038/s41586-022-04496-5)
 
-El disco grueso empieza a formarse hace ≈ 13 Gyr, 0,8 Gyr después del Big Bang.
+El disco grueso empieza a formarse hace ≈ 13 Gyr (≈ 0,79 Gyr de tiempo cósmico en el modelo Planck 2018), solapándose temporalmente con la parte final de la época de reionización (que abarca z = 15 → 5,3, ≈ 0,27 → 1,1 Gyr). El solapamiento es físico: el disco antiguo de la Vía Láctea comienza a formarse antes de que concluya la reionización del gas intergaláctico.
 
 ### `connelly2012`
 Connelly, J. N. et al. (2012). The absolute chronology and thermal processing of solids in the solar protoplanetary disk. *Science* 338 (6107), 651–655. [doi:10.1126/science.1226919](https://doi.org/10.1126/science.1226919)
@@ -159,7 +165,7 @@ Punto de Draper: unos 977 °F (525 °C, 798 K), temperatura a partir de la cual 
 ### `codata2018`
 Tiesinga, E. et al. (2021). CODATA recommended values of the fundamental physical constants: 2018. *Reviews of Modern Physics* 93, 025010. [doi:10.1103/RevModPhys.93.025010](https://doi.org/10.1103/RevModPhys.93.025010)
 
-c, G, σ, k_B, h y tiempo de Planck (5,391247·10⁻⁴⁴ s). h y k_B son exactos en el SI de 2019; de ellos sale la segunda constante de radiación c₂ = hc/k = 1,438776877·10⁻² m·K.
+c, G, σ, k_B, h, tiempo de Planck (5,391247·10⁻⁴⁴ s) y temperatura de Planck (1,416784(16)·10³² K, escala dimensional √(ħc⁵/(Gk_B²)), no una temperatura observada). h y k_B son exactos en el SI de 2019; de ellos sale la segunda constante de radiación c₂ = hc/k = 1,438776877·10⁻² m·K.
 
 ### `iau-units`
 Unión Astronómica Internacional: unidad astronómica exacta de 149 597 870 700 m (Resolución B2, 2012); pársec de 648000/π au (Resolución B2, 2015); año juliano de 365,25 días para el año luz.

@@ -8,7 +8,13 @@
 //
 // Everything here is pure: no three.js, no DOM. The scene (scene.ts) only
 // draws what visualState() returns, and every value it returns is either
-// normalised to [0, 1] or a small dimensionless number, never a, t, T or z.
+// normalised or a small dimensionless number, never a, t, T or z.
+//
+// The scene shows one universe that changes state, always from inside:
+//   foam, sheets, ignition   the speculative tier: Planck, inflation, reheating
+//   plasma                   opaque light, from the quarks to the last fog
+//   firstLight               the fog tears open and the oldest light shows
+//   gas and points           one matter field, neutral and dark first, then lit
 
 import {
   DRAPER_POINT_K,
@@ -37,6 +43,7 @@ export type LicenceId =
   | 'peaks'
   | 'galaxySize'
   | 'camera'
+  | 'pointer'
   | 'transitions'
   | 'grading'
   | 'reionizationBubbles'
@@ -57,6 +64,7 @@ export const VISUAL_LICENCES: readonly LicenceId[] = [
   'peaks',
   'galaxySize',
   'camera',
+  'pointer',
   'transitions',
   'grading',
   'reionizationBubbles',
@@ -70,115 +78,146 @@ export const VISUAL_LICENCES: readonly LicenceId[] = [
 
 /** colour: above this temperature [K] the visible hue no longer changes (Rayleigh-Jeans limit). */
 export const COLOUR_SATURATION_K = 1e6;
-
-/** colour: hue of the speculative tier, the same violet the panel uses for it. */
-export const SPECULATIVE_COLOUR: Triple = [0.725, 0.651, 0.851];
+/** colour: the reheating glare, a warm white. */
+export const REHEAT_COLOUR: Triple = [1.0, 0.96, 0.88];
 
 /** brightness: the glow fades in between the Draper point and this temperature [K]. */
 export const GLOW_FULL_FROM_K = 2970;
-/** brightness: glow at GLOW_FULL_FROM_K; it rises logarithmically to 1 at GLOW_MAX_K. */
-export const GLOW_AT_FULL = 0.55;
-export const GLOW_MAX_K = 1e12;
-/** brightness: faint grey of the gas once the universe is transparent (dark ages and after). */
-export const GAS_LEVEL = 0.32;
-/** brightness and haze of the speculative tier, where the model gives no temperature. */
-export const SPECULATIVE_GLOW = 0.35;
-export const SPECULATIVE_HAZE = 0.8;
 
-/** plasma: hue of the cold, stretched inflationary vacuum (dark indigo). */
-export const INFLATION_COLOUR: Triple = [0.38, 0.32, 0.6];
-/** plasma: hue of the reheating peak, a near-white incandescence. */
-export const REHEAT_COLOUR: Triple = [1.0, 0.97, 0.9];
-/** plasma: the reheating flash peaks between these log10 t [s] (illustrative). */
-export const REHEAT_PEAK_FROM = -32;
-export const REHEAT_PEAK_TO = -29.5;
-/** plasma: brightness and bloom at the reheating peak. */
-export const REHEAT_PEAK_INTENSITY = 1.25;
-export const REHEAT_PEAK_BLOOM = 1.15;
-/** plasma: emission gain of the deconfined quark plasma. */
-export const QUARK_EMIT = 3.6;
+/** plasma: reheating catches fire, flares and settles between these log10 t [s] (illustrative). */
+export const REHEAT_SPARK_FROM = -32.35;
+export const REHEAT_LIT_AT = -32;
+export const REHEAT_PEAK_FROM = -31.2;
+export const REHEAT_PEAK_TO = -30.4;
+export const REHEAT_SETTLED = -26;
+/** brightness: radiance of the opaque plasma. */
+const PLASMA_LEVEL = 1.45;
+/** plasma: radiance of the glare at its peak. */
+export const REHEAT_FLASH = 1;
 
-/** haze: after last scattering the fog clears over this factor in 1 + z. */
+/** cmbContrast: factor by which the synthetic CMB anisotropy contrast is exaggerated (~1e4 vs ~1e-5 real). */
+export const CMB_CONTRAST_EXAGGERATION = 1e4;
+
+/**
+ * haze: the fog starts to tear this fraction of its age before last scattering
+ * and clears over the factor below in 1 + z. Both are chosen.
+ */
+export const FOG_LEAD = 0.12;
 export const HAZE_CLEARING_FACTOR = 1.5;
+/** haze: how much fog is left at the stop. */
+export const FOG_AT_STOP = 0.5;
 
-/** structure: stars switch on over this factor in time after the first-stars anchor. */
-export const STARS_RAMP_FACTOR = 3;
+/** density: cells per axis of the field, and particles drawn in each. */
+export const FIELD_DESKTOP = 128;
+export const FIELD_MOBILE = 64;
+export const COPIES_DESKTOP = 4;
+export const COPIES_MOBILE = 2;
+export const PARTICLES_DESKTOP = COPIES_DESKTOP * FIELD_DESKTOP ** 3;
+export const PARTICLES_MOBILE = COPIES_MOBILE * FIELD_MOBILE ** 3;
 
-/** density: number of particles (128³ desktop, 64³ mobile). */
-export const PARTICLES_DESKTOP = 2_097_152;
-export const PARTICLES_MOBILE = 262_144;
-
-/** Fraction of each anchor age used for a short visual lead-in. */
-export const FEATURE_LEAD = 0.05;
 /** Fraction of the Milky Way to Solar System log interval spent approaching. */
 export const LOCAL_APPROACH_SHARE = 0.85;
-
-function arriving(t: number, anchor: number, lead = FEATURE_LEAD) {
-  return smoothstep(1 + (t - anchor) / (anchor * lead));
-}
 
 /** transitions: duration of a step between instants [s], with ease-in-out. */
 export const TRANSITION_SECONDS = 1.75;
 
-/** motion: after a step, the field keeps drifting apart for this long [s]. */
-export const DRIFT_SECONDS = 3;
+/** motion: with no interaction, the scene stays alive this long before resting [s]. */
+export const DRIFT_SECONDS = 20;
 
 // ---------------------------------------------------------------------------
+
+/** Linear RGB of the gas at low, middle and high density, and the tint of distance. */
+export interface GasPalette {
+  readonly low: Triple;
+  readonly mid: Triple;
+  readonly high: Triple;
+  readonly far: Triple;
+}
+/** Linear RGB of the points, by density, and of the ones in a filament. */
+export interface MatterPalette {
+  readonly low: Triple;
+  readonly mid: Triple;
+  readonly high: Triple;
+  readonly thread: Triple;
+}
+
+export type MediumId = 'foam' | 'sheets' | 'ignition' | 'plasma' | 'firstLight' | 'gas';
 
 /** What the scene draws at an instant. All values are normalised or dimensionless. */
 export interface VisualState {
   /** Speculative tier: no model values, an abstract field. */
   readonly speculative: boolean;
+
+  /** Share of each medium, drawn in this order, each over the ones before. */
+  readonly media: Readonly<Record<MediumId, number>>;
+
+  /** Planck foam: how far the start of inflation has pulled it out. */
+  readonly stretch: number;
+  /** Inflation: how smooth the sheets have become. */
+  readonly sheetCalm: number;
+  /** Reheating: share of the field on fire, and the even glare that follows. */
+  readonly ignite: number;
+  readonly flash: number;
+
   /** sRGB hue of the light, brightest channel 1. */
   readonly colour: Triple;
-  /** Brightness of the radiation, 0 (invisible, below the Draper point) to 1. */
-  readonly glow: number;
-  /** Opacity of the fog: 1 while the universe is opaque, 0 once transparent. */
-  readonly haze: number;
-  /** Faint grey of the gas, 0 or GAS_LEVEL. */
-  readonly gas: number;
-  /** ln a normalised to [0, 1] between the first instant with model values and today. */
-  readonly separation: number;
-  /** H·t: how fast distances grow, per unit of the age of the universe (≈ 0.5–1). */
-  readonly expansion: number;
-  /** How far matter has gathered into filaments and galaxies, 0 to 1. */
-  readonly structure: number;
-  /** How many stars shine, 0 to 1. */
-  readonly stars: number;
-
-  // Visual parameters for the 5-regime scene architecture:
+  /** Radiance of the opaque plasma. */
   readonly intensity: number;
-  readonly turbulence: number;
-  readonly contrastGain: number;
+  /** Threads (0) closing into droplets (1) as quarks are confined. */
+  readonly confined: number;
+  /** Turbulence (0) giving way to quiet clouds (1). */
+  readonly calm: number;
+  /** Glints while nuclei form. */
+  readonly sparks: number;
+
+  /** sRGB hues of the hot and cold patches of last scattering. */
   readonly cmbHot: Triple;
   readonly cmbCold: Triple;
   readonly cmbLevel: number;
-  readonly cmbReveal: number;
-  readonly neutralVeil: number;
-  /** Progress through the dark ages, 0 at recombination to 1 at first stars. */
-  readonly darkProgress: number;
+  /** Fog left in front of the last-scattering surface: 1 while the universe is opaque. */
+  readonly fog: number;
+
+  /** Brightness of the gas volume. */
   readonly gasLevel: number;
-  readonly halo: number;
+  readonly gasPalette: GasPalette;
+  /** Contrast (in rms units) below which gas is not drawn. */
+  readonly gasFloor: number;
+  /** Exponent that turns contrast into light: low is mist, high is filaments. */
+  readonly gasPower: number;
+  readonly gasOpacity: number;
+  /** Amount of procedural relief finer than the volume. */
+  readonly gasDetail: number;
+  /** Linear growth factor D(a). */
   readonly growthD: number;
-  readonly bloomStrength: number;
-  readonly bloomThreshold: number;
-  readonly dFirstStars: number;
+
+  /** Fraction of cosmic hydrogen reionized after recombination (Planck tanh model), [0, 1]. */
+  readonly ionizedFraction: number;
+  /** Visibility of the neutral gas and its ionisation fronts, [0, 1]. */
+  readonly reionBubbles: number;
+
+  /** Brightness of the points, and of the halos relative to them. */
+  readonly matterLevel: number;
+  readonly haloLevel: number;
+  /** Gain on the density contrast; higher while the real one is still low. */
+  readonly matterGain: number;
+  /** 1 for the young web, whose light is spread by density more strongly. */
+  readonly matterYoung: number;
+  readonly matterSoft: number;
+  readonly matterPalette: MatterPalette;
   readonly galaxiesVisible: number;
-  readonly emit: number;
-  readonly stretch: number;
+  readonly dFirstStars: number;
+
   /** Camera approach and illustrative orbit, independent of cosmic growth. */
   readonly orbitPhase: number;
   readonly solarDisc: number;
   readonly protoEarth: number;
-  readonly clump: number;
-  /** Calm lifted emission floor in post-annihilation cooling plasma (nucleosynthesis). */
-  readonly plasmaFloor: number;
-  /** Post-process saturation: 1.0 in opaque plasma (true blackbody hue), 1.2 in late cosmos. */
-  readonly gradingSaturation: number;
-  /** Fraction of cosmic hydrogen reionized after recombination (Planck tanh model), [0, 1]. */
-  readonly ionizedFraction: number;
-  /** Volumetric reionization bubble visibility envelope, peaking at 50% ionization, [0, 1]. */
-  readonly reionBubbles: number;
+
+  readonly exposure: number;
+  readonly bloomStrength: number;
+  /** Colourfulness after tone mapping. */
+  readonly saturation: number;
+  /** Darkening of the corners. */
+  readonly vignette: number;
 }
 
 export interface VisualMap {
@@ -187,297 +226,226 @@ export interface VisualMap {
   readonly growth: number;
 }
 
+/** Whether the instant shows anything computed from the cosmic web. */
+export const needsCosmicWeb = (s: Pick<VisualState, 'media' | 'galaxiesVisible'>): boolean =>
+  s.media.gas > 0 || s.galaxiesVisible > 0;
+
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 const smoothstep = (x: number): number => {
   const c = clamp01(x);
   return c * c * (3 - 2 * c);
 };
-const mixTriple = (a: Triple, b: Triple, f: number): Triple => [
-  a[0] + (b[0] - a[0]) * f,
-  a[1] + (b[1] - a[1]) * f,
-  a[2] + (b[2] - a[2]) * f,
-];
+const mix = (a: number, b: number, f: number): number => a + (b - a) * f;
+const mixTriple = (a: Triple, b: Triple, f: number): Triple => [mix(a[0], b[0], f), mix(a[1], b[1], f), mix(a[2], b[2], f)];
+const mixPalette = (a: GasPalette, b: GasPalette, f: number): GasPalette => ({
+  low: mixTriple(a.low, b.low, f),
+  mid: mixTriple(a.mid, b.mid, f),
+  high: mixTriple(a.high, b.high, f),
+  far: mixTriple(a.far, b.far, f),
+});
+/** 0 at `from`, 1 at `to`, eased; either order. */
+const between = (x: number, from: number, to: number): number => smoothstep((x - from) / (to - from));
+
+/** colour: the gas in the dark ages, with the first stars, as the web draws itself, and today. */
+export const DARK_GAS: GasPalette = { low: [0.010, 0.010, 0.028], mid: [0.045, 0.050, 0.115], high: [0.17, 0.15, 0.27], far: [0.55, 0.65, 1.0] };
+export const YOUNG_GAS: GasPalette = { low: [0.008, 0.020, 0.055], mid: [0.030, 0.115, 0.32], high: [0.35, 0.65, 1.15], far: [0.40, 0.55, 1.0] };
+export const WEB_GAS: GasPalette = { low: [0.020, 0.012, 0.070], mid: [0.13, 0.070, 0.38], high: [0.80, 0.42, 0.95], far: [0.45, 0.45, 1.0] };
+export const LATE_GAS: GasPalette = { low: [0.012, 0.009, 0.022], mid: [0.13, 0.070, 0.12], high: [0.95, 0.56, 0.36], far: [0.60, 0.50, 0.85] };
+/** colour: the points, from emptied regions to knots. */
+export const MATTER_PALETTE: MatterPalette = {
+  low: [0.014, 0.015, 0.0375],
+  mid: [0.0274, 0.0164, 0.0347],
+  high: [0.023, 0.0166, 0.0102],
+  thread: [0.030, 0.0176, 0.0104],
+};
 
 const DRAPER_SRGB: Triple = blackbodySrgb(DRAPER_POINT_K);
 const SATURATION_SRGB: Triple = blackbodySrgb(COLOUR_SATURATION_K);
 const clampedBlackbodySrgb = (kelvin: number): Triple => {
+  // Below the Draper point nothing glows visibly, and the colour-matching fit
+  // is meaningless there, so the hue is held.
   if (kelvin <= DRAPER_POINT_K) return DRAPER_SRGB;
   if (kelvin >= COLOUR_SATURATION_K) return SATURATION_SRGB;
   return blackbodySrgb(kelvin);
 };
 
 export function createVisualMap(cosmology: Cosmology, epochs: readonly ResolvedEpoch[]): VisualMap {
+  const anchorOf = (id: ResolvedEpoch['id']): number => {
+    const epoch = epochs.find((e) => e.id === id);
+    if (!epoch) throw new Error(`visualMap: no ${id} epoch`);
+    return epoch.anchor;
+  };
   const tEW = cosmology.timeAtTemperature(gevToKelvin(ELECTROWEAK_CROSSOVER_GEV));
-  const lgEW = Math.log10(tEW);
-  const lnAStart = Math.log(
-    cosmology.scaleFactorAtTime(tEW),
-  );
-  // State of the quark plasma at the electroweak crossover (same formulas as
-  // below), so the reheating cool-down ends on it without a jump.
-  const log10TEW = Math.log10(gevToKelvin(ELECTROWEAK_CROSSOVER_GEV));
-  const quarkIntensity = 0.3 + 0.025 * Math.max(0, log10TEW - Math.log10(3000));
-  const quarkTurbulence = clamp01((log10TEW - 3.4) / 12);
-  const quarkBloom = 0.95;
   const zStar = PLANCK2018_DERIVED.zStar.value;
-  const firstStars = epochs.find((e) => e.id === 'firstStars');
-  if (!firstStars) throw new Error('visualMap: no first-stars epoch');
-  const hadrons = epochs.find((e) => e.id === 'hadrons')!.anchor;
-  const synthesis = epochs.find((e) => e.id === 'nucleosynthesis')!.anchor;
-  const recombination = epochs.find((e) => e.id === 'recombination')!.anchor;
-  const milkyWay = epochs.find((e) => e.id === 'milkyWay')!;
-  const solar = epochs.find((e) => e.id === 'solarSystem')!;
-  const earth = epochs.find((e) => e.id === 'earth')!;
-  const localInterval = earth.anchor - solar.anchor;
-  const tStars = firstStars.anchor;
-  const lnStarsToToday = Math.log(cosmology.age / tStars);
+  const tRecombination = anchorOf('recombination');
+  const lnTAt = (id: ResolvedEpoch['id']): number => Math.log(cosmology.stateAt(anchorOf(id)).physical!.temperatureK);
+  const lnTHadrons = lnTAt('hadrons');
+  const lnTNuclei = lnTAt('nucleosynthesis');
+  const tNuclei = anchorOf('nucleosynthesis');
+  const tStars = anchorOf('firstStars');
+  const tMilkyWay = anchorOf('milkyWay');
+  const tSolar = anchorOf('solarSystem');
+  const tEarth = anchorOf('earth');
 
   const growthFactor = createGrowthFactor(PLANCK2018.omegaM);
-  const pStars = cosmology.stateAt(tStars).physical;
-  const dFirstStars = pStars ? growthFactor(pStars.a) : 0.04;
+  const starsState = cosmology.stateAt(tStars).physical;
+  if (!starsState) throw new Error('visualMap: first stars outside the model');
+  const dFirstStars = growthFactor(starsState.a);
+
+  const NO_MEDIA: Record<MediumId, number> = { foam: 0, sheets: 0, ignition: 0, plasma: 0, firstLight: 0, gas: 0 };
+  const EARLY_LOOK = { exposure: 1.1, bloomStrength: 0.45, saturation: 1.42, vignette: 0.3 } as const;
+  const LATER = {
+    cmbHot: SATURATION_SRGB,
+    cmbCold: SATURATION_SRGB,
+    cmbLevel: 0,
+    fog: 1,
+    gasLevel: 0,
+    gasPalette: DARK_GAS,
+    gasFloor: 0,
+    gasPower: 1,
+    gasOpacity: 0,
+    gasDetail: 0,
+    growthD: 0,
+    ionizedFraction: 0,
+    reionBubbles: 0,
+    matterLevel: 0,
+    haloLevel: 0,
+    matterGain: 1,
+    matterYoung: 1,
+    matterSoft: 1,
+    matterPalette: MATTER_PALETTE,
+    galaxiesVisible: 0,
+    dFirstStars,
+    orbitPhase: 0,
+    solarDisc: 0,
+    protoEarth: 0,
+  } as const;
+
+  /** The speculative tier: only time moves the image, no physical value is implied. */
+  function speculativeState(t: number): VisualState {
+    const lg = Math.log10(Math.max(t, 1e-45));
+    const settled = between(lg, REHEAT_PEAK_TO, REHEAT_SETTLED);
+    return {
+      ...LATER,
+      ...EARLY_LOOK,
+      speculative: true,
+      media: {
+        ...NO_MEDIA,
+        foam: lg < -36.05 ? 1 : 0,
+        sheets: lg < REHEAT_LIT_AT ? between(lg, -37.6, -36.05) : 0,
+        ignition: settled < 1 ? between(lg, REHEAT_SPARK_FROM - 0.1, REHEAT_SPARK_FROM + 0.1) : 0,
+        plasma: between(lg, REHEAT_PEAK_TO, REHEAT_SETTLED - 1),
+      },
+      stretch: between(lg, -39.5, -36.05),
+      sheetCalm: between(lg, -36, REHEAT_SPARK_FROM),
+      ignite: between(lg, REHEAT_SPARK_FROM, REHEAT_LIT_AT),
+      flash: REHEAT_FLASH * between(lg, REHEAT_LIT_AT, REHEAT_PEAK_FROM) * (1 - settled) ** 3,
+      colour: mixTriple(REHEAT_COLOUR, SATURATION_SRGB, settled),
+      intensity: PLASMA_LEVEL + 1.2 * (1 - settled),
+      confined: 0,
+      calm: 0,
+      sparks: 0,
+      bloomStrength: EARLY_LOOK.bloomStrength + 0.25 * between(lg, REHEAT_LIT_AT, REHEAT_PEAK_FROM) * (1 - settled),
+    };
+  }
 
   return {
-    growth: Math.exp(-lnAStart),
+    growth: 1 / cosmology.scaleFactorAtTime(tEW),
     visualState(t) {
-      const state = cosmology.stateAt(t);
-      if (state.physical === null) {
-        const lg = Math.log10(Math.max(t, 1e-45));
-        let colour: Triple = SPECULATIVE_COLOUR;
-        let intensity = SPECULATIVE_GLOW;
-        let turbulence = 0;
-        let haze = SPECULATIVE_HAZE;
-        let emit = 2.5;
-        let cmbLevel = 0;
-        let cmbHot: Triple = SPECULATIVE_COLOUR;
-        let cmbCold: Triple = SPECULATIVE_COLOUR;
-        let bloomStrength = 0.8;
-        let bloomThreshold = 0.6;
-        let stretch = 0;
-        let clump = 0;
-
-        if (lg <= -36.0) {
-          // Planck era, quantum foam: a dim violet medium with fast, fine
-          // shimmering ripples. Fades into the start of inflation at lg = -36.
-          const k = smoothstep((lg + 40) / 4);
-          turbulence = 0.85 - 0.80 * k;
-          intensity = 0.40 - 0.22 * k;
-          haze = 0.75 - 0.55 * k;
-          emit = 2.4 - 2.05 * k;
-          cmbLevel = 0.30 * (1 - k);
-          cmbHot = [0.80, 0.55, 1.00];
-          cmbCold = [0.30, 0.18, 0.60];
-          bloomStrength = 0.70 - 0.40 * k;
-          bloomThreshold = 0.60 + 0.15 * k;
-          colour = SPECULATIVE_COLOUR;
-          stretch = 0.3 * arriving(t, 1e-36);
-        } else if (t <= (1 - FEATURE_LEAD) * 1e-32) {
-          // Inflation: exponential metric stretching flattens the foam into
-          // long hyperluminal vacuum streaks, supercooling into a dark indigo void.
-          const s = smoothstep((lg + 36.0) / 4.0);
-          turbulence = 0.05 - 0.02 * s;
-          intensity = 0.18 - 0.03 * s;
-          haze = 0.20 - 0.04 * s;
-          emit = 0.35 - 0.10 * s;
-          cmbLevel = 0;
-          bloomStrength = 0.30;
-          bloomThreshold = 0.75;
-          colour = mixTriple(SPECULATIVE_COLOUR, INFLATION_COLOUR, s);
-          stretch = 0.3 + 0.7 * s;
-        } else {
-          stretch = clamp01(1 - (lg + 32.0) / 2.5);
-          // Reheating, the hot Big Bang: the inflaton decays and fills all of
-          // space at once with hot plasma. No centre, no outside: the whole
-          // field ignites. A brief peak, then it cools into the quark plasma
-          // and ends exactly on its state at the electroweak crossover.
-          const quarkColour = SATURATION_SRGB;
-          if (lg < REHEAT_PEAK_FROM) {
-            const r = arriving(t, 1e-32);
-            intensity = 0.15 + (REHEAT_PEAK_INTENSITY - 0.15) * r;
-            colour = mixTriple(INFLATION_COLOUR, REHEAT_COLOUR, r);
-            bloomStrength = 0.30 + (REHEAT_PEAK_BLOOM - 0.30) * r;
-            bloomThreshold = 0.75 - 0.25 * r;
-            turbulence = 0.03 + 0.97 * r;
-            emit = 0.25 + (QUARK_EMIT - 0.25) * r;
-            haze = 0.16 + 0.84 * r;
-          } else if (lg < REHEAT_PEAK_TO) {
-            intensity = REHEAT_PEAK_INTENSITY;
-            colour = REHEAT_COLOUR;
-            bloomStrength = REHEAT_PEAK_BLOOM;
-            bloomThreshold = 0.5;
-            turbulence = 1;
-            emit = QUARK_EMIT;
-            haze = 1;
-          } else {
-            // Most of the decay happens early, so the long run up to the
-            // electroweak crossover reads as the plasma, not as the flash.
-            const x = clamp01((lg - REHEAT_PEAK_TO) / (lgEW - REHEAT_PEAK_TO));
-            const cool = 1 - (1 - x) ** 3;
-            intensity = REHEAT_PEAK_INTENSITY + (quarkIntensity - REHEAT_PEAK_INTENSITY) * cool;
-            colour = mixTriple(REHEAT_COLOUR, quarkColour, cool);
-            bloomStrength = REHEAT_PEAK_BLOOM + (quarkBloom - REHEAT_PEAK_BLOOM) * cool;
-            bloomThreshold = 0.5 + 0.05 * cool;
-            turbulence = 1 - (1 - quarkTurbulence) * cool;
-            emit = QUARK_EMIT;
-            haze = 1;
-          }
-        }
-
-        return {
-          speculative: true,
-          colour,
-          glow: intensity,
-          haze,
-          gas: 0,
-          separation: 0,
-          expansion: 0,
-          structure: 0,
-          stars: 0,
-          intensity,
-          turbulence,
-          contrastGain: 1,
-          cmbHot,
-          cmbCold,
-          cmbReveal: 0,
-          cmbLevel,
-          neutralVeil: 0,
-          darkProgress: 0,
-          gasLevel: 0,
-          halo: 0,
-          growthD: 0,
-          bloomStrength,
-          bloomThreshold,
-          dFirstStars,
-          galaxiesVisible: 0,
-          emit,
-          stretch,
-          orbitPhase: 0,
-          solarDisc: 0,
-          protoEarth: 0,
-          clump,
-          plasmaFloor: 0,
-          gradingSaturation: 1.2 - 0.2 * haze,
-          ionizedFraction: 0,
-          reionBubbles: 0,
-        };
-      }
-      const p = state.physical;
+      const p = cosmology.stateAt(t).physical;
+      if (p === null) return speculativeState(t);
       const T = p.temperatureK;
       const lnT = Math.log(T);
       const D = growthFactor(p.a);
 
+      // --- Light. Opaque until last scattering (z*); then the fog clears.
+      const torn = between(t, (1 - FOG_LEAD) * tRecombination, tRecombination);
+      const cleared = smoothstep(Math.log((1 + zStar) / (1 + p.z)) / Math.log(HAZE_CLEARING_FACTOR));
+      const fog = t < tRecombination ? mix(1, FOG_AT_STOP, torn) : FOG_AT_STOP * (1 - cleared);
       // Below the Draper point a black body does not glow visibly.
-      const visible = smoothstep((lnT - Math.log(DRAPER_POINT_K)) / Math.log(GLOW_FULL_FROM_K / DRAPER_POINT_K));
-      const level = GLOW_AT_FULL + (1 - GLOW_AT_FULL) * clamp01(Math.log(T / GLOW_FULL_FROM_K) / Math.log(GLOW_MAX_K / GLOW_FULL_FROM_K));
+      const visible = smoothstep(Math.log(T / DRAPER_POINT_K) / Math.log(GLOW_FULL_FROM_K / DRAPER_POINT_K));
+      const opaque = p.z >= zStar;
 
-      // Opaque until last scattering (z*), then the fog clears.
-      const haze = p.z >= zStar ? 1 : 1 - smoothstep(Math.log((1 + zStar) / (1 + p.z)) / Math.log(HAZE_CLEARING_FACTOR));
-
-      const intensity = visible * (0.3 + 0.025 * Math.max(0, Math.log10(T / 3000)));
-      const log10T = Math.log10(T);
-
-      // plasma licence: the QCD crossover (T ≈ 155 MeV, log10 T ≈ 12.25) is the
-      // visible boundary between quarks and hadrons. Above it the deconfined
-      // plasma is finer, more agitated and brighter; below it (confinement and
-      // annihilation) the fluid calms. `hadronEra` limits the clumping to the
-      // hadron epoch. Below hadrons (nucleosynthesis through warm radiation era),
-      // `plasmaFloor` lifts the dark valleys and softens density contrast so the
-      // Rayleigh-Jeans blackbody reads as calm incandescence rather than dark blue.
-      const qcdFactor = 1 - arriving(t, hadrons);
-      const hadronEra = (1 - qcdFactor) * smoothstep((log10T - 9.5) / 1.5);
-      const plasmaFloor = smoothstep((log10T - 4.2) / 1.5) * arriving(t, synthesis);
-      const baseTurbulence = clamp01((log10T - 3.4) / 12);
-      const turbulence = clamp01(baseTurbulence * (1 - 0.4 * hadronEra) * (1 - 0.18 * plasmaFloor));
-      const emit = 3.0 + 0.6 * qcdFactor - 0.8 * hadronEra;
-      const contrastGain = 1 + 7 * (1 - smoothstep((D - 0.05) / 0.25));
-
-      // Reionization history (Planck 2018 VI / Lewis 2008 tanh model): applies
-      // after recombination once neutral hydrogen exists. The bubble envelope
-      // peaks at x_H = 0.5 (reionization stop, z = 7.82) and vanishes when the
-      // medium is fully neutral (darkAges, firstStars) or ionized (solarSystem–today).
-      const ionizedFraction = haze < 0.5 ? reionizationFraction(p.z) : 0;
-      const reionRaw = haze < 0.5 ? (1 - haze) * Math.pow(Math.max(0, 4 * ionizedFraction * (1 - ionizedFraction)), 1.15) : 0;
-      const reionBubbles = reionRaw < 1e-4 ? 0 : reionRaw;
-      // grading licence: keep true blackbody saturation (1.0) in the opaque
-      // plasma regime so Rayleigh-Jeans blue is not over-saturated into cold navy.
-      const gradingSaturation = 1.2 - 0.2 * haze;
-
-      const cmbHot = clampedBlackbodySrgb(T * 1.3);
-      const cmbCold = clampedBlackbodySrgb(T * 0.75);
-      const cmbLevel = 3 * intensity * (1 - haze);
-
-      const lateness = smoothstep(Math.log(Math.max(D, 1e-4) / 0.05) / Math.log(1 / 0.05));
-      // Before ignition even the halo pass can rasterise as stellar pinpoints.
-      // Show only a low-frequency neutral veil once the CMB glow dies away.
+      // --- Gas. It takes over as the afterglow fades below visibility.
       const ignited = t >= tStars;
-      // The dark ages are not a black cut: neutral gas keeps gathering while
-      // the microwave background cools. Progress is logarithmic in time
-      // between recombination and first stars, and the veil hands over to
-      // the lit gas layer over a factor of three in time after ignition.
-      const darkProgress = clamp01(Math.log(t / recombination) / Math.log(tStars / recombination));
-      const veilFade = ignited ? 1 - smoothstep(Math.log(t / tStars) / Math.log(3)) : 1;
-      const neutralVeil = t > recombination ? (1 - visible) * veilFade : 0;
-      const gasLevel = ignited ? (2 - 1.55 * lateness) * (1.6 - 0.6 * smoothstep((D - 0.05) / 0.5)) : 0;
-      const halo = 0.6 - 0.25 * lateness;
+      const lnD = Math.log(Math.max(D, 1e-4));
+      const lateness = between(lnD, Math.log(dFirstStars), 0);
+      const starlight = smoothstep(Math.log(Math.max(t / tStars, 1)) / Math.log(3));
+      // Dark ages: progress is logarithmic in time, up to the first stars.
+      const dark = clamp01(Math.log(t / tRecombination) / Math.log(tStars / tRecombination));
+      const gasShare = t > tRecombination ? 1 - visible : 0;
+      const web = between(lnD, Math.log(dFirstStars), Math.log(0.16));
+      const late = between(lnD, Math.log(0.2), Math.log(0.8));
+      // While the web is being woven, gas and points step back: galaxies lead.
+      const weaving = web * (1 - late);
+      const gasPalette = mixPalette(
+        mixPalette(mixPalette(DARK_GAS, YOUNG_GAS, ignited ? mix(0.6, 1, starlight) : 0.6 * smoothstep((dark - 0.6) / 0.4)), WEB_GAS, web),
+        LATE_GAS,
+        late,
+      );
 
-      const bloomStrength = haze > 0.5
-        ? 0.9 + 0.05 * qcdFactor - 0.12 * hadronEra
-        : haze > 0.05
-          ? 0.6
-          : 0.5 - 0.2 * lateness;
-      const bloomThreshold = haze > 0.5 ? 0.55 : haze > 0.05 ? 0.7 : 0.8;
-      const galaxiesVisible = ignited ? 1 : 0;
+      // --- Reionization (Planck 2018 VI, Lewis 2008): once the gas is neutral.
+      const ionizedFraction = opaque || fog > 0.25 ? 0 : reionizationFraction(p.z);
+      const bubbles = Math.max(0, 4 * ionizedFraction * (1 - ionizedFraction));
 
-      // Approach the marked galaxy gradually across the whole Milky Way to
-      // Solar System segment, in log time, instead of materialising the
-      // disc in the final half percent before the stop. The camera weight
-      // follows solarDisc, so the zoom, the disc fade-in and the dimming
-      // of the surrounding gas all share this one slow ramp. The first
-      // stretch of the segment stays a wide cosmic-web view.
-      const approachRaw = Math.log(t / milkyWay.anchor) / Math.log(solar.anchor / milkyWay.anchor);
+      // --- Local views: a gradual approach in log time, then the orbit.
+      const approachRaw = Math.log(t / tMilkyWay) / Math.log(tSolar / tMilkyWay);
       const approach = smoothstep((approachRaw - (1 - LOCAL_APPROACH_SHARE)) / LOCAL_APPROACH_SHARE);
-      // Keep the two nearby stops distinct without changing their dates.
-      const towardsEarth = smoothstep((t - solar.anchor) / localInterval);
-      const solarDisc = approach * (1 - towardsEarth);
-      const protoEarth = towardsEarth * (1 - smoothstep((t - earth.anchor) / (cosmology.age - earth.anchor)));
-      const sinceStars = t <= tStars ? 0 : Math.log(t / tStars);
+      const orbitPhase = smoothstep((t - tSolar) / (tEarth - tSolar));
+      const solarDisc = approach * (1 - orbitPhase);
+      const protoEarth = orbitPhase * (1 - smoothstep((t - tEarth) / (cosmology.age - tEarth)));
+      // The surroundings dim behind the nearby bodies.
+      const surroundings = 1 - 0.65 * solarDisc - 0.94 * protoEarth;
+      const matterYoung = 1 - smoothstep((D - 0.2) / 0.6);
+
+      const firstLight = t < tRecombination ? between(t, (1 - FOG_LEAD) * tRecombination, (1 - 0.4 * FOG_LEAD) * tRecombination) : gasShare < 1 ? 1 : 0;
+      const after = gasShare;
       return {
         speculative: false,
-        // Below the Draper point the glow is zero, and the colour-matching fit
-        // tails give meaningless hues there, so the hue is held at its value
-        // at the Draper point.
+        media: {
+          ...NO_MEDIA,
+          plasma: t < tRecombination && firstLight < 1 ? 1 : 0,
+          firstLight,
+          gas: gasShare,
+        },
+        stretch: 1,
+        sheetCalm: 1,
+        ignite: 1,
+        flash: 0,
         colour: clampedBlackbodySrgb(T),
-        glow: visible * level,
-        haze,
-        gas: haze < 1 ? GAS_LEVEL * (1 - haze) : 0,
-        separation: clamp01(1 - Math.log(p.a) / lnAStart),
-        expansion: p.hubble * t,
-        structure: clamp01(sinceStars / lnStarsToToday),
-        stars: ignited ? 0.2 + 0.8 * smoothstep(sinceStars / Math.log(STARS_RAMP_FACTOR)) : 0,
-        intensity,
-        turbulence,
-        contrastGain,
-        cmbHot,
-        cmbCold,
-        cmbLevel,
-        cmbReveal: arriving(t, recombination) * haze,
-        neutralVeil,
-        darkProgress,
-        gasLevel,
-        halo,
+        intensity: visible * PLASMA_LEVEL,
+        // Follows the temperature through a smooth crossover: no step.
+        confined: between(lnT, lnTHadrons + Math.log(6), lnTHadrons),
+        calm: between(lnT, lnTHadrons - Math.log(3), lnTNuclei + Math.log(3)),
+        sparks: Math.exp(-((Math.log(t / tNuclei) / 1.6) ** 2)),
+        cmbHot: clampedBlackbodySrgb(T * 1.3),
+        cmbCold: clampedBlackbodySrgb(T * 0.75),
+        cmbLevel: t > (1 - FOG_LEAD) * tRecombination ? visible : 0,
+        fog,
+        gasLevel: gasShare * surroundings * (1 - 0.25 * weaving) * mix(mix(1.1, 1.5, dark), 1.25, lateness),
+        gasPalette,
+        gasFloor: mix(mix(-1.6, -0.7, dark), 0.25, lateness),
+        gasPower: mix(mix(1.3, 2.1, dark), 2.6, lateness) + 0.5 * weaving,
+        gasOpacity: mix(mix(7, 8, dark), 5, lateness),
+        gasDetail: mix(mix(0.8, 1.3, dark), 0.5, lateness),
         growthD: D,
-        bloomStrength,
-        bloomThreshold,
+        ionizedFraction,
+        reionBubbles: bubbles < 1e-3 ? 0 : bubbles,
+        matterLevel: ignited ? (2 - lateness) * (1.6 - 0.6 * smoothstep((D - 0.05) / 0.5)) * mix(1, 1.4, matterYoung) * mix(0.55, 1, starlight) * (1 - 0.6 * weaving) * surroundings : 0,
+        haloLevel: 0.6 - 0.1 * lateness,
+        matterGain: 1 + 7 * (1 - smoothstep((D - 0.05) / 0.25)),
+        matterYoung,
+        matterSoft: 1 - smoothstep((D - 0.05) / 0.35),
+        matterPalette: MATTER_PALETTE,
+        galaxiesVisible: ignited ? 1 - 0.9 * protoEarth : 0,
         dFirstStars,
-        galaxiesVisible,
-        emit,
-        stretch: 0,
-        orbitPhase: towardsEarth,
+        orbitPhase,
         solarDisc,
         protoEarth,
-        clump: hadronEra,
-        plasmaFloor,
-        gradingSaturation,
-        ionizedFraction,
-        reionBubbles,
+        exposure: mix(EARLY_LOOK.exposure, 1.15, after),
+        bloomStrength: mix(EARLY_LOOK.bloomStrength, 0.3, after),
+        saturation: mix(EARLY_LOOK.saturation, 1.35, after),
+        vignette: mix(EARLY_LOOK.vignette, 0.38, after),
       };
     },
   };

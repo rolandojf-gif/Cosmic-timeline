@@ -6,13 +6,23 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  BBN_HELIUM_MASS_FRACTION,
+  BBN_HYDROGEN_MASS_FRACTION,
+  BOLTZMANN_CONSTANT,
+  CMB_ANISOTROPY_FRACTION,
+  CMB_ANISOTROPY_MICROKELVIN,
   ELECTROWEAK_CROSSOVER_GEV,
+  GRAVITATIONAL_CONSTANT,
   GYR,
+  INFLATION_ENERGY_UPPER_BOUND_GEV,
   JULIAN_YEAR,
   LIGHT_YEAR,
   PLANCK2018,
   PLANCK2018_DERIVED,
+  PLANCK_CONSTANT,
+  PLANCK_TEMPERATURE_K,
   QCD_CROSSOVER_GEV,
+  SPEED_OF_LIGHT,
   accelerationOnset,
   createCosmology,
   gevToKelvin,
@@ -170,5 +180,36 @@ describe('epistemic tiers', () => {
     expect(c.stateAt(0.1).tier).toBe('extrapolated');
     expect(c.stateAt(10).tier).toBe('observed');
     expect(c.stateAt(c.age).tier).toBe('observed');
+  });
+});
+
+describe('sourced physical constants and scales', () => {
+  it('defines Planck temperature as the CODATA 2018 dimensional scale sqrt(hbar*c^5/(G*k_B^2))', () => {
+    const hbar = PLANCK_CONSTANT / (2 * Math.PI);
+    const derived = Math.sqrt((hbar * SPEED_OF_LIGHT ** 5) / (GRAVITATIONAL_CONSTANT * BOLTZMANN_CONSTANT ** 2));
+    expect(PLANCK_TEMPERATURE_K).toBe(1.416784e32);
+    expect(Math.abs(PLANCK_TEMPERATURE_K / derived - 1)).toBeLessThan(1e-6);
+  });
+
+  it('records BBN mass fractions (~75% H, ~25% 4He) and inflation upper bound', () => {
+    expect(BBN_HYDROGEN_MASS_FRACTION).toBe(0.75);
+    expect(BBN_HELIUM_MASS_FRACTION).toBe(0.25);
+    expect(BBN_HYDROGEN_MASS_FRACTION + BBN_HELIUM_MASS_FRACTION).toBe(1);
+    expect(INFLATION_ENERGY_UPPER_BOUND_GEV).toBe(1.6e16);
+  });
+
+  it('records CMB temperature anisotropy scale (ΔT/T ~ 1e-5, ~30 µK)', () => {
+    expect(CMB_ANISOTROPY_FRACTION).toBe(1e-5);
+    expect(CMB_ANISOTROPY_MICROKELVIN).toBe(30);
+    const approxMicroK = PLANCK2018.TCMB0 * CMB_ANISOTROPY_FRACTION * 1e6;
+    expect(approxMicroK).toBeGreaterThan(20);
+    expect(approxMicroK).toBeLessThan(35);
+  });
+
+  it('matches electroweak crossover temperature (~1.851e15 K) and QCD crossover (156.5 MeV)', () => {
+    const ewKelvin = gevToKelvin(ELECTROWEAK_CROSSOVER_GEV);
+    expect(ewKelvin).toBeGreaterThan(1.85e15);
+    expect(ewKelvin).toBeLessThan(1.852e15);
+    expect(QCD_CROSSOVER_GEV).toBe(0.1565);
   });
 });

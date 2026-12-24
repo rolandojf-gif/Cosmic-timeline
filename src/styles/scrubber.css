@@ -1,0 +1,184 @@
+.dock {
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 0;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.timeline {
+  padding: 0 var(--edge);
+}
+
+.scrub {
+  position: relative;
+  height: 58px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  outline: none;
+}
+
+.scrub-rail {
+  position: absolute;
+  inset: 22px 0 auto;
+  height: 1px;
+  background: rgb(244 241 234 / 0.62);
+}
+
+.scrub-fill {
+  position: absolute;
+  inset: -1px 0;
+  background: var(--paper);
+  transform-origin: 0 50%;
+}
+
+.scrub-stop {
+  position: absolute;
+  top: -5px;
+  width: 1px;
+  height: 11px;
+  background: var(--paper);
+  transform: translateX(-50%);
+}
+
+.scrub-thumb {
+  position: absolute;
+  top: -15px;
+  width: 3px;
+  height: 31px;
+  background: var(--paper);
+  transform: translateX(-50%);
+  transition: scale var(--quick);
+}
+
+.scrub:is(:hover, .dragging) .scrub-thumb {
+  scale: 1.35 1.12;
+}
+
+.scrub:focus-visible .scrub-thumb {
+  outline: 2px solid var(--paper);
+  outline-offset: 4px;
+}
+
+.scrub-label {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  translate: -50% 6px;
+  padding: 0.3em 0.6em;
+  background: var(--sheet-ground);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--quick);
+  pointer-events: none;
+}
+
+.scrub.dragging .scrub-label {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .scrub:hover .scrub-label {
+    opacity: 1;
+  }
+}
+
+/* The true logarithmic scale, while the timeline is in use or on request. */
+.ruler {
+  position: absolute;
+  inset: 34px 0 auto;
+  height: 24px;
+  color: var(--paper);
+  font-size: 12px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity var(--quick);
+  pointer-events: none;
+}
+
+.scrub:is(:focus-visible, .dragging) .ruler,
+.true-scale-on .ruler {
+  opacity: 1;
+}
+
+.ruler-tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 4px;
+  background: rgb(244 241 234 / 0.6);
+}
+
+.ruler-tick.major {
+  height: 8px;
+  background: var(--paper);
+}
+
+.ruler-label {
+  position: absolute;
+  top: 11px;
+  padding-left: 3px;
+  white-space: nowrap;
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  gap: clamp(16px, 1.9em, 40px);
+  min-height: var(--touch);
+}
+
+.bar-button {
+  min-height: var(--touch);
+  white-space: nowrap;
+  text-decoration: underline transparent 1px;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color var(--quick);
+}
+
+.bar-button:hover {
+  text-decoration-color: currentColor;
+}
+
+/* As wide as its longest word: the rest of the bar stays put. */
+.bar .play {
+  min-width: 5.2em;
+  text-align: left;
+}
+
+.true-scale {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.today {
+  margin-left: auto;
+}
+
+@media (hover: hover) {
+  .scrub:hover .ruler {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 899px) {
+  .true-scale {
+    display: none;
+  }
+
+  .ruler-label.crowded {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .scrub {
+    height: 44px;
+  }
+
+  .ruler {
+    inset-block-start: 28px;
+  }
+}

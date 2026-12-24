@@ -46,13 +46,13 @@ Web interactiva sobre la historia del universo desde la época de Planck hasta h
 ## Rendimiento
 
 - Objetivo: 60 fps en escritorio, ≥ 30 fps en un móvil medio.
-- Un único `THREE.Points` con `ShaderMaterial`. Sin postproceso en móvil. DPR limitado. Render bajo demanda. En la v1, un nivel de calidad fijo y prudente; la calidad adaptativa por fps es de la siguiente fase.
+- La escena es un solo medio: un volumen con raymarching a resolución reducida, un `THREE.Points` para la materia, otro para las galaxias y un postproceso propio. Presupuesto de píxeles por nivel y calidad adaptativa en `src/scene/qualityTiers.ts` (ver `docs/performance.md`). Render bajo demanda.
 - Respetar `prefers-reduced-motion`. Sin WebGL, el panel y el control siguen funcionando.
 
 ## Flujo de trabajo
 
 - La v1 se entrega en PRs secuenciales: `feat/physics`, `feat/timeline`, `feat/ui`, `feat/scene`. Cada una revisable por separado; ninguna se fusiona sin aprobación.
-- Fuera de la v1 (siguiente fase, ver `docs/plan.md` §8): calidad adaptativa por fps, estado en la URL, imán en las paradas.
+- Fuera de la v1 (siguiente fase, ver `docs/plan.md` §8): estado en la URL, imán en las paradas.
 
 ## Estilo
 
