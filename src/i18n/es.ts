@@ -343,15 +343,15 @@ export const es = {
     sceneLabel: 'Licencia visual',
     sceneClickHint: 'Ver todas las interpretaciones declaradas',
     inScene: {
-      planck: 'Grano gris abstracto: aquí no sabemos qué aspecto tendría nada.',
-      inflation: 'Hipótesis: el mismo grano, estirado por igual en todas direcciones hasta quedar liso.',
-      reheating: 'Hipótesis: todo el campo se enciende a la vez, sin centro. Brillo y duración ilustrativos.',
-      primordialPlasma: 'El plasma real era uniforme y opaco. Brillo logarítmico; los hilos de luz sugieren agitación, no son estructura.',
-      quarks: 'El plasma real era uniforme y opaco. Color de cuerpo negro, brillo logarítmico; los hilos de luz sugieren agitación, no son estructura.',
-      hadrons: 'La misma luz, más calmada: el cruce es suave y no deja huella. Los hilos de luz sugieren agitación, no son estructura.',
-      nucleosynthesis: 'Luz uniforme y opaca que se enfría; composición {hFrac} H y {heFrac} He (PDG BBN). Brillo logarítmico; el grano fino es ruido, no estructura.',
+      planck: 'Imagen abstracta: aquí no sabemos qué aspecto tendría nada. Formas y colores son inventados.',
+      inflation: 'Hipótesis. La imagen se estira en una dirección para que se note; la expansión real es igual en todas.',
+      reheating: 'Hipótesis: todo el campo se enciende a la vez, sin centro. Color, brillo y duración ilustrativos.',
+      primordialPlasma: 'El plasma real era uniforme y opaco. Brillo elegido; los hilos de luz sugieren agitación, no son estructura.',
+      quarks: 'El plasma real era uniforme y opaco. Color de cuerpo negro, brillo elegido; los hilos de luz sugieren agitación, no son estructura.',
+      hadrons: 'El cruce real es suave y el plasma seguía siendo uniforme. Las gotas son una imagen del confinamiento: su tamaño y número no son datos.',
+      nucleosynthesis: 'Luz uniforme y opaca que se enfría; composición {hFrac} H y {heFrac} He (PDG BBN). Las nubes y los destellos son ilustrativos.',
       recombination: 'Manchas con el contraste exagerado ~{cmbExaggeration}×; las reales son de ~{cmbFraction} (~{cmbMicrokelvin} µK).',
-      darkAges: 'El gas no tenía luz propia: aquí se dibuja en gris para que se vea, con el contraste exagerado.',
+      darkAges: 'El gas no tenía luz propia: aquí se dibuja en azul violáceo tenue para que se vea, con el contraste exagerado.',
       firstStars: 'Encendido esquemático en los picos de densidad. Estas estrellas aún no se han observado.',
       reionization: 'Las regiones despejadas ocupan la fracción de volumen del modelo; su forma y color son ilustrativos.',
       milkyWay: 'Una galaxia espiral cualquiera del campo representa a la nuestra; se solapa con el final de la reionización.',
@@ -367,27 +367,27 @@ export const es = {
     colour: {
       name: 'color de la luz',
       detail:
-        'El color es el que tendría un cuerpo negro a la temperatura del modelo, calculado con las funciones de color del observador patrón CIE. Por encima de {saturation} kelvin el tono ya no cambia: esa luz es sobre todo ultravioleta, rayos X o gamma, y la pantalla solo muestra su parte visible. En el tramo especulativo no hay temperatura que dé un color, así que Planck y la inflación van en gris neutro. Los tonos del gas también son elegidos: gris en la edad oscura, azulado con las primeras estrellas y cálido hacia hoy.',
+        'El color es el que tendría un cuerpo negro a la temperatura del modelo, calculado con las funciones de color del observador patrón CIE. Por encima de {saturation} kelvin el tono ya no cambia: esa luz es sobre todo ultravioleta, rayos X o gamma, y la pantalla solo muestra su parte visible. En el tramo especulativo no hay temperatura que dé un color, así que los colores de Planck, la inflación y el recalentamiento son inventados: violeta y magenta, añil y brasa. Los tonos del gas también son elegidos: azul violáceo en la edad oscura, azul con las primeras estrellas, violeta cuando se dibuja la red y cálido hacia hoy. Lo lejano se tiñe un poco más de azul para dar profundidad.',
     },
     brightness: {
       name: 'brillo',
       detail:
-        'El brillo sigue una escala logarítmica de temperatura. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible y queda gas neutro sin luz propia. Lo dibujamos en gris muy oscuro para que se vea: en la realidad sería negro.',
+        'El brillo del plasma es casi el mismo mientras la luz se ve: el real cambia tanto que ninguna pantalla puede mostrarlo. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible y queda gas neutro sin luz propia. Lo dibujamos muy oscuro para que se vea: en la realidad sería negro.',
     },
     haze: {
       name: 'bruma',
       detail:
-        'Hasta la última dispersión, a z = {zStar}, la luz no viaja libre y solo se ve un resplandor a muy corta distancia. Después se despeja y la superficie de la que nos llega esa luz se aleja; la rapidez con que lo hace es una elección.',
+        'Hasta la última dispersión, a z = {zStar}, la luz no viaja libre y solo se ve un resplandor a muy corta distancia. La niebla empieza a rasgarse durante el último {lead} de la edad de ese momento y después se despeja. La forma de los jirones y la rapidez con que se van son elecciones.',
     },
     plasma: {
       name: 'plasma',
       detail:
-        'El universo temprano era casi perfectamente uniforme. Los hilos de luz, el grano y el temblor que se ven en el plasma son un recurso gráfico para sugerir agitación, con el contraste muy exagerado: no son estructura real ni representan partículas. Se apagan poco a poco al bajar la temperatura, sin ningún cambio brusco. En Planck el grano es una imagen abstracta de lo que no sabemos, y la inflación lo estira por igual en todas direcciones hasta dejarlo liso.',
+        'El universo temprano era casi perfectamente uniforme. Todo lo que se mueve en él es un recurso gráfico, con el contraste muy exagerado: ni es estructura real ni representa partículas. Los hilos de luz sugieren agitación; al confinarse los quarks se cierran en gotas, poco a poco y sin ningún cambio brusco; y al formarse los núcleos quedan nubes tranquilas con destellos. Antes de eso, la espuma de Planck es una imagen de lo que no sabemos, la inflación la estira a lo largo de un eje de la imagen, aunque la real estira por igual en todas direcciones, y el recalentamiento prende en todas partes a la vez.',
     },
     cmbContrast: {
       name: 'contraste del fondo de microondas',
       detail:
-        'En la recombinación, las fluctuaciones reales del fondo cósmico son de apenas ~{fraction} (~{microkelvin} µK). Para hacerlas visibles usamos un contraste exagerado unas {exaggeration} veces. Las manchas salen del mismo campo de materia que después forma los filamentos, repetido a varias escalas; no son el mapa real de Planck 2018, que se observa desde la Tierra.',
+        'En la recombinación, las fluctuaciones reales del fondo cósmico son de apenas ~{fraction} (~{microkelvin} µK). Para hacerlas visibles usamos un contraste exagerado unas {exaggeration} veces. Las manchas grandes salen del mismo campo de materia que después forma los filamentos; las pequeñas son ruido. No son el mapa real de Planck 2018, que se observa desde la Tierra.',
     },
     separation: {
       name: 'separación',
@@ -407,7 +407,7 @@ export const es = {
     density: {
       name: 'número de partículas',
       detail:
-        'La escena dibuja unos {desktop} puntos en escritorio y {mobile} en móvil. Representan materia, no estrellas. Hay más donde la materia es densa, con el brillo corregido para no falsear cuánta hay.',
+        'El campo tiene {desktop} puntos en escritorio y {mobile} en móvil, y uno de cada cuatro grupos lleva además un halo. Representan materia, no estrellas. Solo se dibujan los que caen a la vista. El brillo crece más deprisa que la densidad para que se lean los filamentos.',
     },
     peaks: {
       name: 'encendido de galaxias',
@@ -432,12 +432,12 @@ export const es = {
     transitions: {
       name: 'pasos entre instantes',
       detail:
-        'La escena tarda {duration} en llegar a la parada elegida y atraviesa los instantes intermedios, salvo con movimiento reducido. El encendido del recalentamiento y las manchas de la recombinación aparecen de forma suave en el último {lead} de la edad de cada hito. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
+        'La escena tarda {duration} en llegar a la parada elegida y atraviesa los instantes intermedios, salvo con movimiento reducido. El encendido del recalentamiento y las manchas de la recombinación aparecen de forma suave poco antes de cada hito. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
     },
     grading: {
       name: 'etalonaje y postproceso',
       detail:
-        'La imagen final comprime el rango de brillos con una curva de tonos de cine, oscurece un poco los bordes, añade un halo suave a lo más luminoso y un ruido mínimo que evita bandas en los degradados. En el plasma la saturación es neutra para respetar el tono de cuerpo negro.',
+        'La imagen final comprime el rango de brillos con una curva de tonos de cine, oscurece un poco los bordes, añade un halo suave a lo más luminoso y un ruido mínimo que evita bandas en los degradados. La curva refuerza el color y el contraste, también en el plasma, y lleva la luz más intensa hacia el blanco.',
     },
     reionizationBubbles: {
       name: 'burbujas de reionización',

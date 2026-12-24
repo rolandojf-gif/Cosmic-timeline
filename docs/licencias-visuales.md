@@ -30,38 +30,43 @@ Posiciones de las paradas y comparación con la escala logarítmica pura: [`plan
 
 - Por encima de 10⁶ K (`COLOUR_SATURATION_K`) el tono ya no cambia: es el límite de Rayleigh-Jeans, un blanco azulado. Esa luz es sobre todo ultravioleta, X o gamma; la pantalla solo muestra su parte visible.
 - Por debajo del punto de Draper el color no se usa (la luz no se ve; ver `brightness`). El ajuste de las funciones de color no es fiable en ese extremo del espectro.
-- En el nivel especulativo (Planck, inflación) no hay temperatura del modelo que dé un color: la escena usa un gris neutro (`SPECULATIVE_COLOUR`) y, en el recalentamiento, un blanco apenas cálido.
-- Los tonos del gas neutro y de la red cósmica son elegidos (`DARK_GAS`, `YOUNG_GAS`, `LATE_GAS`): gris en la edad oscura, azulado con las primeras estrellas y cálido hacia hoy.
+- En el nivel especulativo (Planck, inflación, recalentamiento) no hay temperatura del modelo que dé un color, así que la paleta es elegida: violeta e índigo en la espuma de Planck, añil en la inflación y del naranja al blanco cálido en el recalentamiento (`REHEAT_COLOUR`). Esos colores no indican energía ni temperatura.
+- Los tonos del gas neutro, de la red cósmica y de los puntos son elegidos (`DARK_GAS`, `YOUNG_GAS`, `WEB_GAS`, `LATE_GAS`, `MATTER_PALETTE`): índigo muy oscuro en la edad oscura, azul con las primeras estrellas, violeta mientras se teje la red y dorado hacia hoy.
 
 ## `brightness`
 
 **Brillo.** El brillo real de la radiación cambia en decenas de órdenes de magnitud (∝ T⁴). En pantalla:
 
-- se apaga del todo por debajo del punto de Draper (798 K, `DRAPER_POINT_K`), donde un cuerpo negro deja de verse a simple vista; entre 798 K y 2970 K se enciende de forma gradual;
-- por encima sigue el logaritmo de T, de `GLOW_AT_RECOMBINATION` a `GLOW_AT_ELECTROWEAK`; el recalentamiento es más brillante que cualquier otro instante (`REHEAT_PEAK`);
-- durante la edad oscura el gas neutro no tiene luz propia. Se dibuja en gris muy oscuro para que se vea: en la realidad sería negro.
+- se apaga del todo por debajo del punto de Draper (798 K, `DRAPER_POINT_K`), donde un cuerpo negro deja de verse a simple vista; entre 798 K y 2970 K (`GLOW_FULL_FROM_K`) se enciende de forma gradual;
+- por encima es constante (`PLASMA_LEVEL`): no indica cuánto más brillaban los quarks que la nucleosíntesis. El recalentamiento lleva un destello añadido (`REHEAT_FLASH`), y es el instante más luminoso;
+- durante la edad oscura el gas neutro no tiene luz propia. Se dibuja en índigo muy oscuro para que se vea: en la realidad sería negro.
 
 Resultado: la radiación deja de verse hacia los 3,15 millones de años (z ≈ 292), y la edad oscura es oscura por el dato.
 
 ## `haze`
 
-**Bruma.** Antes de la última dispersión (z\* = 1089,8, Planck 2018) la luz no viaja libre: solo se ve un resplandor a muy corta distancia, sin ningún objeto. Después se despeja mientras 1 + z cae en un factor 1,5 (`HAZE_CLEARING_FACTOR`), y la superficie de la que llega esa luz se aleja. El momento es dato; la duración del fundido y la distancia dibujada son elecciones. En el último 5 % antes de la parada, el resplandor uniforme se adelgaza (`VEIL_AT_STOP`) para que se vean las manchas de esa superficie, que también es opaca.
+**Niebla.** Antes de la última dispersión (z\* = 1089,8, Planck 2018) la luz no viaja libre: solo se ve un resplandor a muy corta distancia, sin ningún objeto. El momento es dato; lo demás es elegido:
+
+- La niebla empieza a rasgarse en el último 12 % de la edad de ese instante (`FOG_LEAD`) y en la parada queda la mitad (`FOG_AT_STOP`). Detrás solo se ve la superficie de última dispersión, que también es opaca.
+- Después se despeja mientras 1 + z cae en un factor 1,5 (`HAZE_CLEARING_FACTOR`).
+- Que se abra a jirones y no por igual es un recurso gráfico.
 
 ## `plasma`
 
-**Plasma.** El universo temprano era casi perfectamente uniforme: no había grumos ni filamentos. Una pantalla de color liso no transmite que se está dentro de un medio opaco y agitado, así que se añade un recurso gráfico, hecho con ruido tridimensional periódico (`src/scene/noise3d.ts`):
+**Plasma.** El universo temprano era casi perfectamente uniforme: no había grumos, hilos ni gotas. Una pantalla de color liso no transmite que se está dentro de un medio opaco y agitado, así que cada época tiene su propio recurso gráfico, hecho con ruido tridimensional periódico (`src/scene/shaders/media.ts`):
 
-- **Planck**: grano gris fino, imagen abstracta de lo que no sabemos.
-- **Inflación**: el mismo grano, estirado por igual en todas direcciones hasta quedar liso. Sin dirección preferente ni centro.
-- **Recalentamiento**: todo el campo se enciende a la vez, liso.
-- **Quarks y hadrones**: hilos de luz en tres capas con paralaje, que tiemblan (`spark`, `shimmer`). Sugieren agitación. No representan partículas, campos ni estructura, y su contraste está muy exagerado.
-- **Nucleosíntesis**: los hilos se han apagado y queda un grano muy suave (`COLD_GRAIN`).
+- **Planck**: espuma de hilos violetas que se pliegan. Imagen abstracta de lo que no sabemos.
+- **Inflación**: la espuma se estira en láminas de color añil hasta quedar casi lisa. En la imagen el estirón sigue un eje para que se lea; la expansión real es igual en todas direcciones.
+- **Recalentamiento**: el campo prende en muchos sitios a la vez, sin centro, entre 10⁻³²·³⁵ y 10⁻³² s, y pasa por un destello blanco.
+- **Quarks**: hilos de luz enredados. Sugieren agitación.
+- **Hadrones**: los hilos se cierran en gotas (`confined`). Sugieren el confinamiento; no son protones ni están a escala.
+- **Nucleosíntesis**: nubes tranquilas (`calm`) con destellos (`sparks`), que son más frecuentes en la parada. No representan reacciones contadas.
 
-Los hilos, el grano y el temblor dependen solo de la temperatura y bajan de forma continua. En el cruce de QCD no cambia nada de golpe, porque es un cruce suave y no una transición de fase (HotQCD, en [`fuentes.md`](fuentes.md)). Un test lo comprueba.
+Ninguna de esas formas es estructura real, y su contraste está muy exagerado. Entre quarks y nucleosíntesis dependen de la temperatura de forma continua (los destellos, del tiempo): en el cruce de QCD no cambia nada de golpe, porque es un cruce suave y no una transición de fase (HotQCD, en [`fuentes.md`](fuentes.md)). Un test lo comprueba.
 
 ## `cmbContrast`
 
-**Contraste del fondo de microondas.** Las fluctuaciones reales de temperatura son de una parte en 100 000 ($\Delta T / T \sim 10^{-5}$). La escena las exagera unas diez mil veces (`CMB_CONTRAST_EXAGGERATION`). Las manchas se leen del mismo campo gaussiano de materia que después forma los filamentos, repetido a cuatro escalas y en tres capas de profundidad. No son el mapa de Planck, que se observa desde la Tierra, ni reproducen su espectro angular.
+**Contraste del fondo de microondas.** Las fluctuaciones reales de temperatura son de una parte en 100 000 ($\Delta T / T \sim 10^{-5}$). La escena las exagera unas diez mil veces (`CMB_CONTRAST_EXAGGERATION`). Las manchas grandes se leen del mismo campo gaussiano de materia que después forma los filamentos; las pequeñas son ruido añadido para dar nitidez. El tono de cada mancha es el del cuerpo negro a un 30 % más o un 25 % menos que la temperatura del modelo, muy por encima de la diferencia real, y con un tinte añadido que las separa más. No son el mapa de Planck, que se observa desde la Tierra, ni reproducen su espectro angular.
 
 ## `separation`
 
@@ -77,14 +82,18 @@ Los hilos, el grano y el temblor dependen solo de la temperatura y bajan de form
 
 El mismo campo se dibuja de dos formas:
 
-- **Gas**: ocho volúmenes de densidad de $128^3$ ($64^3$ en móvil), uno por fase de crecimiento (`densityVolume.ts`). En cada instante se mezclan los dos más cercanos y se recorren con raymarching. Las fases tempranas se suavizan para que no asome la rejilla.
+- **Gas**: ocho volúmenes de densidad de $128^3$ ($64^3$ en móvil), uno por fase de crecimiento (`densityVolume.ts`). En cada instante se mezclan los dos más cercanos y se recorren con raymarching a la resolución de la pantalla. Las fases tempranas se suavizan para que no asome la rejilla.
 - **Puntos**: ver `density`.
 
-Son elecciones: el umbral y el exponente que convierten densidad en luz (`gasFloor`, `gasPower`), la opacidad, y un relieve de ruido más fino que la resolución del volumen (`gasDetail`).
+Son elecciones: el umbral y el exponente que convierten densidad en luz (`gasFloor`, `gasPower`), la opacidad, y un relieve de ruido en hebras más fino que la resolución del volumen (`gasDetail`).
 
 ## `density`
 
-**Número de partículas.** 524 288 puntos en escritorio y 131 072 en móvil (`PARTICLES_DESKTOP`, `PARTICLES_MOBILE`). Representan elementos de fluido de materia, no estrellas. Se eligen al azar entre los de la red de Zel'dovich, con más probabilidad donde la materia es densa, y cada uno lleva como peso la inversa de esa probabilidad: la luz media de cada región es la del conjunto completo. El reparto de brillos entre puntos vecinos es ilustrativo.
+**Número de partículas.** El campo tiene 8 388 608 puntos en escritorio (cuatro por cada celda de una rejilla de 128³) y 524 288 en móvil (dos por celda, 64³): `PARTICLES_DESKTOP` y `PARTICLES_MOBILE`. Representan elementos de fluido de materia, no estrellas. Una de cada cuatro celdas lleva además un halo ancho y tenue que hace continuos los filamentos, con un punto más brillante en su centro.
+
+Cada punto parte de un lugar al azar dentro de su celda y se mueve con el desplazamiento de Zel'dovich interpolado en ese lugar. Solo se dibujan los bloques que caen en el encuadre y dentro del alcance; los demás no cambiarían la imagen. El número de puntos no es un dato.
+
+Son elecciones: la densidad se convierte en luz con un exponente mayor que uno, los filamentos (dos ejes colapsados) reciben más luz, el contraste se amplifica mientras el real es bajo (`matterGain`) y el reparto de brillos entre puntos vecinos es ilustrativo.
 
 ## `peaks`
 
@@ -106,18 +115,18 @@ Son elecciones: el umbral y el exponente que convierten densidad en luz (`gasFlo
 
 **Pasos entre instantes.** Al cambiar de instante, la escena recorre el camino en 1,75 s (`TRANSITION_SECONDS`) con una curva suave de aceleración y frenado (`tween.ts`). Si el control se mueve durante el paso, el recorrido se redirige sin saltos de posición ni de velocidad. Con `prefers-reduced-motion` el cambio es instantáneo. El panel no espera: siempre muestra el instante elegido.
 
-Las ventanas de aparición usan la edad del modelo en la parada correspondiente. El 5 % y el 0,5 % son fracciones de esa edad, no de la posición del deslizador. En la tabla se distingue el inicio de un efecto de su evolución posterior.
+Las ventanas de aparición usan la edad del modelo en la parada correspondiente. Los porcentajes son fracciones de esa edad, no de la posición del deslizador. En la tabla se distingue el inicio de un efecto de su evolución posterior.
 
 | Hito | Ventana visual |
 | --- | --- |
-| Planck | Grano desde el primer fotograma. La agitación se atenúa entre 10⁻⁴³ y 10⁻³⁶ s. |
-| Inflación | El grano se estira de forma continua entre 10⁻³⁷·⁵ y 10⁻³² s, hasta quedar liso. |
-| Recalentamiento | El encendido crece del 95 % al 100 % y mantiene el máximo hasta 10⁻²⁹·⁵ s. |
-| Quarks | El plasma se enfría desde el fin del máximo hasta el cruce electrodébil, donde se alcanza el estado de quarks. |
-| Hadrones | Sin ventana propia: brillo, hilos y temblor bajan con la temperatura, sin escalón en el cruce de QCD. |
-| Nucleosíntesis | Sin ventana propia: los hilos ya se han apagado y queda la luz uniforme. |
-| Recombinación | Las manchas aparecen del 95 % al 100 %. Después se despeja la bruma según la licencia de bruma. |
-| Edad oscura | Al apagarse el brillo térmico aparece el gas neutro en gris, pleno al cruzar el punto de Draper. El contraste crece de forma logarítmica hasta Primeras estrellas. |
+| Planck | Espuma desde el primer fotograma. Empieza a estirarse en 10⁻³⁹·⁵ s. |
+| Inflación | Las láminas sustituyen a la espuma entre 10⁻³⁷·⁶ y 10⁻³⁶ s y se alisan hasta 10⁻³²·³⁵ s. |
+| Recalentamiento | Prende entre 10⁻³²·³⁵ y 10⁻³² s, llega al destello máximo entre 10⁻³¹·² y 10⁻³⁰·⁴ s y se asienta en 10⁻²⁶ s. |
+| Quarks | Los hilos del plasma asoman por debajo del destello y quedan solos en 10⁻²⁶ s. |
+| Hadrones | Los hilos se cierran en gotas mientras la temperatura baja de seis veces la de la parada hasta la de la parada. |
+| Nucleosíntesis | Las gotas se deshacen en nubes entre un tercio de la temperatura de los hadrones y tres veces la de la parada. Los destellos crecen y se apagan alrededor de ella. |
+| Recombinación | La niebla se rasga del 88 % al 100 % de la edad de la parada. Después se despeja según la licencia de niebla. |
+| Edad oscura | Al apagarse el brillo térmico aparece el gas neutro en índigo, pleno al cruzar el punto de Draper. El contraste crece de forma logarítmica hasta Primeras estrellas. |
 | Primeras estrellas | Los puntos y las galaxias se activan justo en la parada; el gas la cruza sin corte. El colapso de cada pico rige la aparición de su galaxia. |
 | Reionización | Las regiones despejadas siguen la fracción de ionización, con los frentes más visibles en la parada y sin señal en los extremos. |
 | Vía Láctea | La etiqueta identifica la galaxia desde la parada. El campo mantiene el crecimiento calculado. |
@@ -127,9 +136,11 @@ Las ventanas de aparición usan la edad del modelo en la parada correspondiente.
 
 ## `grading`
 
-**Etalonaje y postproceso.** La imagen pasa por la curva de tonos ACES, un halo suave sobre lo más luminoso (pirámide de seis niveles como máximo), un viñeteado y un ruido de un nivel de color que evita bandas. En el plasma opaco la saturación es 1, para respetar el tono de cuerpo negro, y el viñeteado casi desaparece; en la red cósmica es 1,08.
+**Etalonaje y postproceso.** La imagen pasa por la curva de tonos AgX con algo más de contraste (`AGX_CONTRAST`), que lleva la luz más intensa hacia el blanco en vez de saturarla. El halo sale solo de lo que supera el blanco de la escena (`BLOOM_THRESHOLD`, con una entrada suave), en una pirámide de seis niveles como máximo. Se añade un viñeteado y un ruido de un nivel de color que evita bandas.
 
-La resolución interna depende del equipo: hay un presupuesto de píxeles por nivel (`qualityTiers.ts`) que baja si los fotogramas no llegan a tiempo. El volumen se calcula a la mitad o a un tercio de esa resolución y se amplía. Nunca cambia un dato, solo la nitidez.
+La saturación se refuerza en toda la línea temporal: 1,42 hasta la recombinación y 1,35 en la era de la materia. Por eso el tono de cuerpo negro se ve más intenso que el calculado, aunque el orden de los colores es el del modelo.
+
+En escritorio la resolución interna es la de la pantalla (hasta 2 píxeles físicos por píxel CSS). Solo baja si el equipo no sostiene 30 fotogramas por segundo durante varios segundos (`qualityTiers.ts`). Nunca cambia un dato, solo la nitidez.
 
 ## `reionizationBubbles`
 

@@ -1,21 +1,40 @@
 # Rendimiento de la escena
 
-Objetivo: 60 fps en escritorio y al menos 30 fps en un móvil medio, sin tener la GPU al 100 % en un portátil con gráfica integrada.
+Regla: en escritorio la calidad manda. La escena arranca en cualquier equipo a la resolución de la pantalla, con todas las partículas y todos los halos. Si los fotogramas no llegan a tiempo se cede primero en fotogramas por segundo, no en imagen. En móvil el objetivo es al menos 30 fps.
 
 ## Qué cuesta cada fotograma
 
-| Parte | Escritorio, nivel alto | Dónde se regula |
+| Parte | Escritorio | Dónde se regula |
 | --- | --- | --- |
-| Volumen (plasma, manchas, gas) | raymarching de 40 pasos a la mitad de resolución | `shaders/volume.ts`, `volumeDivisor` |
-| Puntos | 524 288 vértices; los que no cambiarían la imagen no llegan al rasterizador | `shaders/matter.ts` |
+| Medio (espuma, láminas, plasma, niebla, gas) | una pasada a pantalla completa y resolución nativa; dos mientras se funden | `shaders/media.ts`, `mediumLayer.ts` |
+| Gas de la era de la materia | 36 pasos por píxel; una sola lectura en las regiones vacías | `GAS_STEPS` |
+| Puntos | campo de 8,4 millones; solo se envían los bloques a la vista | `particleField.ts`, `shaders/matter.ts` |
+| Halos | una de cada cuatro celdas | `HALO_EVERY` |
 | Galaxias | hasta unos 7 500 sprites | `shaders/galaxies.ts` |
 | Bloom y composición | pirámide a partir de media resolución | `postprocess.ts` |
 
-El campo de materia, los ocho volúmenes de densidad y la selección de puntos se calculan una sola vez en un Web Worker. La primera imagen no espera a ese cálculo.
+El campo de materia, los ocho volúmenes de densidad y los bloques se calculan una sola vez en un Web Worker. La primera imagen no espera a ese cálculo.
+
+## Trabajo que se ahorra sin tocar la imagen
+
+- **Bloques a la vista.** Las partículas se agrupan en 4 096 bloques de 8³ celdas. En cada fotograma la CPU descarta los que no pueden caer en el encuadre ni dentro del alcance, contando con su desplazamiento. Un test comprueba que no se pierde ninguna partícula visible.
+- **Posición en la GPU.** El desplazamiento vive en dos texturas 3D de 16 bits por canal. No hay un buffer de posiciones por partícula.
+- **Halos anchos.** A partir de 32 píxeles (`HALO_BUFFER_FROM`) los halos se suman en un buffer de la mitad de lado, porque son manchas suaves sin detalle fino. Comparado en 4K en la Vía Láctea con los halos a tamaño completo, el 98,3 % de los valores de color es idéntico y el resto difiere en un nivel de 255.
+- **Medio único.** Cada época usa su propio shader, así que ninguna paga por las demás.
 
 ## Calidad adaptativa
 
-`qualityTiers.ts` define una escala de niveles. Cada nivel fija un presupuesto de píxeles, el divisor del volumen y un límite de fotogramas. El presupuesto es de píxeles y no un porcentaje: una pantalla 4K no cuesta más que una de 1440p. El controlador baja de nivel si los fotogramas no llegan a tiempo durante un rato sostenido y solo sube con margen claro.
+`qualityTiers.ts` define una escala por tipo de equipo.
+
+| Escritorio | Resolución | Fotogramas |
+| --- | --- | --- |
+| 1, inicio | nativa, hasta 2 px por píxel CSS | 60 |
+| 2 | igual | 45 |
+| 3 | igual | 30 |
+| 4 | hasta 1,5 px, al 75 % | 30 |
+| 5 | hasta 1 px, al 60 % | 30 |
+
+Los niveles 4 y 5 solo se alcanzan si el equipo no sostiene 30 fps durante varios segundos (`STRUGGLE_MS`). `setQualityLock(true)` los prohíbe. El número de partículas y los halos no cambian en ningún nivel. Se vuelve a subir con margen claro, y cada reintento fallido espera el doble.
 
 ## Cuándo se dibuja
 
@@ -26,8 +45,8 @@ El campo de materia, los ocho volúmenes de densidad y la selección de puntos s
 
 ## Cómo medir
 
-- `?fps` muestra fotogramas por segundo, nivel y, si el navegador lo permite, milisegundos de GPU.
-- `?tier=high|medium|low` fija un nivel; `?fpscap=30|45|60` fija el límite de fotogramas.
+- `?fps` muestra fotogramas por segundo, nivel, vértices enviados y, si el navegador lo permite, milisegundos de GPU.
+- `?tier=max|adapted` fija un nivel; `?fpscap=30|45|60` fija el límite de fotogramas.
 - `?diag=novolume,nomatter,nogalaxies,nobloom` quita partes para saber cuál cuesta. Cambian la imagen a propósito.
 - `node scripts/capture-scene.mjs <carpeta>` guarda capturas sin interfaz.
 

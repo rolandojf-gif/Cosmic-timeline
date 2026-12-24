@@ -317,15 +317,15 @@ export const en = {
     sceneLabel: 'Visual licence',
     sceneClickHint: 'View all declared interpretations',
     inScene: {
-      planck: 'Abstract grey grain: here we do not know what anything would look like.',
-      inflation: 'Hypothesis: the same grain, stretched equally in every direction until smooth.',
-      reheating: 'Hypothesis: the whole field lights up at once, with no centre. Brightness and duration are illustrative.',
-      primordialPlasma: 'The real plasma was uniform and opaque. Logarithmic brightness; the threads of light suggest agitation, they are not structure.',
-      quarks: 'The real plasma was uniform and opaque. Black-body colour, logarithmic brightness; the threads of light suggest agitation, they are not structure.',
-      hadrons: 'The same light, calmer: the crossover is smooth and leaves no mark. The threads of light suggest agitation, they are not structure.',
-      nucleosynthesis: 'Uniform, opaque light as it cools; composition {hFrac} H and {heFrac} He (PDG BBN). Logarithmic brightness; the fine grain is noise, not structure.',
+      planck: 'Abstract image: here we do not know what anything would look like. Shapes and colours are invented.',
+      inflation: 'Hypothesis. The image is stretched in one direction so that it shows; the real expansion is equal in all of them.',
+      reheating: 'Hypothesis: the whole field lights up at once, with no centre. Colour, brightness and duration are illustrative.',
+      primordialPlasma: 'The real plasma was uniform and opaque. Chosen brightness; the threads of light suggest agitation, they are not structure.',
+      quarks: 'The real plasma was uniform and opaque. Black-body colour, chosen brightness; the threads of light suggest agitation, they are not structure.',
+      hadrons: 'The real crossover is smooth and the plasma stayed uniform. The droplets are an image of confinement: their size and number are not data.',
+      nucleosynthesis: 'Uniform, opaque light as it cools; composition {hFrac} H and {heFrac} He (PDG BBN). The clouds and the glints are illustrative.',
       recombination: 'Patches with contrast exaggerated ~{cmbExaggeration}x; the real ones are ~{cmbFraction} (~{cmbMicrokelvin} µK).',
-      darkAges: 'The gas had no light of its own: it is drawn in grey so that it can be seen, with exaggerated contrast.',
+      darkAges: 'The gas had no light of its own: it is drawn in a faint violet blue so that it can be seen, with exaggerated contrast.',
       firstStars: 'Schematic ignition at the density peaks. These stars have not been observed yet.',
       reionization: 'The cleared regions fill the volume fraction the model gives; their shape and colour are illustrative.',
       milkyWay: 'Any one spiral galaxy of the field stands for ours; it overlaps with the end of reionization.',
@@ -341,27 +341,27 @@ export const en = {
     colour: {
       name: 'colour of the light',
       detail:
-        'The colour is that of a black body at the model temperature, computed with the colour-matching functions of the CIE standard observer. Above {saturation} kelvin the hue no longer changes: that light is mostly ultraviolet, X-rays or gamma rays, and the screen only shows its visible part. The speculative tier has no temperature to give a hue, so Planck and inflation are neutral grey. The tints of the gas are also chosen: grey in the dark ages, bluish with the first stars and warm towards today.',
+        'The colour is that of a black body at the model temperature, computed with the colour-matching functions of the CIE standard observer. Above {saturation} kelvin the hue no longer changes: that light is mostly ultraviolet, X-rays or gamma rays, and the screen only shows its visible part. The speculative tier has no temperature to give a hue, so the colours of Planck, inflation and reheating are invented: violet and magenta, indigo, and ember. The tints of the gas are also chosen: violet blue in the dark ages, blue with the first stars, violet as the web takes shape and warm towards today. Distant things are tinted a little bluer to give depth.',
     },
     brightness: {
       name: 'brightness',
       detail:
-        'Brightness follows a logarithmic temperature scale. Below {draper} K ({celsius} °C) the visible glow ends and only neutral gas remains, with no light of its own. We draw it in very dark grey so that it can be seen: in reality it would be black.',
+        'The plasma is almost equally bright for as long as its light is visible: the real one changes so much that no screen can show it. Below {draper} K ({celsius} °C) the visible glow ends and only neutral gas remains, with no light of its own. We draw it very dark so that it can be seen: in reality it would be black.',
     },
     haze: {
       name: 'haze',
       detail:
-        'Until last scattering, at z = {zStar}, light cannot travel freely and all there is to see is a glow at very short range. Afterwards it clears, and the surface that light reaches us from recedes; how quickly it does so is a choice.',
+        'Until last scattering, at z = {zStar}, light cannot travel freely and all there is to see is a glow at very short range. The fog starts to tear during the last {lead} of the age at that moment and then it clears. The shape of the wisps and how quickly they go are choices.',
     },
     plasma: {
       name: 'plasma',
       detail:
-        'The early universe was almost perfectly uniform. The threads of light, the grain and the tremor seen in the plasma are a graphic device to suggest agitation, with greatly exaggerated contrast: they are not real structure and do not stand for particles. They fade gradually as the temperature falls, with no sudden change. In the Planck epoch the grain is an abstract image of what we do not know, and inflation stretches it equally in every direction until it is smooth.',
+        'The early universe was almost perfectly uniform. Everything that moves in it is a graphic device with greatly exaggerated contrast: it is not real structure and does not stand for particles. The threads of light suggest agitation; as quarks are confined they close into droplets, gradually and with no sudden change; and as nuclei form, quiet clouds with glints are left. Before that, the Planck foam is an image of what we do not know, inflation stretches it along one axis of the image, although the real one stretches equally in every direction, and reheating catches fire everywhere at once.',
     },
     cmbContrast: {
       name: 'microwave background contrast',
       detail:
-        'At recombination, real cosmic microwave background fluctuations are only ~{fraction} (~{microkelvin} µK). To make them visible we exaggerate their contrast about {exaggeration} times. The patches come from the same matter field that later forms the filaments, repeated at several scales; they are not the real Planck 2018 sky map, which is observed from Earth.',
+        'At recombination, real cosmic microwave background fluctuations are only ~{fraction} (~{microkelvin} µK). To make them visible we exaggerate their contrast about {exaggeration} times. The large patches come from the same matter field that later forms the filaments; the small ones are noise. They are not the real Planck 2018 sky map, which is observed from Earth.',
     },
     separation: {
       name: 'separation',
@@ -381,7 +381,7 @@ export const en = {
     density: {
       name: 'number of particles',
       detail:
-        'The scene draws about {desktop} points on desktop and {mobile} on mobile. They represent matter, not stars. There are more where matter is dense, with their brightness corrected so as not to misstate how much there is.',
+        'The field has {desktop} points on desktop and {mobile} on mobile, and one group in eight also carries a halo. They represent matter, not stars. Only the ones in view are drawn. Brightness grows faster than density so that the filaments can be read.',
     },
     peaks: {
       name: 'galaxy lighting',
@@ -406,12 +406,12 @@ export const en = {
     transitions: {
       name: 'steps between instants',
       detail:
-        'The scene takes {duration} to reach a selected stop and passes through the instants in between, unless reduced motion is enabled. The reheating brightening and the recombination patches emerge smoothly during the last {lead} of the age at each milestone. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
+        'The scene takes {duration} to reach a selected stop and passes through the instants in between, unless reduced motion is enabled. The reheating brightening and the recombination patches emerge smoothly shortly before each milestone. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
     },
     grading: {
       name: 'grading and post-processing',
       detail:
-        'The final image compresses the range of brightness with a film tone curve, darkens the edges a little, adds a soft halo to the brightest parts and a trace of noise that prevents banding. In the plasma, saturation is neutral to preserve the black-body hue.',
+        'The final image compresses the range of brightness with a film tone curve, darkens the edges a little, adds a soft halo to the brightest parts and a trace of noise that prevents banding. The curve strengthens colour and contrast, in the plasma too, and takes the most intense light towards white.',
     },
     reionizationBubbles: {
       name: 'reionization bubbles',

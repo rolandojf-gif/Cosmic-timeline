@@ -5,7 +5,7 @@
 import { FADE_FROM, FADE_TO } from './common';
 
 export const GALAXIES_VERTEX = /* glsl */ `
-  uniform float uD, uBoost, uBox, uProj, uVisible, uMarked;
+  uniform float uD, uBoost, uBox, uProj, uVisible, uMarked, uDFirst;
   uniform vec3 uCam;
   in vec3 aPsi;
   in vec4 aTraits;
@@ -26,22 +26,23 @@ export const GALAXIES_VERTEX = /* glsl */ `
     float a = vSeed * 6.2831;
     vRot = vec2(cos(a), sin(a));
     vIncl = mix(0.25, 1.0, fract(vSeed * 7.13));
-    vYoung = 1.0 - smoothstep(0.3, 1.2, vAge);
+    // Around the first stars every source is one of them, however early it lit up.
+    vYoung = max(1.0 - smoothstep(0.3, 1.2, vAge), 1.0 - smoothstep(1.4, 2.6, uD / uDFirst));
     vec3 rel = (fract(position + uD * aPsi - uCam + 0.5) - 0.5) * uBox;
     vec4 mv = viewMatrix * vec4(rel, 1.0);
     float r = length(rel);
     // Each peak brightens gradually after its own collapse.
     float lit = smoothstep(0.0, 0.12, vAge);
-    // Members of groups and clusters gather only once their peak is old.
-    if (vMember > 0.5) lit *= smoothstep(2.1, 3.3, vAge);
+    // Members of groups and clusters gather some time after their peak.
+    if (vMember > 0.5) lit *= smoothstep(1.4, 2.4, vAge);
     vFade = (1.0 - smoothstep(${FADE_FROM} * uBox, ${FADE_TO} * uBox, r)) * uVisible * lit;
-    float size = mix(1.4, 0.55 + 1.1 * vSeed, smoothstep(0.3, 1.6, vAge));
+    float size = mix(0.9 + 2.2 * vSeed * vSeed, 0.55 + 1.1 * vSeed, 1.0 - vYoung);
     if (vMember > 0.5) size *= 0.6;
     if (gl_VertexID == int(uMarked)) {
-      size *= mix(1.0, 3.0, smoothstep(0.6, 1.5, vAge));
+      size *= mix(1.0, 3.0, 1.0 - vYoung);
       vIncl = 0.62;
     }
-    gl_PointSize = clamp(size * uProj / max(-mv.z, 0.1), 2.0, 120.0);
+    gl_PointSize = clamp(size * uProj / max(-mv.z, 0.1), 2.0, 120.0 * max(uProj / 1037.0, 1.0));
     gl_Position = projectionMatrix * mv;
     if (vFade == 0.0) gl_Position = vec4(4.0, 4.0, 4.0, 1.0);
   }
@@ -63,7 +64,7 @@ export const GALAXIES_FRAGMENT = /* glsl */ `
     if (dot(c, c) > 1.0) discard;
     // First stars: a small hot point, round whatever its later inclination.
     float d2 = dot(c, c);
-    vec3 young = vec3(0.42, 0.66, 1.0) * (exp(-d2 * 30.0) * 8.0 + exp(-sqrt(d2) * 6.0) * 0.9);
+    vec3 young = vec3(0.42, 0.66, 1.0) * (exp(-d2 * 160.0) * 60.0 + exp(-d2 * 24.0) * 2.4 + exp(-sqrt(d2) * 5.0) * 0.5) * (1.0 - smoothstep(0.75, 1.0, d2));
     vec2 p = vec2(vRot.x * c.x + vRot.y * c.y, -vRot.y * c.x + vRot.x * c.y);
     p.y /= vIncl;
     float r2 = dot(p, p);

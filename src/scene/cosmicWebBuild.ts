@@ -1,23 +1,21 @@
 // Everything the scene needs from the cosmic web, in the order it becomes
-// useful: the 128³ field, the points and galaxies drawn from it, and then the
+// useful: the 128³ field as textures, the galaxies on its peaks, and then the
 // density volumes, one message per texture. Pure; normally runs in a worker.
 
 import { createCosmicWeb, type WebOptions, type WebSpectrum } from './cosmicWeb';
 import { densityPairs, type DensityPair } from './densityVolume';
 import { createGalaxyField, type GalaxyField } from './galaxyField';
-import { sampleParticles, type MatterParticles } from './matterParticles';
+import { createParticleField, type ParticleField } from './particleField';
 
 export interface CosmicWebRequest {
   readonly spectrum: WebSpectrum;
   readonly options: WebOptions;
-  /** Points drawn, on average. */
-  readonly particles: number;
   /** Growth factor at the first-stars anchor. */
   readonly dFirstStars: number;
 }
 
 export interface MatterField {
-  readonly particles: MatterParticles;
+  readonly particles: ParticleField;
   readonly galaxies: GalaxyField;
 }
 
@@ -30,12 +28,13 @@ type Emit = (message: CosmicWebMessage, transfer: Transferable[]) => void;
 /** The whole computation. */
 export function buildCosmicWeb(request: CosmicWebRequest, emit: Emit): void {
   const web = createCosmicWeb(request.spectrum, request.options);
-  const particles = sampleParticles(web, request.particles);
+  const particles = createParticleField(web);
   const galaxies = createGalaxyField(web, request.dFirstStars);
   emit({ kind: 'matter', matter: { particles, galaxies } }, [
-    particles.origin.buffer,
     particles.psi.buffer,
     particles.lambda.buffer,
+    particles.spheres.buffer,
+    particles.drift.buffer,
     galaxies.origin.buffer,
     galaxies.psi.buffer,
     galaxies.traits.buffer,

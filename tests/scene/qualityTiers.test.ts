@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
-  QUALITY_LADDER,
+  DESKTOP_LADDER,
+  MOBILE_LADDER,
+  STRUGGLE_MS,
   createQualityController,
   effectiveFps,
+  ladderFor,
   pixelRatioFor,
   startLevel,
 } from '../../src/scene/qualityTiers';
 
+type Controller = ReturnType<typeof createQualityController>;
+
 /** Feeds `seconds` of steady rendering and returns the levels visited. */
-function run(c: ReturnType<typeof createQualityController>, from: number, seconds: number, gpuMs: number, interval: number, cpuMs = 2) {
+function run(c: Controller, from: number, seconds: number, gpuMs: number, interval: number, cpuMs = 2) {
   const visited: number[] = [];
   for (let ms = 0; ms < seconds * 1000; ms += 500) {
     if (c.sample({ now: from + ms, duration: 500, frames: 500 / interval, gpuMs, cpuMs })) visited.push(c.index);
@@ -16,65 +21,99 @@ function run(c: ReturnType<typeof createQualityController>, from: number, second
   return visited;
 }
 const frame60 = 1000 / 60;
+const desktop = (automatic = true): Controller => createQualityController(DESKTOP_LADDER, 0, automatic);
 
-describe('pixel budget', () => {
-  it('never exceeds the budget of the level, whatever the screen', () => {
-    for (const level of QUALITY_LADDER) {
-      for (const [w, h, dpr] of [[3840, 2160, 1], [2560, 1440, 2], [1920, 1080, 1], [390, 844, 3]] as const) {
-        const ratio = pixelRatioFor(level, w, h, dpr);
-        expect(w * h * ratio * ratio).toBeLessThanOrEqual(level.maxPixels * (1 + 1e-9));
-        expect(ratio).toBeLessThanOrEqual(Math.min(dpr, 2));
-      }
+describe('quality levels', () => {
+  it('start every desktop at full quality and native resolution, 4K included', () => {
+    const level = DESKTOP_LADDER[startLevel(ladderFor(false))]!;
+    expect(level.tier).toBe('max');
+    for (const ratio of [1, 1.5, 2]) expect(pixelRatioFor(level, ratio)).toBe(ratio);
+    expect(pixelRatioFor(level, 3)).toBe(2);
+  });
+
+  it('give up frames per second before a single pixel', () => {
+    const fps = DESKTOP_LADDER.map((l) => l.fps);
+    expect(fps).toEqual([60, 45, 30, 30, 30]);
+    for (const level of DESKTOP_LADDER) {
+      if (level.fps > 30) expect(pixelRatioFor(level, 2)).toBe(2);
     }
+    expect(DESKTOP_LADDER.filter((l) => l.tier === 'max').every((l) => pixelRatioFor(l, 1.5) === 1.5)).toBe(true);
   });
 
-  it('draws a full HD screen at native resolution from the medium level up', () => {
-    expect(pixelRatioFor(QUALITY_LADDER[1]!, 1920, 1080, 1)).toBe(1);
+  it('keep the pixel ratio phones always had', () => {
+    expect(startLevel(MOBILE_LADDER)).toBe(0);
+    expect(pixelRatioFor(MOBILE_LADDER[0]!, 3)).toBe(1.5);
   });
 
-  it('starts at medium on desktop, low on phones, or where ?tier says', () => {
-    expect(QUALITY_LADDER[startLevel(false)]!.tier).toBe('medium');
-    expect(QUALITY_LADDER[startLevel(true)]!.tier).toBe('low');
-    expect(QUALITY_LADDER[startLevel(false, '?tier=high')]!.tier).toBe('high');
-    expect(QUALITY_LADDER[startLevel(true, '?tier=bogus')]!.tier).toBe('low');
-  });
-
-  it('orders the ladder from dearest to cheapest', () => {
-    const cost = QUALITY_LADDER.map((l) => l.maxPixels * (1 / l.volumeDivisor ** 2 + 1) * l.fps);
-    for (let i = 1; i < cost.length; i++) expect(cost[i]!).toBeLessThan(cost[i - 1]!);
+  it('can be asked for with ?tier', () => {
+    expect(DESKTOP_LADDER[startLevel(DESKTOP_LADDER, '?tier=adapted')]!.tier).toBe('adapted');
+    expect(startLevel(DESKTOP_LADDER, '?tier=max')).toBe(0);
+    expect(startLevel(DESKTOP_LADDER, '?tier=bogus')).toBe(0);
   });
 });
 
 describe('quality controller', () => {
-  it('climbs on a fast GPU and stays there', () => {
-    const c = createQualityController(1, 0, true);
-    expect(run(c, 0, 30, 4, frame60)).toEqual([0]);
+  it('stays at the top on a fast GPU', () => {
+    expect(run(desktop(), 0, 30, 4, frame60)).toEqual([]);
   });
 
-  it('sheds volume, pixels and only then frames on a slow GPU', () => {
-    const c = createQualityController(1, 0, true);
-    expect(run(c, 0, 30, 40, 40)).toEqual([2, 3, 4]);
+  it('settles at 30 fps with full resolution on a GPU that can hold them', () => {
+    const c = desktop();
+    expect(run(c, 0, 12, 28, 30)).toEqual([1, 2]);
+    expect(run(c, 12_000, 60, 28, 1000 / 30)).toEqual([]);
+    expect(c.level.tier).toBe('max');
+  });
+
+  it('gives up resolution only after missing 30 fps for a while', () => {
+    const c = desktop();
+    let now = 0;
+    while (c.index < 2 && now < 60_000) {
+      run(c, now, 0.5, 60, 60);
+      now += 500;
+    }
+    const reached = now;
+    while (c.index === 2 && now < 120_000) {
+      run(c, now, 0.5, 60, 60);
+      now += 500;
+    }
+    expect(c.level.tier).toBe('adapted');
+    expect(now - reached).toBeGreaterThanOrEqual(STRUGGLE_MS);
+  });
+
+  it('never touches the resolution when the visitor has locked it', () => {
+    const c = desktop();
+    c.lockQuality(true);
+    run(c, 0, 120, 90, 90);
+    expect(c.level.tier).toBe('max');
     expect(c.level.fps).toBe(30);
   });
 
+  it('goes back to native resolution when it is locked later', () => {
+    const c = desktop();
+    run(c, 0, 60, 90, 90);
+    expect(c.level.tier).toBe('adapted');
+    expect(c.lockQuality(true)).toBe(true);
+    expect(c.level.tier).toBe('max');
+  });
+
   it('ignores a slow display when the GPU is idle', () => {
-    const c = createQualityController(1, 0, true);
-    expect(run(c, 0, 30, 5, 1000 / 50)).toEqual([]);
+    expect(run(desktop(), 0, 30, 5, 1000 / 50)).toEqual([]);
   });
 
   it('works from frame intervals alone where there is no GPU timer', () => {
-    expect(run(createQualityController(1, 0, true), 0, 20, NaN, 33)).toContain(2);
-    expect(run(createQualityController(1, 0, true), 0, 20, NaN, frame60)).toEqual([0]);
+    expect(run(desktop(), 0, 20, NaN, 33)).toContain(1);
+    expect(run(desktop(), 0, 20, NaN, frame60)).toEqual([]);
   });
 
   it('waits longer each time before retrying a level that failed', () => {
-    const c = createQualityController(1, 1, true);
+    const c = desktop();
     let now = 0;
     const failAndRecover = (): number => {
-      now += run(c, now, 6, 30, 30).length >= 0 ? 6000 : 0;
+      run(c, now, 6, 20, 20);
+      now += 6000;
       const start = now;
-      while (c.index > 1 && now - start < 300_000) {
-        run(c, now, 1, 4, frame60);
+      while (c.index > 0 && now - start < 300_000) {
+        run(c, now, 1, 4, 1000 / c.level.fps);
         now += 1000;
       }
       return now - start;
@@ -85,13 +124,12 @@ describe('quality controller', () => {
   });
 
   it('does nothing when switched off', () => {
-    const c = createQualityController(1, 0, false);
-    expect(run(c, 0, 30, 90, 90)).toEqual([]);
+    expect(run(desktop(false), 0, 30, 90, 90)).toEqual([]);
   });
 
   it("honours the visitor's cap", () => {
-    expect(effectiveFps(QUALITY_LADDER[0]!, null)).toBe(60);
-    expect(effectiveFps(QUALITY_LADDER[0]!, 30)).toBe(30);
-    expect(effectiveFps(QUALITY_LADDER[4]!, 60)).toBe(30);
+    expect(effectiveFps(DESKTOP_LADDER[0]!, null)).toBe(60);
+    expect(effectiveFps(DESKTOP_LADDER[0]!, 30)).toBe(30);
+    expect(effectiveFps(DESKTOP_LADDER[2]!, 60)).toBe(30);
   });
 });

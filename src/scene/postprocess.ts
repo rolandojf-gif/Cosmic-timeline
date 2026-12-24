@@ -56,7 +56,7 @@ export interface PostProcess {
   readonly scene: WebGLRenderTarget;
   resize(width: number, height: number): void;
   /** Reads `scene`, writes the canvas. */
-  render(state: Pick<VisualState, 'bloomStrength' | 'bloomThreshold' | 'saturation' | 'vignette'>, bloom: boolean, reading: ReadingState): void;
+  render(state: Pick<VisualState, 'exposure' | 'bloomStrength' | 'saturation' | 'vignette'>, bloom: boolean, reading: ReadingState): void;
   dispose(): void;
 }
 
@@ -70,7 +70,7 @@ export function createPostProcess(renderer: WebGLRenderer, levels: number): Post
 
   const pass = (fragmentShader: string, uniforms: Record<string, IUniform>): ShaderMaterial =>
     new ShaderMaterial({ glslVersion: GLSL3, defines: { READING_BLOCKS }, depthTest: false, depthWrite: false, vertexShader: SCREEN_VERTEX, fragmentShader, uniforms });
-  const prefilter = pass(BLOOM_PREFILTER_FRAGMENT, { uSource: { value: null }, uTexel: { value: new Vector2() }, uThreshold: { value: 1 } });
+  const prefilter = pass(BLOOM_PREFILTER_FRAGMENT, { uSource: { value: null }, uTexel: { value: new Vector2() } });
   const shrink = pass(BLOOM_DOWN_FRAGMENT, { uSource: { value: null }, uTexel: { value: new Vector2() } });
   const grow = pass(BLOOM_UP_FRAGMENT, { uSource: { value: null }, uLarger: { value: null }, uTexel: { value: new Vector2() }, uSpread: { value: 0.78 } });
   const measure = pass(AVERAGE_FRAGMENT, { uSource: { value: scene.texture }, uCell: { value: new Vector2(1 / AVERAGE_WIDTH, 1 / AVERAGE_HEIGHT) } });
@@ -78,6 +78,7 @@ export function createPostProcess(renderer: WebGLRenderer, levels: number): Post
     uScene: { value: scene.texture },
     uBloom: { value: null },
     uBloomStrength: { value: 0 },
+    uExposure: { value: 1 },
     uSaturation: { value: 1 },
     uVignette: { value: 0 },
     uText: { value: Array.from({ length: READING_BLOCKS }, () => new Vector4()) },
@@ -116,7 +117,6 @@ export function createPostProcess(renderer: WebGLRenderer, levels: number): Post
       const strength = bloom ? state.bloomStrength : 0;
       if (strength > 0) {
         from(prefilter, scene);
-        prefilter.uniforms.uThreshold!.value = state.bloomThreshold;
         draw(prefilter, down[0]!);
         for (let i = 1; i < down.length; i++) {
           from(shrink, down[i - 1]!);
@@ -133,6 +133,7 @@ export function createPostProcess(renderer: WebGLRenderer, levels: number): Post
       }
       if (reading.strength > 0) draw(measure, average);
       composite.uniforms.uBloomStrength!.value = strength;
+      composite.uniforms.uExposure!.value = state.exposure;
       composite.uniforms.uSaturation!.value = state.saturation;
       composite.uniforms.uVignette!.value = state.vignette;
       const aspect = scene.width / scene.height;

@@ -14,14 +14,14 @@ import { createGalaxyLayer } from './galaxyLayer';
 import { MILKY_WAY_INDEX } from './galaxyField';
 import { createGpuFrameTimer } from './gpuTimer';
 import { createLocalView } from './localView';
-import { createMatterLayer, type PointLayer } from './matterLayer';
+import { createMatterLayer, type MatterLayer, type PointLayer } from './matterLayer';
+import { createMediumLayer, noiseTexture } from './mediumLayer';
 import { tileableNoise } from './noise3d';
 import { createPointerField } from './pointerField';
 import { READING_BLOCKS, createPostProcess, type ReadingBlock, type ReadingState } from './postprocess';
-import { createQualityController, effectiveFps, pixelRatioFor, startLevel } from './qualityTiers';
+import { createQualityController, effectiveFps, ladderFor, pixelRatioFor, startLevel } from './qualityTiers';
 import { benchRequested, type SceneBench } from './sceneBench';
-import { DRIFT_SECONDS, PARTICLES_DESKTOP, PARTICLES_MOBILE, type VisualState } from './visualMap';
-import { createVolumeLayer, noiseTexture } from './volumeLayer';
+import { COPIES_DESKTOP, COPIES_MOBILE, DRIFT_SECONDS, FIELD_DESKTOP, FIELD_MOBILE, type VisualState } from './visualMap';
 
 const BOX = 200; // Mpc/h
 const NOISE_SIZE = 64;
@@ -29,6 +29,8 @@ const WIDE_FROM_PX = 900;
 const WIDE_SHIFT = 0.1;
 /** motion: glide of the observer, in box units per second. */
 const DRIFT = new Vector3(0.00024, 0.00012, 0.00018);
+/** motion: the abstract media are coarser than the web and need a faster glide. */
+const MEDIUM_PACE = 12;
 /** From the richest peak to the resting observer, in box units. */
 const OBSERVER_OFFSET = new Vector3(0.17, 0.08, 0.14);
 /** The view rests a little to the side of the peak. */
@@ -45,6 +47,8 @@ export interface SceneOptions {
   readonly mobile: boolean;
   /** Frame-rate cap chosen by the visitor; null leaves it to the quality level. */
   readonly fpsCap?: SceneFpsCap | null;
+  /** Full quality whatever the frame rate. */
+  readonly lockQuality?: boolean;
   readonly fpsLabels: () => { fpsPaused: string; gpuUnavailable: string };
   readonly onFpsChange?: (cap: SceneFpsCap, automatic: boolean) => void;
   readonly onTargetScreenPos?: (pos: { x: number; y: number; visible: boolean }) => void;
@@ -62,6 +66,8 @@ export interface ParticleScene {
   /** Where the interface has text, so that the image stays quiet behind it. */
   setReadingBlocks(blocks: readonly ReadingBlock[], visible: boolean): void;
   setFpsCap(fps: SceneFpsCap | 'auto'): void;
+  /** Full quality whatever the frame rate, or resolution as the last thing to give way. */
+  setQualityLock(locked: boolean): void;
   setImmersive(hidden: boolean): void;
   /** Follows prefers-reduced-motion while the page is open. */
   setReducedMotion(reduced: boolean): void;
@@ -92,19 +98,21 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   const camera = new PerspectiveCamera(DEFAULT_FOV, 1, 0.05, 400);
   const restObserver = new Vector3(0.5, 0.5, 0.5);
   const observer = restObserver.clone();
+  /** How far the observer has moved through the abstract media. */
+  const travelled = new Vector3();
   const lookDirection = OBSERVER_OFFSET.clone().normalize().negate().add(LOOK_ASIDE).normalize();
   const restOrientation = new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1), lookDirection);
   const toRestFrame = restOrientation.clone().invert();
 
   // --- Layers.
   const scene = new Scene();
-  const noise = noiseTexture(tileableNoise(NOISE_SIZE), tileableNoise(NOISE_SIZE, 11, [4, 8], [0.7, 0.3]), NOISE_SIZE);
-  const volume = createVolumeLayer(renderer, noise);
-  scene.add(volume.quad);
+  const noise = noiseTexture(tileableNoise(NOISE_SIZE), tileableNoise(NOISE_SIZE, 11, [8], [1]), NOISE_SIZE);
+  const medium = createMediumLayer(renderer, noise);
+  scene.add(medium.group);
   const localView = createLocalView(noise, restOrientation, BOX);
   scene.add(localView.group);
   const post = createPostProcess(renderer, options.mobile ? 3 : 6);
-  let matter: PointLayer | null = null;
+  let matter: MatterLayer | null = null;
   let galaxies: PointLayer | null = null;
   let markedOrigin: Vector3 | null = null;
   const markedPsi = new Vector3();
@@ -142,8 +150,9 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   const diagnostics = diagnosticsFromUrl(search);
   const benchMode = benchRequested(search);
   const pinned = benchMode || diagnostics.size > 0 || new URLSearchParams(search).has('tier');
-  const best = startLevel(options.mobile, options.mobile ? '' : '?tier=high');
-  const quality = createQualityController(startLevel(options.mobile, search), best, !pinned);
+  const ladder = ladderFor(options.mobile);
+  const quality = createQualityController(ladder, startLevel(ladder, search), !pinned);
+  if (options.lockQuality) quality.lockQuality(true);
   let fpsCap: SceneFpsCap | null = options.fpsCap ?? null;
   const fps = (): SceneFpsCap => effectiveFps(quality.level, fpsCap);
   const reportFps = (): void => options.onFpsChange?.(fps(), fpsCap === null);
@@ -176,10 +185,10 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
 
   function resize(): void {
     const { width, height } = size();
-    renderer.setPixelRatio(pixelRatioFor(quality.level, width, height, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(pixelRatioFor(quality.level, window.devicePixelRatio || 1));
     renderer.setSize(width, height, false);
     post.resize(canvas.width, canvas.height);
-    volume.resize(canvas.width, canvas.height, quality.level.volumeDivisor);
+    matter?.resize(canvas.width, canvas.height);
     updateProjection();
     wake();
   }
@@ -194,6 +203,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     }
     scratch.e.set(rig.pitch + pointer.pitch, rig.yaw + pointer.yaw, 0, 'YXZ');
     camera.quaternion.copy(restOrientation).multiply(scratch.q.setFromEuler(scratch.e));
+    travelled.copy(DRIFT).multiplyScalar(MEDIUM_PACE * clock).add(rig.pan);
     observer.copy(restObserver).addScaledVector(DRIFT, clock);
     if (markedOrigin) {
       scratch.a.copy(markedOrigin).addScaledVector(markedPsi, state.growthD);
@@ -211,15 +221,15 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       scratch.b.set(mark.x, mark.y, 0.5).unproject(camera).sub(camera.position).normalize();
       (trail[i] ??= new Vector4()).set(scratch.b.x, scratch.b.y, scratch.b.z, mark.strength);
     });
-    volume.setTrail(trail);
-    volume.update(state, camera, observer, clock, reducedMotion ? 0 : 1);
-    matter?.update(state, observer, projection);
-    galaxies?.update(state, observer, projection);
-    volume.quad.visible = !diagnostics.has('novolume');
+    medium.setTrail(trail);
+    medium.update(state, camera, observer, travelled, clock, reducedMotion ? 0 : 1);
+    matter?.update(state, observer, projection, camera);
+    galaxies?.update(state, observer, projection, camera);
+    medium.group.visible = !diagnostics.has('novolume');
     if (matter && diagnostics.has('nomatter')) matter.points.visible = false;
     if (galaxies && diagnostics.has('nogalaxies')) galaxies.points.visible = false;
 
-    if (volume.quad.visible) volume.render();
+    matter?.render(renderer, camera);
     renderer.setRenderTarget(post.scene);
     renderer.render(scene, camera);
     post.render(state, !diagnostics.has('nobloom'), reading);
@@ -308,7 +318,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
         `${Math.round((frames * 1000) / duration)} fps · ${(duration / frames).toFixed(1)} ms · ${
           gpuTimer.available ? (Number.isNaN(gpuMs) ? 'GPU …' : `GPU ${gpuMs.toFixed(1)} ms`) : options.fpsLabels().gpuUnavailable
         }`,
-        `${canvas.width}×${canvas.height} px · ${quality.level.tier} 1/${quality.level.volumeDivisor}`,
+        `${canvas.width}×${canvas.height} px · ${quality.level.tier} · ${((matter?.drawn ?? 0) / 1e6).toFixed(2)} M`,
         ...[...diagnostics],
       ].join('\n'),
     );
@@ -337,6 +347,15 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     restartSampling();
   }
 
+  /** Compiles every shader before its first use, which would otherwise stall a transition. */
+  function warmUp(): void {
+    // Programs depend on the target they draw to.
+    renderer.setRenderTarget(post.scene);
+    renderer.compile(scene, camera);
+    renderer.setRenderTarget(null);
+  }
+  warmUp();
+
   // --- The cosmic web arrives from its worker in pieces.
   function addMatter(field: MatterField): void {
     const { galaxies: g } = field;
@@ -348,9 +367,11 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     wrapUnit(restObserver);
     markedOrigin = new Vector3().fromArray(g.origin, 3 * MILKY_WAY_INDEX);
     markedPsi.fromArray(g.psi, 3 * MILKY_WAY_INDEX);
-    matter = createMatterLayer(field.particles, BOX);
+    matter = createMatterLayer(field.particles, BOX, options.mobile ? COPIES_MOBILE : COPIES_DESKTOP);
+    matter.resize(canvas.width, canvas.height);
     galaxies = createGalaxyLayer(g, BOX);
     scene.add(matter.points, galaxies.points);
+    warmUp();
   }
   const abort = new AbortController();
   options.onWebStateChange?.('loading');
@@ -364,8 +385,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
         ns: PLANCK2018.ns,
         sigma8: PLANCK2018.sigma8,
       },
-      options: { n: options.mobile ? 64 : 128, boxMpcH: BOX, smoothingMpcH: 2.5, seed: 11 },
-      particles: options.mobile ? PARTICLES_MOBILE : PARTICLES_DESKTOP,
+      options: { n: options.mobile ? FIELD_MOBILE : FIELD_DESKTOP, boxMpcH: BOX, smoothingMpcH: 2.5, seed: 11 },
       dFirstStars: options.stateAt(0).dFirstStars,
     },
     {
@@ -375,7 +395,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
         schedule();
       },
       onDensity: (density) => {
-        volume.addDensity(density);
+        medium.addDensity(density);
         schedule();
       },
     },
@@ -480,6 +500,12 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       restartSampling();
       wake();
     },
+    setQualityLock(locked) {
+      if (quality.lockQuality(locked)) {
+        resize();
+        reportFps();
+      }
+    },
     toggleTargetFocus() {
       if (rig.focused || !markedOrigin || localView.target.lengthSq() === 0) {
         rig.recenter();
@@ -502,7 +528,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
       window.removeEventListener('resize', resize);
       overlay.dispose();
       localView.dispose();
-      volume.dispose();
+      medium.dispose();
       matter?.dispose();
       galaxies?.dispose();
       noise.dispose();

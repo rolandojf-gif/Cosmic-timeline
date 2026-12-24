@@ -25,7 +25,7 @@ describe('licence line figures', () => {
   it('quotes the transition time, the particle counts and the Draper point', () => {
     const vars = licenceVars('es', MESSAGES.es, growth);
     expect(vars.transitions.duration).toBe('1,75 s');
-    expect(vars.density).toEqual({ desktop: '524.000', mobile: '131.000' });
+    expect(vars.density).toEqual({ desktop: '8,39 × 10⁶', mobile: '524.000' });
     expect(vars.brightness).toEqual({ draper: '798', celsius: '525' });
     expect(vars.separation.range).toBe('2,02 mil billones de');
     expect(vars.cmbContrast).toEqual({ exaggeration: '10.000', fraction: '1 × 10⁻⁵', microkelvin: '30' });

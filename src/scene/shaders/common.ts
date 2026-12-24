@@ -13,12 +13,7 @@ export const SCREEN_VERTEX = /* glsl */ `
   }
 `;
 
-/** 4 × 4 ordered dither (Bayer 1973): sixteen even levels that a 4 × 4 box removes exactly. */
+/** Interleaved gradient noise (Jimenez 2014): even, fine and without clumps. */
 export const DITHER = /* glsl */ `
-  float dither(vec2 pixel) {
-    ivec2 p = ivec2(pixel) & 3;
-    int x = p.x ^ p.y;
-    int rank = ((x & 1) << 3) | ((p.y & 1) << 2) | (x & 2) | ((p.y & 2) >> 1);
-    return (float(rank) + 0.5) / 16.0;
-  }
+  float dither(vec2 pixel) { return fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715)))); }
 `;

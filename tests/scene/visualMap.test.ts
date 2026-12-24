@@ -11,7 +11,7 @@ import {
   gevToKelvin,
 } from '../../src/physics';
 import { blackbodySrgb } from '../../src/scene/blackbody';
-import { GLOW_AT_ELECTROWEAK, SPECULATIVE_COLOUR, createVisualMap, needsCosmicWeb, type VisualState } from '../../src/scene/visualMap';
+import { FOG_LEAD, REHEAT_FLASH, REHEAT_LIT_AT, createVisualMap, needsCosmicWeb, type MediumId, type VisualState } from '../../src/scene/visualMap';
 import { EPOCHS, resolveEpochs } from '../../src/timeline';
 
 const cosmology = createCosmology();
@@ -28,35 +28,45 @@ describe('visual map', () => {
     for (const id of ['planck', 'inflation']) {
       const s = state(id);
       expect(s.speculative).toBe(true);
-      expect(s.colour).toEqual(SPECULATIVE_COLOUR);
       expect([s.growthD, s.gasLevel, s.cmbLevel, s.matterLevel, s.galaxiesVisible]).toEqual([0, 0, 0, 0, 0]);
       expect(needsCosmicWeb(s)).toBe(false);
     }
   });
 
-  it('stretches the Planck grain until inflation leaves it smooth, then lights the whole field', () => {
-    const planck = state('planck');
-    const smooth = map.visualState(9e-33);
-    expect(planck.grain).toBeGreaterThan(0.7);
-    expect(planck.shimmer).toBeGreaterThan(0.8);
-    expect(state('inflation').grain).toBeLessThan(planck.grain);
-    expect(state('inflation').grainScale).toBeLessThan(planck.grainScale);
-    expect(smooth.grain).toBeLessThan(0.25);
-    expect(smooth.grainScale).toBeLessThan(0);
+  it('gives each speculative stop its own medium, one flowing into the next', () => {
+    expect(state('planck').media).toMatchObject({ foam: 1, sheets: 0, ignition: 0, plasma: 0 });
+    expect(state('planck').stretch).toBe(0);
+    expect(state('inflation').media).toMatchObject({ sheets: 1, ignition: 0, plasma: 0 });
+    // Inflation pulls the foam out before the sheets replace it.
+    expect(map.visualState(1e-38).stretch).toBeGreaterThan(state('planck').stretch);
+    expect(map.visualState(9e-34).sheetCalm).toBeGreaterThan(state('inflation').sheetCalm);
 
-    // Reheating: brighter than anything before or after, opaque and even.
-    const reheating = map.visualState(1e-30);
-    expect(reheating.speculative).toBe(true);
-    expect(reheating.intensity).toBeGreaterThan(state('quarks').intensity * 1.8);
-    expect(reheating.haze).toBe(1);
-    expect(reheating.grain).toBeLessThan(0.25);
+    // Reheating: brighter than anything before or after.
+    const peak = map.visualState(10 ** -31);
+    expect(peak.speculative).toBe(true);
+    expect(peak.media.ignition).toBe(1);
+    expect(peak.ignite).toBe(1);
+    expect(peak.flash).toBeCloseTo(REHEAT_FLASH, 6);
   });
 
-  it('keeps the speculative tier free of violet', () => {
-    for (const id of ['planck', 'inflation']) {
-      const [r, g, b] = state(id).colour;
-      expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(0.1);
-      expect(g).toBeGreaterThanOrEqual(r);
+  it('always covers the opaque universe with some medium', () => {
+    const opaque: MediumId[] = ['foam', 'sheets', 'ignition', 'plasma', 'firstLight'];
+    for (let lg = -43.3; lg < Math.log10(at('recombination')); lg += 0.05) {
+      const { media } = map.visualState(10 ** lg);
+      expect(Math.max(...opaque.map((id) => media[id])), `10^${lg} s`).toBe(1);
+    }
+  });
+
+  it('moves every parameter gradually along the whole timeline', () => {
+    // A step of a six-hundredth of a decade, anywhere, may not show as a jump.
+    // It ends at the Solar System: from there to the Earth is a thousandth of a
+    // decade, which the approach (tested below) crosses in one transition.
+    const keys = ['stretch', 'sheetCalm', 'ignite', 'flash', 'intensity', 'confined', 'calm', 'sparks', 'fog', 'gasLevel', 'exposure', 'bloomStrength', 'saturation'] as const;
+    let previous = map.visualState(10 ** -43.3);
+    for (let lg = -43.3; lg < Math.log10(at('solarSystem')); lg += 1 / 600) {
+      const s = map.visualState(10 ** lg);
+      for (const key of keys) expect(Math.abs(s[key] - previous[key]), `${key} at 10^${lg} s`).toBeLessThan(0.12);
+      previous = s;
     }
   });
 
@@ -65,27 +75,27 @@ describe('visual map', () => {
     const after = map.visualState(tEW);
     expect(before.speculative).toBe(true);
     expect(after.speculative).toBe(false);
-    expect(after.intensity).toBeCloseTo(GLOW_AT_ELECTROWEAK, 6);
-    for (const key of ['intensity', 'grain', 'grainScale', 'shimmer', 'spark', 'haze'] as const) {
+    expect(before.media).toEqual(after.media);
+    for (const key of ['intensity', 'flash', 'confined', 'calm', 'sparks', 'fog', 'exposure', 'bloomStrength', 'saturation'] as const) {
       expect(Math.abs(before[key] - after[key]), key).toBeLessThan(0.02);
     }
+    before.colour.forEach((v, i) => expect(v).toBeCloseTo(after.colour[i]!, 6));
   });
 
-  it('calms the opaque plasma with temperature alone: no step at the QCD crossover', () => {
+  it('confines and calms the plasma with temperature: no step at the QCD crossover', () => {
     const [quarks, hadrons, nuclei] = [state('quarks'), state('hadrons'), state('nucleosynthesis')];
-    for (const key of ['intensity', 'grain', 'shimmer', 'spark'] as const) {
-      expect(quarks[key], key).toBeGreaterThan(hadrons[key]);
-      expect(hadrons[key], key).toBeGreaterThan(nuclei[key]);
-    }
-    expect(nuclei.spark).toBeLessThan(0.02);
+    expect([quarks.confined, hadrons.confined, nuclei.confined]).toEqual([0, 1, 1]);
+    expect([quarks.calm, hadrons.calm, nuclei.calm]).toEqual([0, 0, 1]);
+    expect(nuclei.sparks).toBe(1);
+    expect(hadrons.sparks).toBeLessThan(0.02);
     const tQcd = at('hadrons');
-    for (const key of ['intensity', 'grain', 'shimmer', 'spark'] as const) {
+    for (const key of ['intensity', 'confined', 'calm', 'sparks'] as const) {
       expect(Math.abs(map.visualState(tQcd * 0.99)[key] - map.visualState(tQcd * 1.01)[key]), key).toBeLessThan(0.005);
     }
   });
 
-  it('leaves the black-body hue alone while the plasma is opaque', () => {
-    for (const id of ['quarks', 'hadrons', 'nucleosynthesis']) expect(state(id).saturation).toBe(1);
+  it('gives the plasma stops the hue of the black body', () => {
+    for (const id of ['quarks', 'hadrons', 'nucleosynthesis']) expect(state(id).colour).toEqual(blackbodySrgb(1e6));
   });
 
   it('distinguishes reionization (50% ionized, peak bubbles) from firstStars and milkyWay (~98% ionized)', () => {
@@ -124,15 +134,15 @@ describe('visual map', () => {
   });
 
   it('is opaque until last scattering and transparent well after it', () => {
-    expect(map.visualState(tLast * 0.94).haze).toBe(1);
-    // Just before the stop the uniform glow thins, but only onto the surface of
-    // last scattering, which is itself opaque: no gas, point or galaxy shows.
-    for (const share of [0.96, 0.98, 0.999]) {
+    expect(map.visualState(tLast * 0.86).fog).toBe(1);
+    // Just before the stop the fog tears, but only onto the surface of last
+    // scattering, which is itself opaque: no gas, point or galaxy shows.
+    for (const share of [0.9, 0.96, 0.98, 0.999]) {
       const s = map.visualState(tLast * share);
-      expect([s.gasLevel, s.matterLevel, s.galaxiesVisible]).toEqual([0, 0, 0]);
-      expect(s.haze + s.cmbLevel).toBeGreaterThan(0.8);
+      expect([s.media.gas, s.gasLevel, s.matterLevel, s.galaxiesVisible]).toEqual([0, 0, 0, 0]);
+      expect(Math.max(s.media.plasma, s.media.firstLight)).toBe(1);
     }
-    expect(state('darkAges').haze).toBe(0);
+    expect(state('darkAges').fog).toBe(0);
   });
 
   it('switches the radiation glow off below the Draper point and hands over to the neutral gas', () => {
@@ -150,7 +160,7 @@ describe('visual map', () => {
   it('only ever passes finite, small dimensionless values', () => {
     for (const t of sweep(300)) {
       const s = map.visualState(t);
-      for (const v of [s.haze, s.shimmer, s.spark, s.cmbLevel, s.growthD, s.matterSoft, s.ionizedFraction, s.reionBubbles, s.galaxiesVisible, ...s.colour]) {
+      for (const v of [...Object.values(s.media), s.stretch, s.sheetCalm, s.ignite, s.confined, s.calm, s.sparks, s.fog, s.cmbLevel, s.growthD, s.matterSoft, s.ionizedFraction, s.reionBubbles, s.galaxiesVisible, ...s.colour]) {
         expect(v, `t = ${t}`).toBeGreaterThanOrEqual(0);
         expect(v, `t = ${t}`).toBeLessThanOrEqual(1);
       }
@@ -186,16 +196,19 @@ describe('illustrative structure at the stops', () => {
 });
 
 describe('milestone visibility', () => {
-  it('reveals the patches of last scattering in the final five percent before their stop', () => {
+  it('tears the fog open just before last scattering', () => {
     const anchor = at('recombination');
-    expect(map.visualState(anchor * 0.949).cmbLevel).toBe(0);
-    expect(map.visualState(anchor * 0.975).cmbLevel).toBeGreaterThan(0);
-    expect(state('recombination').cmbLevel).toBeGreaterThan(map.visualState(anchor * 0.975).cmbLevel);
+    expect(map.visualState(anchor * (1 - FOG_LEAD - 0.001)).media.firstLight).toBe(0);
+    expect(map.visualState(anchor * (1 - FOG_LEAD / 2)).fog).toBeLessThan(1);
+    expect(state('recombination').fog).toBeLessThan(map.visualState(anchor * (1 - FOG_LEAD / 2)).fog);
+    expect(map.visualState(anchor * 1.2).fog).toBeLessThan(state('recombination').fog);
+    expect(state('recombination').cmbLevel).toBeGreaterThan(0.95);
   });
 
-  it('peaks at the actual reheating milestone', () => {
-    expect(map.visualState(9.4e-33).intensity).toBeLessThan(0.2);
-    expect(map.visualState(1e-32).intensity).toBeGreaterThan(1);
+  it('lights the whole field at the actual reheating milestone', () => {
+    expect(REHEAT_LIT_AT).toBeCloseTo(-32, 12);
+    expect(map.visualState(4e-33).ignite).toBe(0);
+    expect(map.visualState(1e-32).ignite).toBeCloseTo(1, 6);
   });
 
   it('keeps points and galaxies off until the exact ignition frame', () => {
@@ -214,7 +227,7 @@ describe('milestone visibility', () => {
       expect(Math.abs(before[key] - after[key]), key).toBeLessThan(0.03);
     }
     for (const tone of ['low', 'mid', 'high'] as const) {
-      after.palette[tone].forEach((v, i) => expect(Math.abs(v - before.palette[tone][i]!)).toBeLessThan(0.01));
+      after.gasPalette[tone].forEach((v, i) => expect(Math.abs(v - before.gasPalette[tone][i]!)).toBeLessThan(0.01));
     }
   });
 

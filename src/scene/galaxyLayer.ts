@@ -21,6 +21,7 @@ export function createGalaxyLayer(field: GalaxyField, boxMpcH: number): PointLay
     fragmentShader: GALAXIES_FRAGMENT,
     uniforms: {
       uD: { value: 0 },
+      uDFirst: { value: 1 },
       uBoost: { value: field.boost },
       uBox: { value: boxMpcH },
       uProj: { value: 1 },
@@ -36,6 +37,7 @@ export function createGalaxyLayer(field: GalaxyField, boxMpcH: number): PointLay
     update(state, observer, projection) {
       points.visible = state.galaxiesVisible > 0;
       if (!points.visible) return;
+      material.uniforms.uDFirst!.value = state.dFirstStars;
       material.uniforms.uD!.value = state.growthD;
       material.uniforms.uProj!.value = projection;
       material.uniforms.uVisible!.value = state.galaxiesVisible;

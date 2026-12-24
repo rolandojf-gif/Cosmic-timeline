@@ -14,7 +14,7 @@ import {
   COLOUR_SATURATION_K,
   DRIFT_SECONDS,
   LOCAL_APPROACH_SHARE,
-  FEATURE_LEAD,
+  FOG_LEAD,
   PARTICLES_DESKTOP,
   PARTICLES_MOBILE,
   TRANSITION_SECONDS,
@@ -31,7 +31,7 @@ export function licenceVars(locale: Locale, m: Messages, growth: number): Licenc
     controlScale: { equalShare: formatPercent(DEFAULT_EQUAL_SHARE, locale) },
     colour: { saturation: count(COLOUR_SATURATION_K) },
     brightness: { draper: formatNumber(DRAPER_POINT_K, locale), celsius: formatCelsius(DRAPER_POINT_K, locale) },
-    haze: { zStar: formatNumber(PLANCK2018_DERIVED.zStar.value, locale) },
+    haze: { zStar: formatNumber(PLANCK2018_DERIVED.zStar.value, locale), lead: formatPercent(FOG_LEAD, locale) },
     plasma: {},
     cmbContrast: {
       exaggeration: formatNumber(CMB_CONTRAST_EXAGGERATION, locale),
@@ -48,7 +48,6 @@ export function licenceVars(locale: Locale, m: Messages, growth: number): Licenc
     pointer: {},
     transitions: {
       duration: formatDuration(TRANSITION_SECONDS, locale, m.units),
-      lead: formatPercent(FEATURE_LEAD, locale),
       discLead: formatPercent(LOCAL_APPROACH_SHARE, locale),
     },
     grading: {},

@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const require = createRequire(process.env.PLAYWRIGHT_PATH ?? '/opt/node22/lib/node_modules/');
 const { chromium } = require('playwright');
-const { W = '1920', H = '1080', DPR = '1', TIER = 'high', PORT = '5174', FORMAT = 'png', QUALITY = '0.9', NAMES = 'numbered' } = process.env;
+const { W = '1920', H = '1080', DPR = '1', TIER = 'max', PORT = '5174', FORMAT = 'png', QUALITY = '0.9', NAMES = 'numbered' } = process.env;
 const [out = 'captures', wanted = 'all', seconds = '0'] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 

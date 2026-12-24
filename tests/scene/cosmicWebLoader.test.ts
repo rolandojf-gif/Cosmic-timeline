@@ -4,6 +4,7 @@ import { loadCosmicWeb } from '../../src/scene/cosmicWebLoader';
 import type { CosmicWebRequest, MatterField } from '../../src/scene/cosmicWebBuild';
 import { DENSITY_PAIRS, type DensityPair } from '../../src/scene/densityVolume';
 import { MILKY_WAY_INDEX } from '../../src/scene/galaxyField';
+import { BLOCK } from '../../src/scene/particleField';
 
 const n = 16;
 const request: CosmicWebRequest = {
@@ -16,7 +17,6 @@ const request: CosmicWebRequest = {
     sigma8: PLANCK2018.sigma8,
   },
   options: { n, boxMpcH: 200, smoothingMpcH: 2.5, seed: 11 },
-  particles: n ** 3 / 4,
   dFirstStars: 0.049,
 };
 
@@ -36,7 +36,8 @@ describe('loadCosmicWeb', () => {
       },
     });
     expect(order).toEqual(['matter', ...Array.from({ length: DENSITY_PAIRS }, (_, i) => `density${i}`)]);
-    expect(matter!.particles.origin).toHaveLength(4 * matter!.particles.count);
+    expect(matter!.particles.psi).toHaveLength(4 * n ** 3);
+    expect(matter!.particles.spheres).toHaveLength(4 * (n / BLOCK) ** 3);
     expect(matter!.galaxies.origin).toHaveLength(3 * matter!.galaxies.count);
     for (const v of volumes) expect(v.data).toHaveLength(2 * n ** 3);
   });
