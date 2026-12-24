@@ -8,13 +8,13 @@
 // - speculative: above the electroweak crossover (inflation, Planck epoch).
 //   The model is not used there and no physical values are shown.
 
-/** Electroweak crossover temperature [GeV] (D'Onofrio & Rummukainen 2016, PRD 93, 025003). */
+/** Electroweak crossover temperature [GeV] (D'Onofrio & Rummukainen 2016, PRD 93, 025003; 159.5 ± 1.5 GeV ≈ 1.851e15 K). */
 export const ELECTROWEAK_CROSSOVER_GEV = 159.5;
 
 /** Neutron–proton freeze-out scale [GeV] (PDG Review of Particle Physics, BBN review). */
 export const NEUTRON_FREEZE_OUT_GEV = 1e-3;
 
-/** QCD chiral crossover temperature [GeV] (HotQCD 2019, PLB 795, 15). */
+/** QCD chiral crossover temperature [GeV] (HotQCD 2019, PLB 795, 15; smooth analytic crossover at near-zero chemical potential, 156.5 ± 1.5 MeV). */
 export const QCD_CROSSOVER_GEV = 0.1565;
 
 export type Tier = 'speculative' | 'extrapolated' | 'observed';

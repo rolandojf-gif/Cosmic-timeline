@@ -8,14 +8,19 @@ import { el } from './dom';
 export interface LicenseLine {
   readonly element: HTMLElement;
   close(): boolean;
+  toggle(): boolean;
   update(m: Messages, vars: Readonly<Record<LicenceId, Readonly<Record<string, string>>>>): void;
 }
 
-export function createLicenseLine(): LicenseLine {
+export function createLicenseLine(onToggle?: (open: boolean) => void): LicenseLine {
   const summary = el('summary', {});
   const body = el('div', { class: 'licences-body', tabindex: '0' });
   const details = el('details', {}, summary, body);
   const element = el('footer', { class: 'licences' }, details);
+
+  details.addEventListener('toggle', () => {
+    onToggle?.(details.open);
+  });
 
   return {
     element,
@@ -24,6 +29,15 @@ export function createLicenseLine(): LicenseLine {
       details.open = false;
       body.scrollTop = 0;
       return true;
+    },
+    toggle() {
+      details.open = !details.open;
+      if (details.open) {
+        body.scrollTop = 0;
+        details.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        body.focus({ preventScroll: true });
+      }
+      return details.open;
     },
     update(m, vars) {
       summary.textContent = m.licences.heading;

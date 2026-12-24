@@ -188,14 +188,17 @@ describe('radius of the region we observe today', () => {
     }
   });
 
-  it('lists the observed galaxies inside the first-stars epoch', () => {
-    const view = panelView(context, at('firstStars'), 'en', MESSAGES.en);
-    expect(view.landmarks).toHaveLength(2);
-    expect(view.landmarks[0]!.text).toContain('MoM-z14 (z = 14.4');
+  it('keeps firstStars free of out-of-interval observed galaxies and lists them inside reionization', () => {
+    const starsView = panelView(context, at('firstStars'), 'en', MESSAGES.en);
+    expect(starsView.landmarks).toHaveLength(0);
+
+    const reionView = panelView(context, at('reionization'), 'en', MESSAGES.en);
+    expect(reionView.landmarks).toHaveLength(2);
+    expect(reionView.landmarks[0]!.text).toContain('MoM-z14 (z = 14.4');
   });
 
   it('cites each observed galaxy with its own source, not the epoch source', () => {
-    const view = panelView(context, at('firstStars'), 'en', MESSAGES.en);
+    const view = panelView(context, at('reionization'), 'en', MESSAGES.en);
     expect(view.landmarks.map((l) => l.sources.map((s) => s.url))).toEqual([
       ['https://arxiv.org/abs/2505.11263'],
       ['https://doi.org/10.1038/s41586-024-07860-9'],
@@ -224,12 +227,14 @@ describe('radius of the region we observe today', () => {
     const viewPlanck = panelView(context, at('planck'), 'es', MESSAGES.es);
     expect(viewPlanck.speculative).not.toBeNull();
     expect(viewPlanck.speculative!.badge).toBe('Frontera de la física teórica');
-    expect(viewPlanck.speculative!.state).toContain('Espuma cuántica');
+    expect(viewPlanck.speculative!.state).toContain('no existe aún una teoría confirmada de gravedad cuántica');
+    expect(viewPlanck.speculative!.temperature).toContain('escala dimensional');
 
     const viewReheat = panelView(context, 5.23e-31, 'es', MESSAGES.es);
     expect(viewReheat.speculative).not.toBeNull();
-    expect(viewReheat.speculative!.state).toContain('Ignición térmica');
-    expect(viewReheat.speculative!.temperature).toContain('1 × 10²⁷ K');
+    expect(viewReheat.speculative!.state).toContain('Termalización homogénea');
+    expect(viewReheat.speculative!.temperature).not.toContain('1 × 10²⁷ K');
+    expect(viewReheat.speculative!.temperature).toContain('nucleosíntesis');
 
     const viewQuarks = panelView(context, at('quarks'), 'es', MESSAGES.es);
     expect(viewQuarks.speculative).toBeNull();
@@ -247,7 +252,8 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
     const viewPlanck = panelView(context, at('planck'), 'en', MESSAGES.en);
     expect(viewPlanck.ticker.cosmicTimeLabel).toBe('Cosmic time');
     expect(viewPlanck.ticker.epochName).toBe('Planck epoch');
-    expect(viewPlanck.ticker.keyData).toContain('Quantum foam');
+    expect(viewPlanck.ticker.keyData).toContain('no confirmed theory of quantum gravity');
+    expect(viewPlanck.ticker.keyData).not.toMatch(/quantum foam/i);
   });
 
   it('triggers milestone flash cards at key cosmic milestones', () => {
@@ -277,5 +283,85 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
     const viewObs = panelView(context, at('recombination'), 'es', MESSAGES.es);
     expect(viewObs.tierKey).toBe('observed');
     expect(viewObs.tierBadge).toBe('Régimen observacional');
+  });
+
+  it('exposes a coherent 3-level evidence badge across ticker and panel at every stop', () => {
+    for (const locale of ['es', 'en'] as const) {
+      for (const e of epochs) {
+        const view = panelView(context, e.anchor, locale, MESSAGES[locale]);
+        expect(view.ticker.evidenceLevel).toBe(view.evidenceLevel);
+        expect(view.ticker.evidenceLabel).toBe(view.evidenceLabel);
+        expect(view.evidence.toLowerCase()).toContain(view.evidenceLabel.toLowerCase());
+      }
+    }
+    expect(panelView(context, at('planck'), 'es', MESSAGES.es).evidenceLevel).toBe('speculative');
+    expect(panelView(context, at('quarks'), 'es', MESSAGES.es).evidenceLevel).toBe('inferred');
+    expect(panelView(context, at('firstStars'), 'en', MESSAGES.en).evidenceLevel).toBe('inferred');
+    expect(panelView(context, at('recombination'), 'en', MESSAGES.en).evidenceLevel).toBe('observed');
+  });
+
+  it('provides an interpolated in-scene visual licence for every stop and sub-phase', () => {
+    const instants = [...epochs.map((e) => e.anchor), 5.23e-31, 5.15e-12];
+    for (const locale of ['es', 'en'] as const) {
+      for (const t of instants) {
+        const view = panelView(context, t, locale, MESSAGES[locale]);
+        expect(view.sceneLicence.length).toBeGreaterThan(20);
+        expect(view.sceneLicence).not.toMatch(/[{}]/);
+        expect(view.ticker.sceneLicence).toBe(view.sceneLicence);
+      }
+    }
+    expect(panelView(context, at('recombination'), 'en', MESSAGES.en).sceneLicence).toContain('10,000x');
+    expect(panelView(context, at('today'), 'en', MESSAGES.en).sceneLicence).toContain('not a real galaxy map');
+    expect(panelView(context, at('milkyWay'), 'es', MESSAGES.es).sceneLicence).toContain('reionización');
+  });
+
+  it('shows BBN 75% H / 25% He and deuterium bottleneck directly in the UI', () => {
+    const esView = panelView(context, at('nucleosynthesis'), 'es', MESSAGES.es);
+    expect(human(esView, 'composition')).toMatch(/75\s*%.*hidrógeno.*25\s*%.*helio/);
+    expect(human(esView, 'composition')).toContain('cuello de botella del deuterio');
+    expect(esView.ticker.keyData).toMatch(/75\s*%.*25\s*%/);
+    expect(esView.flashCard!.detail).toMatch(/75\s*%.*25\s*%/);
+
+    const enView = panelView(context, at('nucleosynthesis'), 'en', MESSAGES.en);
+    expect(human(enView, 'composition')).toMatch(/75\s*%.*hydrogen.*25\s*%.*helium/);
+    expect(enView.description).toContain('deuterium bottleneck');
+    expect(enView.ticker.keyData).toMatch(/75\s*%.*25\s*%/);
+  });
+
+  it('avoids z / 1 + z redundancy at recombination while keeping 1 + z elsewhere', () => {
+    const recomb = panelView(context, at('recombination'), 'en', MESSAGES.en);
+    const zRow = technical(recomb, 'redshift');
+    expect(zRow.value).toBe('1,090');
+    expect(zRow.meaning).not.toContain('1,090');
+    expect(zRow.meaning).not.toContain('1090');
+    expect(zRow.meaning).toContain('1 + z');
+
+    const reion = panelView(context, at('reionization'), 'en', MESSAGES.en);
+    const reionZ = technical(reion, 'redshift');
+    expect(reionZ.meaning).toContain('1 + z');
+    expect(reionZ.meaning).toContain('8.82');
+  });
+
+  it('enforces cosmological fidelity wording across quarks, hadrons, inflation and solarSystem', () => {
+    const quarksEs = panelView(context, at('quarks'), 'es', MESSAGES.es);
+    const quarksEn = panelView(context, at('quarks'), 'en', MESSAGES.en);
+    expect(quarksEs.description).toContain('1,85 mil billones');
+    expect(quarksEs.description).not.toMatch(/hirviente/i);
+    expect(quarksEn.description).toContain('1.85 quadrillion');
+    expect(quarksEn.description).not.toMatch(/boiling/i);
+
+    for (const locale of ['es', 'en'] as const) {
+      const hadrons = panelView(context, at('hadrons'), locale, MESSAGES[locale]);
+      for (const text of [hadrons.description, hadrons.ticker.keyData, hadrons.flashCard!.detail]) {
+        expect(text).not.toMatch(/thermal drop|descenso térmico|grumos|clumps/i);
+      }
+      expect(MESSAGES[locale].licences.plasma.detail).not.toMatch(/thermal drop|descenso térmico/i);
+      const inflation = panelView(context, at('inflation'), locale, MESSAGES[locale]);
+      expect(inflation.description).not.toMatch(/hebras|strands|bands|bandas/i);
+      expect(MESSAGES[locale].callout.solarSystemSub).not.toMatch(/ori[oó]n/i);
+      const solar = panelView(context, at('solarSystem'), locale, MESSAGES[locale]);
+      expect(solar.description).toMatch(/hipótesis|hypothesis/i);
+      expect(solar.ticker.keyData).toMatch(/hipótesis|hypothesis/i);
+    }
   });
 });

@@ -98,6 +98,9 @@ export const REHEAT_PEAK_BLOOM = 1.15;
 /** plasma: emission gain of the deconfined quark plasma. */
 export const QUARK_EMIT = 3.6;
 
+/** cmbContrast: factor by which the synthetic CMB anisotropy contrast is exaggerated (~1e4 vs ~1e-5 real). */
+export const CMB_CONTRAST_EXAGGERATION = 1e4;
+
 /** haze: after last scattering the fog clears over this factor in 1 + z. */
 export const HAZE_CLEARING_FACTOR = 1.5;
 
