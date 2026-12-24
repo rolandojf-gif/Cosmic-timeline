@@ -1,86 +1,81 @@
-import type { Messages } from '../i18n';
-import { el } from './dom';
+// Two ways of clearing the screen: hiding the interface and going fullscreen.
 
-export function secondaryView(panelOpen: boolean, hasMilestone: boolean, immersive: boolean) {
-  if (immersive) return 'none';
-  if (panelOpen) return 'science';
-  return hasMilestone ? 'milestone' : 'none';
+import { button } from './dom';
+
+export type FullscreenState = 'unavailable' | 'on' | 'off' | 'failed';
+
+export interface Presentation {
+  /** The one control left while the interface is hidden. */
+  readonly restore: HTMLButtonElement;
+  readonly hidden: boolean;
+  setHidden(hidden: boolean): void;
+  toggleFullscreen(): Promise<void>;
+  /** True if the key was one of its own (H, F, Escape). */
+  handleKey(event: KeyboardEvent): boolean;
 }
 
-function icon(path: string) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const line = document.createElementNS(svg.namespaceURI, 'path');
-  line.setAttribute('d', path);
-  svg.append(line);
-  return svg;
-}
+/** Without moving the pointer, the restore button fades after this. */
+const RESTORE_VISIBLE_MS = 3000;
 
-export function createPresentation(root: HTMLElement, onHidden: (hidden: boolean) => void) {
-  const eye = 'M2 12Q12 -3 22 12Q12 27 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0';
-  const hide = el('button', { type: 'button', class: 'view-toggle', 'aria-keyshortcuts': 'H' }, icon(eye));
-  const restore = el('button', { type: 'button', class: 'view-toggle restore', 'aria-keyshortcuts': 'H Escape' }, icon(eye + ' M3 3L21 21'));
-  const fullscreen = el('button', { type: 'button', class: 'view-toggle', 'aria-keyshortcuts': 'F' }, icon('M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15'));
-  fullscreen.hidden = !document.fullscreenEnabled;
+export function createPresentation(
+  root: HTMLElement,
+  handlers: { readonly onHidden: (hidden: boolean) => void; readonly onFullscreen: (state: FullscreenState) => void },
+): Presentation {
+  const restore = button('text-button restore', () => setHidden(false));
   restore.hidden = true;
-  let labels: Messages['control'];
   let previousFocus: HTMLElement | null = null;
+  let fade: ReturnType<typeof setTimeout> | undefined;
 
-  function label(button: HTMLButtonElement, text: string) {
-    button.setAttribute('aria-label', text);
-    button.title = text;
+  function wakeRestore(): void {
+    if (restore.hidden) return;
+    restore.classList.remove('idle');
+    clearTimeout(fade);
+    fade = setTimeout(() => restore.classList.add('idle'), RESTORE_VISIBLE_MS);
   }
+  window.addEventListener('pointermove', wakeRestore, { passive: true });
+  window.addEventListener('pointerdown', wakeRestore, { passive: true });
 
-  function update(m: Messages['control']) {
-    labels = m;
-    label(hide, m.hideUi);
-    label(restore, m.showUi);
-    label(fullscreen, document.fullscreenElement ? m.exitFullscreen : m.fullscreen);
-    fullscreen.setAttribute('aria-pressed', String(!!document.fullscreenElement));
-  }
-
-  function setHidden(hidden: boolean) {
+  function setHidden(hidden: boolean): void {
     if (hidden === !restore.hidden) return;
-    if (hidden && document.activeElement instanceof HTMLElement) previousFocus = document.activeElement;
+    if (hidden) previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     root.classList.toggle('immersive', hidden);
-    hide.hidden = hidden;
     restore.hidden = !hidden;
-    if (hidden) window.scrollTo(0, 0);
-    onHidden(hidden);
+    wakeRestore();
+    handlers.onHidden(hidden);
     if (!hidden) previousFocus?.focus({ preventScroll: true });
   }
 
-  async function toggleFullscreen() {
-    if (fullscreen.hidden) return;
+  const state = (): FullscreenState =>
+    !document.fullscreenEnabled ? 'unavailable' : document.fullscreenElement ? 'on' : 'off';
+  async function toggleFullscreen(): Promise<void> {
+    if (state() === 'unavailable') return;
     try {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen();
     } catch {
-      label(fullscreen, labels.fullscreenFailed);
+      handlers.onFullscreen('failed');
     }
   }
-
   document.addEventListener('fullscreenchange', () => {
-    update(labels);
+    handlers.onFullscreen(state());
     // Browsers can consume Escape before the page receives keydown.
     if (!document.fullscreenElement) setHidden(false);
   });
-  hide.onclick = () => setHidden(true);
-  restore.onclick = () => setHidden(false);
-  fullscreen.onclick = toggleFullscreen;
+  handlers.onFullscreen(state());
 
   return {
-    hide, restore, fullscreen, update,
+    restore,
     get hidden() { return !restore.hidden; },
-    handleKey(event: KeyboardEvent) {
+    setHidden,
+    toggleFullscreen,
+    handleKey(event) {
       const key = event.key.toLowerCase();
       if (key === 'escape' && (!restore.hidden || document.fullscreenElement)) {
         setHidden(false);
         if (document.fullscreenElement) void toggleFullscreen();
       } else if (key === 'h') {
         if (!event.repeat) setHidden(!!restore.hidden);
-      } else if (!event.shiftKey && key === 'f' && !fullscreen.hidden) {
+      } else if (!event.shiftKey && key === 'f' && state() !== 'unavailable') {
         if (!event.repeat) void toggleFullscreen();
       } else return false;
       event.preventDefault();

@@ -2,7 +2,7 @@
 // is retargeted halfway (dragging).
 
 import { describe, expect, it } from 'vitest';
-import { createTween } from '../../src/scene/tween';
+import { createTween } from '../../src/timeline/tween';
 
 describe('tween', () => {
   it('eases in and out and arrives exactly at the target', () => {

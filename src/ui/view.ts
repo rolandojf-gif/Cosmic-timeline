@@ -28,11 +28,14 @@ import {
   SOURCES,
   epochIndexAt,
   evidenceLevel,
+  type EpochId,
   type EvidenceLevel,
   type ResolvedEpoch,
   type Source,
 } from '../timeline';
 import {
+  countQuantity,
+  durationQuantity,
   formatCelsius,
   formatCount,
   formatDate,
@@ -44,7 +47,12 @@ import {
   formatTemperature,
   formatThermalEnergy,
   roundSignificant,
+  type Quantity,
 } from './format';
+
+/** Illustrative limits of reheating inside inflation [s]. */
+const REHEATING_START_S = 1e-32;
+const REHEATING_END_S = 1e-28;
 
 /** Above this temperature [K] the panel also gives k_B·T (≈ 1 keV). */
 const THERMAL_ENERGY_FROM_K = 1e7;
@@ -104,29 +112,20 @@ export interface SpeculativeView {
   readonly limit: string;
 }
 
-export interface TickerView {
-  readonly cosmicTimeLabel: string;
-  readonly time: string;
-  readonly lookbackLabel: string | null;
-  readonly lookback: string | null;
-  readonly epochLabel: string;
-  readonly epochName: string;
-  readonly evidenceLevel: EvidenceLevel;
-  readonly evidenceLabel: string;
-  readonly keyDataLabel: string;
-  readonly keyData: string;
-  readonly sceneLicenceLabel: string;
-  readonly sceneLicence: string;
-  readonly sceneLicenceHint: string;
+/** Stretch of the story with a text of its own: the stops, plus the two that follow inflation. */
+export type StoryKey = keyof Messages['ticker']['items'];
+
+/** The three figures that stay on screen; null where the model gives no value. */
+export interface HudView {
+  readonly time: Quantity;
+  readonly temperature: Quantity | null;
+  readonly distances: Quantity | null;
 }
 
-export interface FlashCardView {
+export interface MilestoneView {
   readonly id: string;
   readonly title: string;
   readonly detail: string;
-  readonly meta: string;
-  readonly milestoneLabel: string;
-  readonly closeLabel: string;
 }
 
 export interface PanelView {
@@ -156,8 +155,13 @@ export interface PanelView {
   readonly comparisonSources: readonly Source[];
   /** aria-valuetext of the control. */
   readonly valueText: string;
-  readonly ticker: TickerView;
-  readonly flashCard: FlashCardView | null;
+  readonly storyKey: StoryKey;
+  readonly hud: HudView;
+  /** One line with the essential fact of the epoch. */
+  readonly keyData: string;
+  readonly milestone: MilestoneView | null;
+  /** What the main view says under the name: the milestone, or else the key fact. */
+  readonly lede: string;
 }
 
 export function buildSpeculativeView(t: number, tEW: number, locale: Locale, m: Messages): SpeculativeView {
@@ -235,6 +239,33 @@ function electroweakTime(cosmology: Cosmology): number {
   return cached;
 }
 
+/** Inflation is one stop with three texts: itself, reheating and the plasma after it. */
+export function storyKeyAt(id: EpochId, t: number): StoryKey {
+  if (id !== 'inflation' || t < REHEATING_START_S) return id;
+  return t <= REHEATING_END_S ? 'reheating' : 'primordialPlasma';
+}
+
+function hudView(
+  t: number,
+  physical: ReturnType<Cosmology['stateAt']>['physical'],
+  locale: Locale,
+  m: Messages,
+): HudView {
+  const time = durationQuantity(t, locale, m.units);
+  if (physical === null) return { time, temperature: null, distances: null };
+  const stretch = 1 / physical.a;
+  return {
+    time,
+    temperature: countQuantity(physical.temperatureK, m.hud.kelvin, locale, m.units),
+    distances: countQuantity(
+      stretch,
+      roundSignificant(stretch) > 1 ? m.hud.timesSmaller : m.hud.asToday,
+      locale,
+      m.units,
+    ),
+  };
+}
+
 export function panelView(context: Context, t: number, locale: Locale, m: Messages): PanelView {
   const { cosmology, epochs, milestones } = context;
   const duration = (seconds: number): string => formatDuration(seconds, locale, m.units);
@@ -258,18 +289,18 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
       : null;
 
   if (epoch.id === 'inflation') {
-    if (t < 1e-32) {
+    if (t < REHEATING_START_S) {
       epochName = text.name;
       rawDescription = text.description;
-      intervalText = fill(m.panel.interval, { start: duration(1e-36), end: duration(1e-32) });
-    } else if (t <= 1e-28) {
+      intervalText = fill(m.panel.interval, { start: duration(1e-36), end: duration(REHEATING_START_S) });
+    } else if (t <= REHEATING_END_S) {
       epochName = m.epochs.inflation.reheatingName ?? text.name;
       rawDescription = m.epochs.inflation.reheatingDescription ?? text.description;
-      intervalText = fill(m.panel.interval, { start: duration(1e-32), end: duration(1e-28) });
+      intervalText = fill(m.panel.interval, { start: duration(REHEATING_START_S), end: duration(REHEATING_END_S) });
     } else {
       epochName = m.epochs.inflation.primordialPlasmaName ?? text.name;
       rawDescription = m.epochs.inflation.primordialPlasmaDescription ?? text.description;
-      intervalText = fill(m.panel.interval, { start: duration(1e-28), end: duration(tEW) });
+      intervalText = fill(m.panel.interval, { start: duration(REHEATING_END_S), end: duration(tEW) });
     }
   }
 
@@ -415,16 +446,9 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
     ];
   }
 
-  let tickerItemKey: keyof typeof m.ticker.items = 'today';
-  if (epoch.id === 'inflation') {
-    if (t < 1e-32) tickerItemKey = 'inflation';
-    else if (t <= 1e-28) tickerItemKey = 'reheating';
-    else tickerItemKey = 'primordialPlasma';
-  } else if (epoch.id in m.ticker.items) {
-    tickerItemKey = epoch.id as keyof typeof m.ticker.items;
-  }
-  const keyData = fill(m.ticker.items[tickerItemKey], { hFrac, heFrac });
-  const sceneLicence = fill(m.licences.inScene[tickerItemKey], {
+  const storyKey = storyKeyAt(epoch.id, t);
+  const keyData = fill(m.ticker.items[storyKey], { hFrac, heFrac });
+  const sceneLicence = fill(m.licences.inScene[storyKey], {
     hFrac,
     heFrac,
     cmbExaggeration,
@@ -434,60 +458,10 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
   const evLevel = evidenceLevel(epoch.evidence);
   const evLabel = m.evidenceLevels[evLevel];
 
-  const ticker: TickerView = {
-    cosmicTimeLabel: m.ticker.cosmicTime,
-    time,
-    lookbackLabel: lookback !== null ? m.ticker.lookback : null,
-    lookback,
-    epochLabel: m.ticker.epoch,
-    epochName,
-    evidenceLevel: evLevel,
-    evidenceLabel: evLabel,
-    keyDataLabel: m.ticker.keyData,
-    keyData,
-    sceneLicenceLabel: m.licences.sceneLabel,
-    sceneLicence,
-    sceneLicenceHint: m.licences.sceneClickHint,
-  };
-
-  let milestoneId: keyof typeof m.flash.items | null = null;
-  if (epoch.id === 'inflation' && t >= 1e-32 && t <= 1e-28) {
-    milestoneId = 'reheating';
-  } else if (epoch.id === 'hadrons') {
-    milestoneId = 'hadrons';
-  } else if (epoch.id === 'nucleosynthesis') {
-    milestoneId = 'nucleosynthesis';
-  } else if (epoch.id === 'recombination') {
-    milestoneId = 'recombination';
-  } else if (epoch.id === 'firstStars') {
-    milestoneId = 'firstStars';
-  } else if (epoch.id === 'milkyWay') {
-    milestoneId = 'milkyWay';
-  } else if (epoch.id === 'solarSystem') {
-    milestoneId = 'solarSystem';
-  } else if (epoch.id === 'earth') {
-    milestoneId = 'earth';
-  } else if (epoch.id === 'today') {
-    milestoneId = 'today';
-  }
-
-  const flashMeta = (() => {
-    if (state.physical === null) return time;
-    const p = state.physical;
-    if (p.temperatureK >= 1000) return `${time} · ${formatTemperature(p.temperatureK, locale, m.units)}`;
-    if (p.z >= 0.05) return `${time} · z = ${formatNumber(p.z, locale)}`;
-    return time;
-  })();
-
-  const flashCard: FlashCardView | null = milestoneId
-    ? {
-        id: milestoneId,
-        title: m.flash.items[milestoneId].title,
-        detail: fill(m.flash.items[milestoneId].detail, { hFrac, heFrac }),
-        meta: flashMeta,
-        milestoneLabel: m.flash.milestone,
-        closeLabel: m.flash.close,
-      }
+  const milestoneTexts: Readonly<Record<string, { title: string; detail: string } | undefined>> = m.flash.items;
+  const milestoneText = milestoneTexts[storyKey];
+  const milestone: MilestoneView | null = milestoneText
+    ? { id: storyKey, title: milestoneText.title, detail: fill(milestoneText.detail, { hFrac, heFrac }) }
     : null;
 
   return {
@@ -513,7 +487,10 @@ export function panelView(context: Context, t: number, locale: Locale, m: Messag
     modelSources: MODEL_SOURCE_LIST,
     comparisonSources: COMPARISON_SOURCE_LIST,
     valueText: fill(m.control.valueText, { time, epoch: epochName }),
-    ticker,
-    flashCard,
+    storyKey,
+    hud: hudView(t, state.physical, locale, m),
+    keyData,
+    milestone,
+    lede: milestone?.detail ?? keyData,
   };
 }

@@ -9,7 +9,7 @@ import { radiansPerPixel } from './cameraControls';
 import type { MatterField } from './cosmicWebBuild';
 import { loadCosmicWeb } from './cosmicWebLoader';
 import { diagnosticsFromUrl } from './diagnostics';
-import { frameDeadline, sceneNeedsFrames, shouldRenderFrame, type SceneFpsCap } from './framePacing';
+import { cameraDamping, frameDeadline, sceneNeedsFrames, shouldRenderFrame, type SceneFpsCap } from './framePacing';
 import { createGalaxyLayer } from './galaxyLayer';
 import { MILKY_WAY_INDEX } from './galaxyField';
 import { createGpuFrameTimer } from './gpuTimer';
@@ -17,11 +17,10 @@ import { createLocalView } from './localView';
 import { createMatterLayer, type PointLayer } from './matterLayer';
 import { tileableNoise } from './noise3d';
 import { createPointerField } from './pointerField';
-import { createPostProcess } from './postprocess';
+import { READING_BLOCKS, createPostProcess, type ReadingBlock, type ReadingState } from './postprocess';
 import { createQualityController, effectiveFps, pixelRatioFor, startLevel } from './qualityTiers';
 import { benchRequested, type SceneBench } from './sceneBench';
-import { createTween } from './tween';
-import { DRIFT_SECONDS, PARTICLES_DESKTOP, PARTICLES_MOBILE, TRANSITION_SECONDS, type VisualState } from './visualMap';
+import { DRIFT_SECONDS, PARTICLES_DESKTOP, PARTICLES_MOBILE, type VisualState } from './visualMap';
 import { createVolumeLayer, noiseTexture } from './volumeLayer';
 
 const BOX = 200; // Mpc/h
@@ -52,12 +51,16 @@ export interface SceneOptions {
   readonly onFocusChange?: (focused: boolean) => void;
   readonly onSceneClick?: () => void;
   readonly onWebStateChange?: (state: CosmicWebState) => void;
+  /** The graphics context was lost, or is back. */
+  readonly onContextChange?: (lost: boolean) => void;
 }
 
 export interface ParticleScene {
   readonly element: HTMLCanvasElement;
-  /** Ease towards control position u (or jump with reduced motion / direct sync). */
-  show(u: number, immediate?: boolean, playing?: boolean): void;
+  /** Draw control position u. `moving`: time is on its way, more positions will follow. */
+  show(u: number, moving: boolean): void;
+  /** Where the interface has text, so that the image stays quiet behind it. */
+  setReadingBlocks(blocks: readonly ReadingBlock[], visible: boolean): void;
   setFpsCap(fps: SceneFpsCap | 'auto'): void;
   setImmersive(hidden: boolean): void;
   /** Follows prefers-reduced-motion while the page is open. */
@@ -115,9 +118,9 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   let deadline = 0;
   let renderedAt = 0;
   let currentU = 0;
-  let playing = false;
-  let first = true;
-  const tween = createTween(0, TRANSITION_SECONDS);
+  let timeMoves = false;
+  const readingTarget: ReadingState = { edges: new Float32Array(4 * READING_BLOCKS), strength: 0 };
+  const reading: ReadingState = { edges: new Float32Array(4 * READING_BLOCKS), strength: 0 };
   /** The scene's own clock: advances only while it moves. */
   let clock = 0;
   let aliveUntil = 0;
@@ -219,7 +222,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     if (volume.quad.visible) volume.render();
     renderer.setRenderTarget(post.scene);
     renderer.render(scene, camera);
-    post.render(state, !diagnostics.has('nobloom'));
+    post.render(state, !diagnostics.has('nobloom'), reading);
   }
 
   /** Screen position of the marked galaxy, for its label. */
@@ -232,7 +235,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     const centre = (-at.y * 0.5 + 0.5) * height;
     options.onTargetScreenPos({
       x: (at.x * 0.5 + 0.5) * width,
-      y: width < WIDE_FROM_PX ? centre + offset + localWeight * 56 : centre - offset,
+      y: centre - offset,
       visible: at.z > 0 && at.z < 1 && Math.abs(at.x) <= 0.9 && Math.abs(at.y) <= 0.9 && state.galaxiesVisible > 0.05,
     });
   }
@@ -250,15 +253,16 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     renderedAt = now;
 
     const seconds = now / 1000;
-    const transitioning = !tween.doneAt(seconds);
-    const u = reducedMotion ? currentU : Math.min(1, Math.max(0, tween.valueAt(seconds)));
-    const state = options.stateAt(u);
+    const state = options.stateAt(currentU);
     rig.step(now, frameMs, reducedMotion);
+    const settle = cameraDamping(frameMs, reducedMotion);
+    reading.strength += (readingTarget.strength - reading.strength) * settle;
+    readingTarget.edges.forEach((edge, i) => { reading.edges[i]! += (edge - reading.edges[i]!) * settle; });
     if (!reducedMotion) {
       // Clamped, so that a stalled tab does not make the scene jump.
       const dt = Math.min(frameMs / 1000, 0.1);
       pointer.step(dt);
-      const busy = playing || transitioning || rig.moving;
+      const busy = timeMoves || rig.moving;
       const rest = Math.min(1, Math.max(0, (aliveUntil - seconds) / SETTLE_SECONDS));
       clock += dt * (busy ? 1 : rest * rest * (3 - 2 * rest));
     }
@@ -271,13 +275,17 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     sampleQuality(now, performance.now() - cpuStart);
 
     const moving = rig.moving || (!reducedMotion && pointer.busy(seconds));
-    if (sceneNeedsFrames(playing, transitioning, moving, !reducedMotion && seconds < aliveUntil)) {
+    if (sceneNeedsFrames(timeMoves, readingMoves(), moving, !reducedMotion && seconds < aliveUntil)) {
       frameId = requestAnimationFrame(step);
     } else {
       overlay.write(`${options.fpsLabels().fpsPaused} · 0 fps`);
       restartSampling();
     }
   }
+
+  const readingMoves = (): boolean =>
+    Math.abs(readingTarget.strength - reading.strength) > 0.002 ||
+    readingTarget.edges.some((edge, i) => Math.abs(edge - reading.edges[i]!) > 0.001);
 
   /** The first frame after a rest is not comparable, so it only starts the clock. */
   function sampleQuality(now: number, cpuMs: number): void {
@@ -392,10 +400,12 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     e.preventDefault();
     contextLost = true;
     halt();
+    options.onContextChange?.(true);
   };
   const onRestored = (): void => {
     contextLost = false;
     resize();
+    options.onContextChange?.(false);
   };
   const onVisibility = (): void => {
     if (document.hidden) halt();
@@ -436,12 +446,20 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
   return {
     element: canvas,
     bench,
-    show(u, immediate = false, isPlaying = false) {
+    show(u, moving) {
       currentU = u;
-      playing = isPlaying;
-      if (reducedMotion || first || immediate) tween.jump(u);
-      else tween.retarget(u, performance.now() / 1000);
-      first = false;
+      timeMoves = moving;
+      wake();
+    },
+    setReadingBlocks(blocks, visible) {
+      const first = readingTarget.strength === 0 && reading.strength === 0;
+      readingTarget.strength = visible ? 1 : 0;
+      for (let i = 0; i < READING_BLOCKS; i++) {
+        // A missing block hides far below the screen, where it reaches nothing.
+        const { left, right, bottom, top } = blocks[i] ?? { left: 0, right: 0, bottom: -2, top: -2 };
+        readingTarget.edges.set([left, right, bottom, top], 4 * i);
+      }
+      if (first) reading.edges.set(readingTarget.edges);
       wake();
     },
     recenter: () => rig.recenter(),
@@ -453,10 +471,7 @@ export function createParticleScene(options: SceneOptions): ParticleScene | null
     },
     setReducedMotion(reduced) {
       reducedMotion = reduced;
-      if (reduced) {
-        tween.jump(currentU);
-        pointer.release();
-      }
+      if (reduced) pointer.release();
       wake();
     },
     setFpsCap(next) {

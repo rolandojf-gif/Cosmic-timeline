@@ -1,0 +1,244 @@
+/* Reading surface: opaque, so that long texts never fight with the image. */
+
+.sheet {
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 0 auto;
+  width: min(34rem, 42vw);
+  display: flex;
+  flex-direction: column;
+  /* Not quite opaque: Chromium stops painting a canvas that an opaque layer
+     covers almost entirely, and the strip left in view turns black. */
+  background: rgb(11 11 12 / 0.985);
+  color: var(--paper);
+  line-height: 1.5;
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 420ms var(--settle), visibility 0ms 420ms;
+}
+
+.sheet.open {
+  transform: none;
+  visibility: visible;
+  transition: transform 420ms var(--settle), visibility 0ms;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 1.6em;
+  padding: 12px clamp(20px, 2.4vw, 44px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.sheet-title {
+  margin-right: auto;
+  font: 400 1.28em / 1.2 var(--serif);
+  outline: none;
+}
+
+.sheet-actions {
+  display: contents;
+}
+
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 clamp(20px, 2.4vw, 44px) max(40px, env(safe-area-inset-bottom));
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline) transparent;
+}
+
+.sheet-body section {
+  padding: 1.7em 0;
+}
+
+.sheet-body section + section {
+  border-top: 1px solid var(--hairline);
+}
+
+.sheet-body :is(h3, h4) {
+  margin-bottom: 0.6em;
+  font: 400 1.4em / 1.25 var(--serif);
+  text-wrap: balance;
+}
+
+.sheet-body .detail-name {
+  margin-bottom: 0.2em;
+  font-size: 2.3em;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.sheet-body p + p {
+  margin-top: 0.8em;
+}
+
+.detail-time {
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-key {
+  font-weight: 500;
+}
+
+:is(.detail-note, .detail-sources, .meaning) {
+  color: var(--paper-soft);
+  font-size: 0.92em;
+}
+
+.detail-frontier {
+  font-weight: 600;
+}
+
+.values {
+  margin: 1em 0;
+}
+
+.value-row {
+  padding: 0.7em 0;
+  border-top: 1px solid rgb(244 241 234 / 0.2);
+}
+
+.value-row dt {
+  color: var(--paper-soft);
+  font-size: 0.92em;
+}
+
+.value-row :is(.value, .meaning) {
+  display: block;
+}
+
+.landmarks li + li {
+  margin-top: 1em;
+}
+
+.licence-list dt {
+  margin-top: 1.4em;
+  font-weight: 600;
+}
+
+.licence-list dt::first-letter {
+  text-transform: uppercase;
+}
+
+/* --- Menu ---------------------------------------------------------------- */
+
+.menu-stops {
+  columns: 2;
+  column-gap: 1.6em;
+}
+
+:is(.menu-stop, .menu-item) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--touch);
+  text-align: left;
+}
+
+:is(.menu-stop, .menu-item, .choice):hover {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.35em;
+}
+
+.menu-stop[aria-current] {
+  font-weight: 650;
+}
+
+.menu-stop[aria-current]::before {
+  content: '';
+  width: 3px;
+  height: 1.1em;
+  margin-right: 0.6em;
+  background: currentColor;
+}
+
+.toggle::after {
+  content: '';
+  width: 2.3em;
+  height: 1.25em;
+  margin-left: auto;
+  border: 1.5px solid currentColor;
+  border-radius: 1em;
+  background: radial-gradient(circle at 0.55em 50%, currentColor 0.33em, transparent 0.36em);
+}
+
+.toggle[aria-pressed='true']::after {
+  background:
+    radial-gradient(circle at calc(100% - 0.55em) 50%, var(--sheet-ground) 0.33em, transparent 0.36em),
+    var(--paper);
+}
+
+.menu-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 1em;
+  min-height: var(--touch);
+}
+
+.choices {
+  display: flex;
+  margin-right: -0.7em;
+}
+
+.choice {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 0.7em;
+}
+
+.choice[aria-pressed='true'] {
+  font-weight: 650;
+  text-decoration: underline 1.5px;
+  text-underline-offset: 0.35em;
+}
+
+.menu-inline {
+  display: flex;
+  gap: 2em;
+}
+
+.menu-inline .menu-item {
+  width: auto;
+}
+
+/* The figures and the timeline make room for the sheet. */
+@media (min-width: 900px) {
+  .site-header,
+  .timeline,
+  .hud {
+    transition: right 420ms var(--settle), padding-right 420ms var(--settle), opacity var(--slow), visibility var(--slow);
+  }
+
+  .sheet-open :is(.site-header, .timeline) {
+    padding-right: calc(min(34rem, 42vw) + var(--edge));
+  }
+
+  .sheet-open .hud {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .sheet-open .true-scale {
+    visibility: hidden;
+  }
+
+  .sheet-open .story-block {
+    width: min(56em, 50vw);
+  }
+}
+
+@media (max-width: 899px) {
+  .sheet {
+    inset: auto 0 0;
+    width: auto;
+    height: 80dvh;
+    transform: translateY(100%);
+    border-top: 1px solid var(--hairline);
+  }
+}

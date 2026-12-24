@@ -1,40 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DEFAULT_SCENE_FPS,
   cameraDamping,
+  chosenFpsCap,
   frameDeadline,
-  nextFpsCap,
   parseFpsCap,
-  resolveInitialFpsCap,
-  sceneFpsCap,
   sceneNeedsFrames,
   shouldRenderFrame,
 } from '../../src/scene/framePacing';
 
 describe('cinematic scene frame pacing', () => {
-  it('defaults to 30 FPS and only accepts explicitly supported overrides', () => {
-    expect(sceneFpsCap('')).toBe(DEFAULT_SCENE_FPS);
-    expect(sceneFpsCap('?fps')).toBe(30);
-    expect(sceneFpsCap('?fpscap=24')).toBe(30);
-    expect(sceneFpsCap('?fpscap=45')).toBe(45);
-    expect(sceneFpsCap('?fpscap=60')).toBe(60);
-    expect(sceneFpsCap('?fpscap=0')).toBe(30);
-    expect(sceneFpsCap('?fpscap=1000')).toBe(30);
+  it('leaves the rate to the quality level unless a supported cap is chosen', () => {
+    expect(chosenFpsCap('', null)).toBeNull();
+    expect(chosenFpsCap('?fps', null)).toBeNull();
+    for (const bad of ['24', '0', '1000', '']) expect(chosenFpsCap(`?fpscap=${bad}`, null)).toBeNull();
+    for (const cap of [30, 45, 60]) expect(chosenFpsCap(`?fpscap=${cap}`, null)).toBe(cap);
     expect(parseFpsCap('60')).toBe(60);
     expect(parseFpsCap('120')).toBeNull();
     expect(parseFpsCap('')).toBeNull();
   });
 
-  it('prefers URL ?fpscap over stored preference and cycles valid FPS caps cleanly', () => {
-    expect(resolveInitialFpsCap('', '60')).toBe(60);
-    expect(resolveInitialFpsCap('?fpscap=24', '60')).toBe(60);
-    expect(resolveInitialFpsCap('', 'invalid')).toBe(DEFAULT_SCENE_FPS);
-    expect(resolveInitialFpsCap('', null)).toBe(DEFAULT_SCENE_FPS);
-    expect(nextFpsCap(30)).toBe('auto');
-    expect(nextFpsCap(30, false)).toBe(60);
-    expect(nextFpsCap('auto')).toBe(60);
-    expect(nextFpsCap(60)).toBe(45);
-    expect(nextFpsCap(45)).toBe(30);
+  it('prefers ?fpscap over the stored preference', () => {
+    expect(chosenFpsCap('', '60')).toBe(60);
+    expect(chosenFpsCap('?fpscap=30', '60')).toBe(30);
+    expect(chosenFpsCap('?fpscap=24', '60')).toBe(60);
+    expect(chosenFpsCap('', 'invalid')).toBeNull();
   });
 
   it('limits GPU submissions to the configured interval, without using setTimeout', () => {

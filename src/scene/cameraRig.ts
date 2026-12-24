@@ -124,7 +124,8 @@ export function createCameraRig(options: CameraRigOptions): CameraRig {
     }
   }
   function onPointerUp(e: PointerEvent): void {
-    if (click && e.button === 0 && performance.now() - click.time < CLICK_MS) options.onClick();
+    // A cancelled pointer turned into a scroll of the page: not a click.
+    if (e.type === 'pointerup' && click && e.button === 0 && performance.now() - click.time < CLICK_MS) options.onClick();
     click = null;
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = 0;

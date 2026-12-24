@@ -1,0 +1,40 @@
+/* Colour belongs to the scene. The interface is warm white on neutral black. */
+
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('../assets/fonts/newsreader-latin-opsz.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/archivo-latin-wght.woff2') format('woff2');
+}
+
+:root {
+  color-scheme: dark;
+
+  --ink: #000;
+  --paper: #f4f1ea;
+  --paper-soft: #d9d5cb;
+  --hairline: rgb(244 241 234 / 0.38);
+  --sheet-ground: #0b0b0c;
+
+  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Archivo', system-ui, sans-serif;
+
+  --edge: clamp(20px, 2.9vw, 88px);
+  --touch: 44px;
+  --slow: 480ms;
+  --quick: 180ms;
+  --settle: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Set by the interface. */
+  --range: 0px;
+  --dock-height: 120px;
+}

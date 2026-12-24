@@ -3,7 +3,6 @@
  * draws at most its cap, while the timeline and input stay responsive. How much
  * each frame draws is decided in qualityTiers.ts.
  */
-export const DEFAULT_SCENE_FPS = 30;
 export const VALID_SCENE_FPS = [30, 45, 60] as const;
 export type SceneFpsCap = (typeof VALID_SCENE_FPS)[number];
 export const FPS_CAP_STORAGE_KEY = 'cosmic-timeline:fpscap';
@@ -14,21 +13,9 @@ export function parseFpsCap(raw: string | null | undefined): SceneFpsCap | null 
   return VALID_SCENE_FPS.includes(parsed as SceneFpsCap) ? (parsed as SceneFpsCap) : null;
 }
 
-/** Optional ?fpscap=30/45/60 for visual comparison and GPU diagnostics. */
-export function sceneFpsCap(search: string): SceneFpsCap {
-  return parseFpsCap(new URLSearchParams(search).get('fpscap')) ?? DEFAULT_SCENE_FPS;
-}
-
-/** URL ?fpscap overrides persisted preference; falls back to DEFAULT_SCENE_FPS. */
-export function resolveInitialFpsCap(search: string, stored: string | null | undefined): SceneFpsCap {
-  return parseFpsCap(new URLSearchParams(search).get('fpscap')) ?? parseFpsCap(stored) ?? DEFAULT_SCENE_FPS;
-}
-
-export function nextFpsCap(current: SceneFpsCap | 'auto', allowAuto = true): SceneFpsCap | 'auto' {
-  if (current === 'auto') return 60;
-  if (current === 60) return 45;
-  if (current === 45) return 30;
-  return allowAuto ? 'auto' : 60;
+/** Cap chosen by the visitor: ?fpscap, else the stored one; null leaves it to the quality level. */
+export function chosenFpsCap(search: string, stored: string | null | undefined): SceneFpsCap | null {
+  return parseFpsCap(new URLSearchParams(search).get('fpscap')) ?? parseFpsCap(stored);
 }
 
 /** Allow a 1 ms margin to avoid missing every second browser refresh. */

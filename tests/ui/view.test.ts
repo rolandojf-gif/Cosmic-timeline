@@ -241,34 +241,34 @@ describe('radius of the region we observe today', () => {
   });
 });
 
-describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
-  it('provides ticker information with time, epoch, and key insight at all epochs', () => {
+describe('main view (story, figures, tier badges)', () => {
+  it('gives time, epoch and key fact for the main view', () => {
     const viewToday = panelView(context, cosmology.age, 'es', MESSAGES.es);
-    expect(viewToday.ticker.cosmicTimeLabel).toBe('Tiempo cósmico');
-    expect(viewToday.ticker.time).toBe('13,8 mil millones de años');
-    expect(viewToday.ticker.epochName).toBe('Hoy');
-    expect(viewToday.ticker.keyData).toContain('energía oscura');
+    expect(viewToday.time).toBe('13,8 mil millones de años');
+    expect(viewToday.epochName).toBe('Hoy');
+    expect(viewToday.keyData).toContain('energía oscura');
 
     const viewPlanck = panelView(context, at('planck'), 'en', MESSAGES.en);
-    expect(viewPlanck.ticker.cosmicTimeLabel).toBe('Cosmic time');
-    expect(viewPlanck.ticker.epochName).toBe('Planck epoch');
-    expect(viewPlanck.ticker.keyData).toContain('no confirmed theory of quantum gravity');
-    expect(viewPlanck.ticker.keyData).not.toMatch(/quantum foam/i);
+    expect(viewPlanck.epochName).toBe('Planck epoch');
+    expect(viewPlanck.keyData).toContain('no confirmed theory of quantum gravity');
+    expect(viewPlanck.keyData).not.toMatch(/quantum foam/i);
   });
 
-  it('triggers milestone flash cards at key cosmic milestones', () => {
+  it('leads with the milestone where there is one, and with the key fact elsewhere', () => {
     const viewReheat = panelView(context, 1e-30, 'es', MESSAGES.es);
-    expect(viewReheat.flashCard).not.toBeNull();
-    expect(viewReheat.flashCard!.id).toBe('reheating');
-    expect(viewReheat.flashCard!.title).toBe('El Big Bang caliente');
+    expect(viewReheat.milestone).not.toBeNull();
+    expect(viewReheat.milestone!.id).toBe('reheating');
+    expect(viewReheat.milestone!.title).toBe('El Big Bang caliente');
 
     const viewRecomb = panelView(context, at('recombination'), 'en', MESSAGES.en);
-    expect(viewRecomb.flashCard).not.toBeNull();
-    expect(viewRecomb.flashCard!.id).toBe('recombination');
-    expect(viewRecomb.flashCard!.title).toBe('Recombination and first light');
+    expect(viewRecomb.milestone).not.toBeNull();
+    expect(viewRecomb.milestone!.id).toBe('recombination');
+    expect(viewRecomb.milestone!.title).toBe('Recombination and first light');
 
     const viewDarkAges = panelView(context, at('darkAges'), 'es', MESSAGES.es);
-    expect(viewDarkAges.flashCard).toBeNull();
+    expect(viewDarkAges.milestone).toBeNull();
+    expect(viewDarkAges.lede).toBe(viewDarkAges.keyData);
+    expect(viewReheat.lede).toBe(viewReheat.milestone!.detail);
   });
 
   it('provides correct tier badges across all regimes', () => {
@@ -285,12 +285,10 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
     expect(viewObs.tierBadge).toBe('Régimen observacional');
   });
 
-  it('exposes a coherent 3-level evidence badge across ticker and panel at every stop', () => {
+  it('exposes a 3-level evidence label that agrees with the full one at every stop', () => {
     for (const locale of ['es', 'en'] as const) {
       for (const e of epochs) {
         const view = panelView(context, e.anchor, locale, MESSAGES[locale]);
-        expect(view.ticker.evidenceLevel).toBe(view.evidenceLevel);
-        expect(view.ticker.evidenceLabel).toBe(view.evidenceLabel);
         expect(view.evidence.toLowerCase()).toContain(view.evidenceLabel.toLowerCase());
       }
     }
@@ -307,7 +305,6 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
         const view = panelView(context, t, locale, MESSAGES[locale]);
         expect(view.sceneLicence.length).toBeGreaterThan(20);
         expect(view.sceneLicence).not.toMatch(/[{}]/);
-        expect(view.ticker.sceneLicence).toBe(view.sceneLicence);
       }
     }
     expect(panelView(context, at('recombination'), 'en', MESSAGES.en).sceneLicence).toContain('10,000x');
@@ -319,13 +316,13 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
     const esView = panelView(context, at('nucleosynthesis'), 'es', MESSAGES.es);
     expect(human(esView, 'composition')).toMatch(/75\s*%.*hidrógeno.*25\s*%.*helio/);
     expect(human(esView, 'composition')).toContain('cuello de botella del deuterio');
-    expect(esView.ticker.keyData).toMatch(/75\s*%.*25\s*%/);
-    expect(esView.flashCard!.detail).toMatch(/75\s*%.*25\s*%/);
+    expect(esView.keyData).toMatch(/75\s*%.*25\s*%/);
+    expect(esView.milestone!.detail).toMatch(/75\s*%.*25\s*%/);
 
     const enView = panelView(context, at('nucleosynthesis'), 'en', MESSAGES.en);
     expect(human(enView, 'composition')).toMatch(/75\s*%.*hydrogen.*25\s*%.*helium/);
     expect(enView.description).toContain('deuterium bottleneck');
-    expect(enView.ticker.keyData).toMatch(/75\s*%.*25\s*%/);
+    expect(enView.keyData).toMatch(/75\s*%.*25\s*%/);
   });
 
   it('avoids z / 1 + z redundancy at recombination while keeping 1 + z elsewhere', () => {
@@ -352,7 +349,7 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
 
     for (const locale of ['es', 'en'] as const) {
       const hadrons = panelView(context, at('hadrons'), locale, MESSAGES[locale]);
-      for (const text of [hadrons.description, hadrons.ticker.keyData, hadrons.flashCard!.detail]) {
+      for (const text of [hadrons.description, hadrons.keyData, hadrons.milestone!.detail]) {
         expect(text).not.toMatch(/thermal drop|descenso térmico|grumos|clumps/i);
       }
       expect(MESSAGES[locale].licences.plasma.detail).not.toMatch(/thermal drop|descenso térmico/i);
@@ -361,7 +358,39 @@ describe('cinematic ui view (ticker, flash cards, tier badges)', () => {
       expect(MESSAGES[locale].callout.solarSystemSub).not.toMatch(/ori[oó]n/i);
       const solar = panelView(context, at('solarSystem'), locale, MESSAGES[locale]);
       expect(solar.description).toMatch(/hipótesis|hypothesis/i);
-      expect(solar.ticker.keyData).toMatch(/hipótesis|hypothesis/i);
+      expect(solar.keyData).toMatch(/hipótesis|hypothesis/i);
     }
+  });
+
+  it('keeps three figures on screen, with the figure apart from its unit', () => {
+    const recombination = panelView(context, at('recombination'), 'es', MESSAGES.es).hud;
+    expect(recombination.time).toEqual({ value: '372.000', unit: 'años' });
+    expect(recombination.temperature).toEqual({ value: '2970', unit: 'K' });
+    expect(recombination.distances).toEqual({ value: '1090', unit: 'veces menores que hoy' });
+
+    const quarks = panelView(context, at('quarks'), 'en', MESSAGES.en).hud;
+    expect(quarks.temperature).toEqual({ value: '1.85', unit: 'quadrillion\u00a0K' });
+    expect(panelView(context, cosmology.age, 'es', MESSAGES.es).hud).toEqual({
+      time: { value: '13,8', unit: 'mil millones de años' },
+      temperature: { value: '2,73', unit: 'K' },
+      distances: { value: '1', unit: 'vez las de hoy' },
+    });
+  });
+
+  it('gives only the time where the model has no values', () => {
+    for (const t of [at('planck'), at('inflation'), 1e-30, 1e-20]) {
+      const { hud } = panelView(context, t, 'es', MESSAGES.es);
+      expect(hud.time.value).toMatch(/\d/);
+      expect(hud.temperature).toBeNull();
+      expect(hud.distances).toBeNull();
+    }
+  });
+
+  it('gives inflation, reheating and the plasma after it their own text', () => {
+    const key = (t: number) => panelView(context, t, 'es', MESSAGES.es).storyKey;
+    expect(key(at('inflation'))).toBe('inflation');
+    expect(key(1e-32)).toBe('reheating');
+    expect(key(1e-20)).toBe('primordialPlasma');
+    for (const e of epochs) expect(key(e.anchor)).toBe(e.id);
   });
 });

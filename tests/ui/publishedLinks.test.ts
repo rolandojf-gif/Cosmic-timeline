@@ -32,7 +32,7 @@ function openLink(query: string) {
   expect(pos.explicit).toBe(true);
   const locale = detectLocale(query);
   const t = scale.timeAt(pos.u);
-  return { t, ...panelView(context, t, locale, MESSAGES[locale]).ticker };
+  return { t, ...panelView(context, t, locale, MESSAGES[locale]) };
 }
 
 describe.each(LOCALES)('published links in %s', locale => {

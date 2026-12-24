@@ -1,0 +1,95 @@
+/* Three figures. Label, figure and unit each have a column, so nothing moves
+   sideways when "picoseconds" becomes "nanoseconds". */
+
+.hud {
+  position: absolute;
+  right: var(--edge);
+  bottom: 100%;
+  width: min(29em, 30vw);
+  margin-bottom: clamp(18px, 3vh, 44px);
+}
+
+.hud-row {
+  display: grid;
+  grid-template-columns: 8.4em 1fr;
+  align-items: baseline;
+  padding: 0.62em 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.hud-row dd {
+  display: grid;
+  grid-template-columns: minmax(7.4em, max-content) 1fr;
+  align-items: baseline;
+  column-gap: 0.7em;
+}
+
+.hud-value {
+  font-size: 1.72em;
+  font-weight: 500;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* The column above is measured in the size of the row, not of the figure. */
+.hud-row .hud-value {
+  min-width: 0;
+}
+
+@media (max-width: 1279px) and (min-width: 900px) {
+  .hud {
+    width: 31vw;
+  }
+
+  .hud-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 899px) {
+  .hud {
+    position: static;
+    width: auto;
+    margin: 0 var(--edge) 4px;
+    display: grid;
+    grid-template-columns: 1.24fr 0.9fr 1fr;
+    column-gap: 14px;
+    border-top: 1px solid var(--hairline);
+  }
+
+  .hud-row {
+    display: block;
+    padding: 0.55em 0 0;
+    border: 0;
+    font-size: 13px;
+    line-height: 1.3;
+    /* Room for the longest unit, so that the text above never jumps. */
+    min-height: 8em;
+  }
+
+  .hud-row dd {
+    display: block;
+  }
+
+  .hud-value,
+  .hud-unit {
+    display: block;
+  }
+
+  .hud-value {
+    font-size: clamp(17px, 5.4vw, 26px);
+    line-height: 1.3;
+  }
+}
+
+@media (max-height: 520px) {
+  .hud {
+    margin-bottom: 0;
+  }
+
+  .hud-row {
+    min-height: 0;
+  }
+}

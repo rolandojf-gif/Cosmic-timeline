@@ -66,6 +66,13 @@ export const COMPOSITE_FRAGMENT = /* glsl */ `
   precision highp float;
   uniform sampler2D uScene, uBloom;
   uniform float uBloomStrength, uSaturation, uVignette;
+  // Blocks of text as (centre, half size), in heights of the screen, and how
+  // far the limit reaches around them: x is the distance, y the strength.
+  uniform vec4 uText[READING_BLOCKS];
+  uniform vec2 uReading;
+  uniform float uAspect;
+  uniform float uReadingLuminance;
+  uniform sampler2D uAverage;
   in vec2 vUv;
   out vec4 fragColour;
 
@@ -82,6 +89,25 @@ export const COMPOSITE_FRAGMENT = /* glsl */ `
   void main() {
     vec3 c = texture(uScene, vUv).rgb + texture(uBloom, vUv).rgb * uBloomStrength;
     c = aces(c);
+    // Behind the text, a bright region is dimmed as a whole, so it keeps its
+    // relief, and single points stay below the legibility limit. A dark region
+    // is left as it is.
+    vec2 at = vUv * vec2(uAspect, 1.0);
+    float open = 1.0;
+    for (int i = 0; i < READING_BLOCKS; i++) {
+      float away = length(max(abs(at - uText[i].xy) - uText[i].zw, 0.0));
+      open *= smoothstep(0.0, uReading.x, away);
+    }
+    float reading = (1.0 - open) * uReading.y;
+    if (reading > 0.0) {
+      const vec3 LUMINANCE = vec3(0.2126, 0.7152, 0.0722);
+      float region = dot(aces(texture(uAverage, vUv).rgb), LUMINANCE);
+      vec3 dimmed = c * uReadingLuminance / (uReadingLuminance + region);
+      float over = dot(dimmed, LUMINANCE) / (2.2 * uReadingLuminance);
+      dimmed *= pow(1.0 + over * over * over, -1.0 / 3.0);
+      // Interpolated as a ratio, which the eye reads as an even fade.
+      c *= pow(max(dot(dimmed, LUMINANCE), 1e-6) / max(dot(c, LUMINANCE), 1e-6), reading);
+    }
     c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
     float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
     c = mix(vec3(luma), c, uSaturation);
@@ -89,5 +115,24 @@ export const COMPOSITE_FRAGMENT = /* glsl */ `
     // One code value of noise: hides banding in the smooth glow.
     c += (hash(gl_FragCoord.xy) - 0.5) * 0.012;
     fragColour = vec4(c, 1.0);
+  }
+`;
+
+/** Average light of each region of the screen, into a few dozen pixels. */
+export const AVERAGE_FRAGMENT = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uSource;
+  uniform vec2 uCell;
+  in vec2 vUv;
+  out vec4 fragColour;
+  void main() {
+    vec3 sum = vec3(0.0);
+    for (int y = 0; y < 4; y++) {
+      for (int x = 0; x < 4; x++) {
+        // Points are far brighter than the screen can show: they must not darken their surroundings.
+        sum += min(texture(uSource, vUv + (vec2(x, y) - 1.5) * 0.5 * uCell).rgb, vec3(2.0));
+      }
+    }
+    fragColour = vec4(sum / 16.0, 1.0);
   }
 `;
