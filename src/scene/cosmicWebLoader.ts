@@ -1,74 +1,67 @@
-// Asynchronous cosmic web loader using a Web Worker with zero-copy buffer transfer.
-// Falls back to direct synchronous calculation in environments without Worker support.
+// Runs the cosmic-web worker and hands its results over as they arrive.
+// Falls back to the main thread where workers are missing.
 
-import { createCosmicWeb, type CosmicWeb, type WebOptions, type WebSpectrum } from './cosmicWeb';
-import type { CosmicWebWorkerRequest, CosmicWebWorkerResponse } from './cosmicWeb.worker';
+import { DENSITY_PAIRS, type DensityPair } from './densityVolume';
+import { buildCosmicWeb, type CosmicWebMessage, type CosmicWebRequest, type MatterField } from './cosmicWebBuild';
 
-export interface GenerateCosmicWebConfig {
-  readonly quantiseForScene?: boolean;
+export interface CosmicWebHandlers {
+  readonly onMatter: (matter: MatterField) => void;
+  readonly onDensity: (density: DensityPair) => void;
   readonly signal?: AbortSignal;
 }
 
-/**
- * Generates the cosmic web asynchronously in a Web Worker, transferring the
- * resulting ArrayBuffers without copying memory.
- */
-export function generateCosmicWeb(
-  spectrum: WebSpectrum,
-  options: WebOptions,
-  config?: GenerateCosmicWebConfig,
-): Promise<CosmicWeb> {
+/** Resolves once every volume has been delivered. */
+export function loadCosmicWeb(request: CosmicWebRequest, handlers: CosmicWebHandlers): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (config?.signal?.aborted) {
+    const { signal } = handlers;
+    if (signal?.aborted) {
       reject(new DOMException('Aborted', 'AbortError'));
       return;
     }
+    let received = 0;
+    const deliver = (message: CosmicWebMessage): boolean => {
+      if (message.kind === 'matter') handlers.onMatter(message.matter);
+      else {
+        handlers.onDensity(message.density);
+        received++;
+      }
+      return received === DENSITY_PAIRS;
+    };
+    const runHere = (): void => {
+      try {
+        buildCosmicWeb(request, deliver);
+        resolve();
+      } catch (error) {
+        reject(error);
+      }
+    };
 
     if (typeof Worker === 'undefined') {
-      try {
-        resolve(createCosmicWeb(spectrum, options));
-      } catch (err) {
-        reject(err);
-      }
+      runHere();
       return;
     }
-
     let worker: Worker;
     try {
       worker = new Worker(new URL('./cosmicWeb.worker.ts', import.meta.url), { type: 'module' });
     } catch {
-      // Fallback if Worker instantiation fails
-      try {
-        resolve(createCosmicWeb(spectrum, options));
-      } catch (err) {
-        reject(err);
-      }
+      runHere();
       return;
     }
-
-    const onAbort = (): void => {
+    const finish = (settle: () => void): void => {
+      signal?.removeEventListener('abort', onAbort);
       worker.terminate();
-      reject(new DOMException('Aborted', 'AbortError'));
+      settle();
     };
-    config?.signal?.addEventListener('abort', onAbort, { once: true });
-
-    worker.onmessage = (event: MessageEvent<CosmicWebWorkerResponse>) => {
-      config?.signal?.removeEventListener('abort', onAbort);
-      const data = event.data;
-      worker.terminate();
-      resolve(data);
+    const onAbort = (): void => finish(() => reject(new DOMException('Aborted', 'AbortError')));
+    signal?.addEventListener('abort', onAbort, { once: true });
+    worker.onmessage = (event: MessageEvent<CosmicWebMessage>) => {
+      try {
+        if (deliver(event.data)) finish(resolve);
+      } catch (error) {
+        finish(() => reject(error));
+      }
     };
-
-    worker.onerror = (err) => {
-      config?.signal?.removeEventListener('abort', onAbort);
-      worker.terminate();
-      reject(err);
-    };
-
-    const request: CosmicWebWorkerRequest =
-      config?.quantiseForScene !== undefined
-        ? { spectrum, options, quantiseForScene: config.quantiseForScene }
-        : { spectrum, options };
+    worker.onerror = (error) => finish(() => reject(error));
     worker.postMessage(request);
   });
 }

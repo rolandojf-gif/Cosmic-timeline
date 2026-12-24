@@ -1,37 +1,34 @@
-# Rendimiento GPU sin degradación visual
+# Rendimiento de la escena
 
-Esta intervención conserva la **misma geometría, el mismo número de partículas,
-los mismos shaders, el bloom y la resolución** que la versión cinematográfica
-anterior (reversión de la PR #15). Solo regula cuándo se invoca
-`composer.render()`.
+Objetivo: 60 fps en escritorio y al menos 30 fps en un móvil medio, sin tener la GPU al 100 % en un portátil con gráfica integrada.
 
-## Comportamiento
+## Qué cuesta cada fotograma
 
-- **Presentación reproduciéndose:** máximo 30 fotogramas WebGL/s. El control
-  de la cronología sigue avanzando a su cadencia normal: cada fotograma dibuja
-  la posición más reciente, sin alterar la edad física de los hitos.
-- **Pausa, sin gestos ni transiciones pendientes:** cero fotogramas de WebGL
-  hasta interacción, cambio de hito, carga del campo o redimensionado. La cámara
-  y el fondo volumétrico quedan congelados para no ocupar la GPU en reposo.
-- **Transición a un hito o interacción de cámara:** vuelve a dibujar a la cadencia
-  limitada y se duerme cuando termina.
-- **Pestaña en segundo plano:** detiene fotogramas; al volver, no acumula de golpe
-  la deriva de cámara.
+| Parte | Escritorio, nivel alto | Dónde se regula |
+| --- | --- | --- |
+| Volumen (plasma, manchas, gas) | raymarching de 40 pasos a la mitad de resolución | `shaders/volume.ts`, `volumeDivisor` |
+| Puntos | 524 288 vértices; los que no cambiarían la imagen no llegan al rasterizador | `shaders/matter.ts` |
+| Galaxias | hasta unos 7 500 sprites | `shaders/galaxies.ts` |
+| Bloom y composición | pirámide a partir de media resolución | `postprocess.ts` |
 
-## Cómo comparar
+El campo de materia, los ocho volúmenes de densidad y la selección de puntos se calculan una sola vez en un Web Worker. La primera imagen no espera a ese cálculo.
 
-Abrir **dos pestañas por separado, no simultáneamente** en el mismo equipo,
-para que no compitan por la misma GPU:
+## Calidad adaptativa
 
-1. `?fps&fpscap=30` (nuevo comportamiento predeterminado).
-2. `?fps&fpscap=60` (misma calidad visual, más renderizados/segundo).
-3. `?fps&fpscap=24` (opción de menor uso de GPU si 30 sigue siendo demasiado).
+`qualityTiers.ts` define una escala de niveles. Cada nivel fija un presupuesto de píxeles, el divisor del volumen y un límite de fotogramas. El presupuesto es de píxeles y no un porcentaje: una pantalla 4K no cuesta más que una de 1440p. El controlador baja de nivel si los fotogramas no llegan a tiempo durante un rato sostenido y solo sube con margen claro.
 
-Comprobar en reheating, recombination y cosmic web. En una pausa estable el
-contador debe indicar `paused · 0 fps`, excepto durante la llegada al hito
-o interacciones. Medir además el **uso real de GPU** con el monitor del sistema.
-El contador de FPS indica cadencia, **no** tiempo de ejecución del shader ni
-porcentaje de uso de GPU. Un límite de FPS puede reducir trabajo, pero no
-garantiza por sí solo un porcentaje concreto de utilización.
+## Cuándo se dibuja
 
-No fusionar con `main` sin aceptar tanto la fluidez como la fidelidad visual.
+- Reproducción, transición, gesto o movimiento del puntero: al ritmo del nivel.
+- Sin interacción: la deriva sigue 20 s (`DRIFT_SECONDS`) y después no se dibuja ningún fotograma.
+- Pestaña oculta: nada. Al volver no se acumula la deriva.
+- `prefers-reduced-motion`: solo al cambiar de instante.
+
+## Cómo medir
+
+- `?fps` muestra fotogramas por segundo, nivel y, si el navegador lo permite, milisegundos de GPU.
+- `?tier=high|medium|low` fija un nivel; `?fpscap=30|45|60` fija el límite de fotogramas.
+- `?diag=novolume,nomatter,nogalaxies,nobloom` quita partes para saber cuál cuesta. Cambian la imagen a propósito.
+- `node scripts/capture-scene.mjs <carpeta>` guarda capturas sin interfaz.
+
+El contenedor de desarrollo no tiene GPU: las capturas salen de un renderizador por software y sus tiempos no dicen nada de un equipo real. Las medidas reales están pendientes.

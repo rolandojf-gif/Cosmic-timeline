@@ -9,7 +9,7 @@ describe('?diag diagnostic switches', () => {
   });
 
   it('accept several, comma-separated, and ignore unknown names', () => {
-    expect([...diagnosticsFromUrl('?fps&diag=nohalo,nobloom,bogus')].sort()).toEqual(['nobloom', 'nohalo']);
+    expect([...diagnosticsFromUrl('?fps&diag=novolume,nobloom,bogus')].sort()).toEqual(['nobloom', 'novolume']);
     expect([...diagnosticsFromUrl('?diag=nomatter')]).toEqual(['nomatter']);
   });
 });

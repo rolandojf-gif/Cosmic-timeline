@@ -310,21 +310,21 @@ export const es = {
     sceneLabel: 'Licencia visual',
     sceneClickHint: 'Ver todas las interpretaciones declaradas',
     inScene: {
-      planck: 'Sin gravedad cuántica confirmada: velo epistémico uniforme y borde esmerilado de incertidumbre («aquí no sabemos»).',
-      inflation: 'Hipótesis especulativa: campo uniforme e isótropo con fluctuaciones sutiles y borde epistémico esmerilado (sin bandas).',
-      reheating: 'Baño térmico especulativo uniforme: brillo logarítmico, tono Rayleigh-Jeans y borde epistémico esmerilado.',
-      primordialPlasma: 'Baño térmico especulativo homogéneo: brillo logarítmico, tono Rayleigh-Jeans y borde epistémico esmerilado.',
-      quarks: 'Baño térmico opaco y homogéneo: brillo logarítmico, tono Rayleigh-Jeans y presión luminosa periférica del horizonte óptico.',
-      hadrons: 'Baño térmico opaco y homogéneo tras el cruce suave QCD: brillo logarítmico, tono Rayleigh-Jeans y presión luminosa periférica.',
-      nucleosynthesis: 'Plasma opaco y homogéneo: brillo logarítmico, tono Rayleigh-Jeans y presión óptica periférica; composición {hFrac} H y {heFrac} He (PDG BBN).',
-      recombination: 'Estado real del fondo cósmico: patrón sintético con contraste exagerado ~{cmbExaggeration}× frente a ~{cmbFraction} (~{cmbMicrokelvin} µK), con halo de liberación al despejarse el horizonte óptico.',
-      darkAges: 'Velo volumétrico difuso de gas neutro con contraste exagerado y cero fuentes puntuales.',
-      firstStars: 'Encendido esquemático de Población III en picos de halos de materia oscura (sin observación directa aún).',
-      reionization: 'Burbujas tridimensionales de hidrógeno ionizado y frentes cian ilustrativos sobre la fracción en tangente hiperbólica de Planck 2018.',
-      milkyWay: 'Galaxia espiral representativa señalada esquemáticamente en la red cósmica; se solapa con el final de la reionización.',
-      solarSystem: 'Disco protoplanetario solar ampliado esquemáticamente; tamaños, órbita, movimiento y colores ilustrativos.',
-      earth: 'Proto-Tierra y disco remanente ampliados esquemáticamente; tamaños, órbita, movimiento y colores ilustrativos.',
-      today: 'Esquema estadístico de la red cósmica (Zel\'dovich truncado desde el espectro de Planck 2018), no un mapa real de galaxias; galaxia señalada ilustrativa.',
+      planck: 'Grano gris abstracto: aquí no sabemos qué aspecto tendría nada.',
+      inflation: 'Hipótesis: el mismo grano, estirado por igual en todas direcciones hasta quedar liso.',
+      reheating: 'Hipótesis: todo el campo se enciende a la vez, sin centro. Brillo y duración ilustrativos.',
+      primordialPlasma: 'El plasma real era uniforme y opaco. Brillo logarítmico; los hilos de luz sugieren agitación, no son estructura.',
+      quarks: 'El plasma real era uniforme y opaco. Color de cuerpo negro, brillo logarítmico; los hilos de luz sugieren agitación, no son estructura.',
+      hadrons: 'La misma luz, más calmada: el cruce es suave y no deja huella. Los hilos de luz sugieren agitación, no son estructura.',
+      nucleosynthesis: 'Luz uniforme y opaca que se enfría; composición {hFrac} H y {heFrac} He (PDG BBN). Brillo logarítmico; el grano fino es ruido, no estructura.',
+      recombination: 'Manchas con el contraste exagerado ~{cmbExaggeration}×; las reales son de ~{cmbFraction} (~{cmbMicrokelvin} µK).',
+      darkAges: 'El gas no tenía luz propia: aquí se dibuja en gris para que se vea, con el contraste exagerado.',
+      firstStars: 'Encendido esquemático en los picos de densidad. Estas estrellas aún no se han observado.',
+      reionization: 'Las regiones despejadas ocupan la fracción de volumen del modelo; su forma y color son ilustrativos.',
+      milkyWay: 'Una galaxia espiral cualquiera del campo representa a la nuestra; se solapa con el final de la reionización.',
+      solarSystem: 'Disco ampliado; tamaños, órbita, movimiento y colores ilustrativos.',
+      earth: 'Planeta y disco ampliados; tamaños, órbita, movimiento y colores ilustrativos.',
+      today: 'Red cósmica estadística calculada con Planck 2018, no un mapa real de galaxias. La galaxia señalada es ilustrativa.',
     },
     controlScale: {
       name: 'escala del control',
@@ -334,47 +334,47 @@ export const es = {
     colour: {
       name: 'color de la luz',
       detail:
-        'El color es el que tendría un cuerpo negro a la temperatura del modelo, calculado con las funciones de color del observador patrón CIE. Por encima de {saturation} kelvin el tono ya no cambia: esa luz es sobre todo ultravioleta, rayos X o gamma, y la pantalla solo muestra su parte visible. En el tramo especulativo, un velo violeta-pizarra representa la época de Planck y un índigo oscuro el vacío inflacionario, iluminándose en blanco incandescente durante el recalentamiento térmico.',
+        'El color es el que tendría un cuerpo negro a la temperatura del modelo, calculado con las funciones de color del observador patrón CIE. Por encima de {saturation} kelvin el tono ya no cambia: esa luz es sobre todo ultravioleta, rayos X o gamma, y la pantalla solo muestra su parte visible. En el tramo especulativo no hay temperatura que dé un color, así que Planck y la inflación van en gris neutro. Los tonos del gas también son elegidos: gris en la edad oscura, azulado con las primeras estrellas y cálido hacia hoy.',
     },
     brightness: {
       name: 'brillo',
       detail:
-        'El brillo sigue una escala logarítmica de temperatura. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible del plasma. En la Edad oscura no hay estrellas, pero tampoco un negro plano: capas difusas de gas neutro se desplazan despacio y se agrupan en filamentos a medida que avanza la época, con un tinte que se enfría desde el último resplandor del fondo de microondas. Es una textura ilustrativa, sin fuentes de luz puntuales, y su contraste está exagerado para que se vea.',
+        'El brillo sigue una escala logarítmica de temperatura. Por debajo de {draper} K ({celsius} °C) cesa el resplandor visible y queda gas neutro sin luz propia. Lo dibujamos en gris muy oscuro para que se vea: en la realidad sería negro.',
     },
     haze: {
       name: 'bruma',
       detail:
-        'Hasta la última dispersión, a z = {zStar}, la luz no viaja libre y la escena se ve como una bruma luminosa. Después la bruma se despeja; la rapidez con que lo hace es una elección.',
+        'Hasta la última dispersión, a z = {zStar}, la luz no viaja libre y solo se ve un resplandor a muy corta distancia. Después se despeja y la superficie de la que nos llega esa luz se aleja; la rapidez con que lo hace es una elección.',
     },
     plasma: {
       name: 'plasma',
       detail:
-        'El universo temprano es un baño homogéneo y opaco sin turbulencia filamentosa ni grumos inventados, pero no una pantalla plana: un velo térmico volumétrico con deriva lenta y ondulación suave hace sentir la presión y la profundidad de estar dentro del plasma. El contraste de esas microfluctuaciones está exagerado y declarado, las reales son de una parte en cien mil. Planck es un velo epistémico violeta que respira, la inflación un vacío índigo casi uniforme e isótropo (sin bandas) y el recalentamiento un calentamiento en todo el campo. Quarks, hadrones (tras un cruce analítico suave QCD) y nucleosíntesis comparten el velo térmico, más intenso en el plasma de quarks y enfriándose en radiancia y color hasta la recombinación.',
+        'El universo temprano era casi perfectamente uniforme. Los hilos de luz, el grano y el temblor que se ven en el plasma son un recurso gráfico para sugerir agitación, con el contraste muy exagerado: no son estructura real ni representan partículas. Se apagan poco a poco al bajar la temperatura, sin ningún cambio brusco. En Planck el grano es una imagen abstracta de lo que no sabemos, y la inflación lo estira por igual en todas direcciones hasta dejarlo liso.',
     },
     cmbContrast: {
       name: 'contraste del fondo de microondas',
       detail:
-        'En la recombinación, las fluctuaciones reales del fondo cósmico son de apenas ~{fraction} (~{microkelvin} µK). Para hacerlas visibles al despejarse la bruma, usamos un patrón sintético multiescala con un contraste exagerado unas {exaggeration} veces; no es el mapa real de Planck 2018, que se observa desde la Tierra.',
+        'En la recombinación, las fluctuaciones reales del fondo cósmico son de apenas ~{fraction} (~{microkelvin} µK). Para hacerlas visibles usamos un contraste exagerado unas {exaggeration} veces. Las manchas salen del mismo campo de materia que después forma los filamentos, repetido a varias escalas; no son el mapa real de Planck 2018, que se observa desde la Tierra.',
     },
     separation: {
       name: 'separación',
       detail:
-        'Entre el primer instante con valores del modelo y hoy las distancias crecen unas {range} veces. En pantalla, la separación entre partículas sigue el logaritmo de ese crecimiento, no su valor.',
+        'Entre el primer instante con valores del modelo y hoy las distancias crecen unas {range} veces. La escena no muestra ese alejamiento: dibuja siempre la misma porción de materia, como si la cámara se expandiera con ella. Lo que cambia es cuánto se ha agrupado.',
     },
     motion: {
       name: 'movimiento',
       detail:
-        'La cámara recorre el campo periódico con una deriva lenta y continua mientras la página está visible, mostrando la profundidad y el paralaje de las estructuras. Con preferencia de movimiento reducido, la cámara permanece fija.',
+        'La cámara avanza despacio por el campo para mostrar su profundidad. Sin interacción, la escena sigue viva {drift} y después se detiene para no gastar energía. Con preferencia de movimiento reducido, la cámara permanece fija.',
     },
     structure: {
       name: 'estructura',
       detail:
-        'La distribución de materia es un esquema estadístico calculado mediante la aproximación de Zel\'dovich truncada a partir del espectro lineal de potencias normalizado con Planck 2018, no un mapa real de galaxias. Las partículas siguen los desplazamientos y densidades derivados del tensor de deformación.',
+        'La distribución de materia es un esquema estadístico calculado mediante la aproximación de Zel\'dovich truncada a partir del espectro lineal de potencias normalizado con Planck 2018, no un mapa real de galaxias. La convertimos en volúmenes de densidad para varias fases de crecimiento y mezclamos los dos más cercanos a cada instante. El contraste con que se ve el gas y su relieve más fino son elecciones.',
     },
     density: {
       name: 'número de partículas',
       detail:
-        'La escena dibuja {desktop} partículas en escritorio y {mobile} en móvil. Representan materia. Atenuamos los puntos más pequeños para reducir el centelleo.',
+        'La escena dibuja unos {desktop} puntos en escritorio y {mobile} en móvil. Representan materia, no estrellas. Hay más donde la materia es densa, con el brillo corregido para no falsear cuánta hay.',
     },
     peaks: {
       name: 'encendido de galaxias',
@@ -389,22 +389,27 @@ export const es = {
     camera: {
       name: 'cámara',
       detail:
-        'La cámara se mueve dentro de un campo periódico. Al arrastrar, la imagen sigue al cursor. En el Sistema Solar y la Tierra, la cámara orbita el objeto con giro, desplazamiento y zoom limitados. Pulsa de nuevo la época o haz doble clic para recuperar el encuadre.',
+        'La cámara está dentro de un campo que se repite, sin borde ni centro. El arrastre mira alrededor. En Sistema Solar y Tierra gira en torno al objeto, con ángulos y zoom limitados. Doble clic recupera el encuadre.',
+    },
+    pointer: {
+      name: 'puntero',
+      detail:
+        'El movimiento del cursor gira la cámara poco más de un grado y agita el plasma o aviva un poco el gas bajo él. Es una respuesta de la interfaz, sin significado físico, y se apaga con movimiento reducido.',
     },
     transitions: {
       name: 'pasos entre instantes',
       detail:
-        'La escena tarda {duration} en llegar a la parada elegida, salvo con movimiento reducido. El panel se actualiza al instante. El calentamiento de recalentamiento, el suelo de luminancia en nucleosíntesis y las variaciones de recombinación aparecen de forma suave en el último {lead} de la edad de cada hito, con la homogeneidad aumentando hacia atrás. Los puntos luminosos se encienden al llegar a Primeras estrellas. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
+        'La escena tarda {duration} en llegar a la parada elegida y atraviesa los instantes intermedios, salvo con movimiento reducido. El encendido del recalentamiento y las manchas de la recombinación aparecen de forma suave en el último {lead} de la edad de cada hito. El disco y la aproximación de cámara aparecen poco a poco durante el último {discLead} del tramo logarítmico de Vía Láctea a Sistema Solar.',
     },
     grading: {
       name: 'etalonaje y postproceso',
       detail:
-        'La imagen final pasa por un mapeo de tonos para comprimir el rango dinámico del resplandor, un ligero viñeteado en los bordes y un grano sutil para evitar bandas de color en los degradados suaves. En el régimen de plasma se mantiene la saturación neutra para respetar el tono real del cuerpo negro.',
+        'La imagen final comprime el rango de brillos con una curva de tonos de cine, oscurece un poco los bordes, añade un halo suave a lo más luminoso y un ruido mínimo que evita bandas en los degradados. En el plasma la saturación es neutra para respetar el tono de cuerpo negro.',
     },
     reionizationBubbles: {
       name: 'burbujas de reionización',
       detail:
-        'La fracción global de hidrógeno reionizado sigue la transición en tangente hiperbólica de Planck 2018 centrada en z = {zRe}. La geometría tridimensional de las burbujas, el brillo cian de los frentes de fotoionización y la tenue bruma del gas neutro restante son una representación visual para distinguir el medio en transición.',
+        'La fracción de hidrógeno reionizado sigue la transición en tangente hiperbólica de Planck 2018, centrada en z = {zRe}, y las regiones despejadas ocupan esa misma fracción del volumen. Crecen desde los lugares más densos hacia fuera. Su forma, el velo del gas neutro y el tono pálido de los frentes son ilustrativos.',
     },
     localView: {
       name: 'primeros planos del Sistema Solar y la Tierra',

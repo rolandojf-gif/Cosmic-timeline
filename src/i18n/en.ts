@@ -284,21 +284,21 @@ export const en = {
     sceneLabel: 'Visual licence',
     sceneClickHint: 'View all declared interpretations',
     inScene: {
-      planck: 'No confirmed quantum gravity: abstract uniform epistemic veil and frosted uncertainty edge ("here we do not know").',
-      inflation: 'Speculative hypothesis: uniform isotropic field with subtle fluctuations and frosted epistemic edge (no bands).',
-      reheating: 'Speculative uniform thermal bath: logarithmic brightness, Rayleigh-Jeans hue and frosted epistemic edge.',
-      primordialPlasma: 'Speculative homogeneous thermal bath: logarithmic brightness, Rayleigh-Jeans hue and frosted epistemic edge.',
-      quarks: 'Homogeneous opaque thermal bath: logarithmic brightness, Rayleigh-Jeans hue and peripheral optical-horizon pressure.',
-      hadrons: 'Homogeneous opaque thermal bath across the smooth QCD crossover: logarithmic brightness, Rayleigh-Jeans hue and peripheral optical pressure.',
-      nucleosynthesis: 'Homogeneous opaque plasma: logarithmic brightness, Rayleigh-Jeans hue and peripheral optical pressure; {hFrac} H / {heFrac} He composition from PDG BBN.',
-      recombination: 'Real CMB state: synthetic pattern with contrast exaggerated ~{cmbExaggeration}x vs ~{cmbFraction} (~{cmbMicrokelvin} µK), with optical-horizon clearing release.',
-      darkAges: 'Diffuse neutral-gas volumetric veil with exaggerated contrast, zero point sources.',
-      firstStars: 'Schematic Pop III ignition in dark-matter halo peaks (not yet directly observed).',
-      reionization: 'Illustrative three-dimensional H II bubbles and cyan photoionization fronts over Planck 2018 tanh ionization fraction.',
-      milkyWay: 'Representative spiral galaxy highlighted schematically in the cosmic web; overlaps with the end of reionization.',
-      solarSystem: 'Enlarged schematic solar protoplanetary disk; sizes, orbit, motion and colours are illustrative.',
-      earth: 'Enlarged schematic proto-Earth and remnant disk; sizes, orbit, motion and colours are illustrative.',
-      today: 'Statistical schematic of the cosmic web (truncated Zel\'dovich from Planck 2018 power spectrum), not a real galaxy map; marked galaxy is illustrative.',
+      planck: 'Abstract grey grain: here we do not know what anything would look like.',
+      inflation: 'Hypothesis: the same grain, stretched equally in every direction until smooth.',
+      reheating: 'Hypothesis: the whole field lights up at once, with no centre. Brightness and duration are illustrative.',
+      primordialPlasma: 'The real plasma was uniform and opaque. Logarithmic brightness; the threads of light suggest agitation, they are not structure.',
+      quarks: 'The real plasma was uniform and opaque. Black-body colour, logarithmic brightness; the threads of light suggest agitation, they are not structure.',
+      hadrons: 'The same light, calmer: the crossover is smooth and leaves no mark. The threads of light suggest agitation, they are not structure.',
+      nucleosynthesis: 'Uniform, opaque light as it cools; composition {hFrac} H and {heFrac} He (PDG BBN). Logarithmic brightness; the fine grain is noise, not structure.',
+      recombination: 'Patches with contrast exaggerated ~{cmbExaggeration}x; the real ones are ~{cmbFraction} (~{cmbMicrokelvin} µK).',
+      darkAges: 'The gas had no light of its own: it is drawn in grey so that it can be seen, with exaggerated contrast.',
+      firstStars: 'Schematic ignition at the density peaks. These stars have not been observed yet.',
+      reionization: 'The cleared regions fill the volume fraction the model gives; their shape and colour are illustrative.',
+      milkyWay: 'Any one spiral galaxy of the field stands for ours; it overlaps with the end of reionization.',
+      solarSystem: 'Enlarged disc; sizes, orbit, motion and colours are illustrative.',
+      earth: 'Enlarged planet and disc; sizes, orbit, motion and colours are illustrative.',
+      today: 'Statistical cosmic web computed with Planck 2018, not a real galaxy map. The marked galaxy is illustrative.',
     },
     controlScale: {
       name: 'control scale',
@@ -308,47 +308,47 @@ export const en = {
     colour: {
       name: 'colour of the light',
       detail:
-        'The colour is that of a black body at the model temperature, computed with the colour-matching functions of the CIE standard observer. Above {saturation} kelvin the hue no longer changes: that light is mostly ultraviolet, X-rays or gamma rays, and the screen only shows its visible part. In the speculative tier, a muted violet-slate veil represents the Planck epoch and dark indigo the inflationary vacuum, brightening into incandescent white during thermal reheating.',
+        'The colour is that of a black body at the model temperature, computed with the colour-matching functions of the CIE standard observer. Above {saturation} kelvin the hue no longer changes: that light is mostly ultraviolet, X-rays or gamma rays, and the screen only shows its visible part. The speculative tier has no temperature to give a hue, so Planck and inflation are neutral grey. The tints of the gas are also chosen: grey in the dark ages, bluish with the first stars and warm towards today.',
     },
     brightness: {
       name: 'brightness',
       detail:
-        'Brightness follows a logarithmic temperature scale. Below {draper} K ({celsius} °C) the plasma stops glowing visibly. In the Dark Ages there are no stars, but no flat black either: diffuse layers of neutral gas drift slowly and gather into filaments as the epoch advances, cooling in tint from the last microwave-background afterglow. It is an illustrative texture without point sources of light, with contrast exaggerated so it can be seen.',
+        'Brightness follows a logarithmic temperature scale. Below {draper} K ({celsius} °C) the visible glow ends and only neutral gas remains, with no light of its own. We draw it in very dark grey so that it can be seen: in reality it would be black.',
     },
     haze: {
       name: 'haze',
       detail:
-        'Until last scattering, at z = {zStar}, light cannot travel freely and the scene looks like a glowing haze. Afterwards the haze clears; how quickly it clears is a choice.',
+        'Until last scattering, at z = {zStar}, light cannot travel freely and all there is to see is a glow at very short range. Afterwards it clears, and the surface that light reaches us from recedes; how quickly it does so is a choice.',
     },
     plasma: {
       name: 'plasma',
       detail:
-        'The early universe is drawn as a homogeneous, opaque bath with no invented turbulent filaments or clumps, but not as a flat screen: a volumetric thermal veil with slow drift and gentle undulation gives the pressure and depth of being inside the plasma. Its micro-fluctuation contrast is exaggerated and declared; the real fluctuations are one part in a hundred thousand. Planck is a breathing violet epistemic veil, inflation a near-uniform isotropic indigo vacuum (no bands), and reheating a field-wide thermal brightening. Quarks, hadrons (across a smooth analytic QCD crossover), and nucleosynthesis share the thermal veil, strongest in the quark plasma and cooling in radiance and colour towards recombination.',
+        'The early universe was almost perfectly uniform. The threads of light, the grain and the tremor seen in the plasma are a graphic device to suggest agitation, with greatly exaggerated contrast: they are not real structure and do not stand for particles. They fade gradually as the temperature falls, with no sudden change. In the Planck epoch the grain is an abstract image of what we do not know, and inflation stretches it equally in every direction until it is smooth.',
     },
     cmbContrast: {
       name: 'microwave background contrast',
       detail:
-        'At recombination, real cosmic microwave background fluctuations are only ~{fraction} (~{microkelvin} µK). To make them visible as the haze lifts, we use a synthetic multi-scale pattern with contrast exaggerated about {exaggeration} times; it is not the real Planck 2018 sky map, which is observed from Earth.',
+        'At recombination, real cosmic microwave background fluctuations are only ~{fraction} (~{microkelvin} µK). To make them visible we exaggerate their contrast about {exaggeration} times. The patches come from the same matter field that later forms the filaments, repeated at several scales; they are not the real Planck 2018 sky map, which is observed from Earth.',
     },
     separation: {
       name: 'separation',
       detail:
-        'Between the first instant with model values and today, distances grow about {range} times. On screen, the separation between particles follows the logarithm of that growth, not its value.',
+        'Between the first instant with model values and today, distances grow about {range} times. The scene does not show that recession: it always draws the same portion of matter, as if the camera expanded with it. What changes is how far it has gathered.',
     },
     motion: {
       name: 'motion',
       detail:
-        'The camera drifts slowly and continuously through the periodic box while the page is visible, showing depth and parallax across structures. With reduced motion preference, the camera stays fixed.',
+        'The camera glides slowly through the field to show its depth. With no interaction the scene stays alive for {drift} and then rests to save energy. With reduced motion preference, the camera stays fixed.',
     },
     structure: {
       name: 'structure',
       detail:
-        'The matter distribution is a statistical schematic computed using the truncated Zel\'dovich approximation from the linear power spectrum normalised with Planck 2018, not a real galaxy map. Particles follow displacements and densities derived from the deformation tensor.',
+        'The matter distribution is a statistical schematic computed using the truncated Zel\'dovich approximation from the linear power spectrum normalised with Planck 2018, not a real galaxy map. We turn it into density volumes for several stages of growth and blend the two nearest to each instant. The contrast at which the gas is shown and its finest relief are choices.',
     },
     density: {
       name: 'number of particles',
       detail:
-        'The scene draws {desktop} particles on desktop and {mobile} on mobile. They represent matter. The smallest points are dimmed to reduce shimmer.',
+        'The scene draws about {desktop} points on desktop and {mobile} on mobile. They represent matter, not stars. There are more where matter is dense, with their brightness corrected so as not to misstate how much there is.',
     },
     peaks: {
       name: 'galaxy lighting',
@@ -363,22 +363,27 @@ export const en = {
     camera: {
       name: 'camera',
       detail:
-        'The camera moves within a periodic field. The view follows the pointer during a drag. At the Solar System and Earth stops the camera orbits the subject with limited angles, pan and zoom. Select the same stop again or double-click to reset the view.',
+        'The camera is inside a field that repeats, with no edge and no centre. Dragging looks around. At the Solar System and Earth it orbits the subject, with limited angles and zoom. Double-click restores the view.',
+    },
+    pointer: {
+      name: 'pointer',
+      detail:
+        'Moving the cursor turns the camera by little more than one degree and stirs the plasma, or lights the gas under it a little. It is a response of the interface with no physical meaning, and it is off with reduced motion.',
     },
     transitions: {
       name: 'steps between instants',
       detail:
-        'The scene takes {duration} to reach a selected stop unless reduced motion is enabled. The panel updates immediately. The reheating brightening, nucleosynthesis luminance floor and recombination pattern emerge smoothly during the last {lead} of the age at each stop, with homogeneity increasing backwards. Luminous points switch on at First stars. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
+        'The scene takes {duration} to reach a selected stop and passes through the instants in between, unless reduced motion is enabled. The reheating brightening and the recombination patches emerge smoothly during the last {lead} of the age at each milestone. The disc and camera approach appear gradually over the last {discLead} of the logarithmic Milky Way to Solar System segment.',
     },
     grading: {
       name: 'grading and post-processing',
       detail:
-        'The final image undergoes tone mapping to compress the dynamic range of glowing light, subtle edge vignetting, and fine grain to prevent colour banding across soft gradients. In the plasma regime, saturation stays neutral to preserve the true black-body hue.',
+        'The final image compresses the range of brightness with a film tone curve, darkens the edges a little, adds a soft halo to the brightest parts and a trace of noise that prevents banding. In the plasma, saturation is neutral to preserve the black-body hue.',
     },
     reionizationBubbles: {
       name: 'reionization bubbles',
       detail:
-        'The global fraction of reionized hydrogen follows the Planck 2018 hyperbolic-tangent transition centred at z = {zRe}. The three-dimensional geometry of the bubbles, the cyan glow of photoionization fronts and the faint haze of the remaining neutral gas are a visual representation to distinguish the transitioning medium.',
+        'The fraction of reionized hydrogen follows the Planck 2018 hyperbolic-tangent transition centred at z = {zRe}, and the cleared regions fill that same fraction of the volume. They grow outwards from the densest places. Their shape, the veil of neutral gas and the pale tint of the fronts are illustrative.',
     },
     localView: {
       name: 'Solar System and Earth close-ups',

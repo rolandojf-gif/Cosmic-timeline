@@ -19,7 +19,7 @@ const quintic = (t: number): number => t * t * t * (t * (t * 6 - 15) + 10);
  * Periodic value noise in [0, 1], `size`³ samples, sum of octaves whose lattice
  * periods divide `size` (so the texture tiles with linear filtering).
  */
-export function tileableNoise(size: number, seed = 7, periods: readonly number[] = [4, 8, 16, 32], gains: readonly number[] = [0.5, 0.25, 0.15, 0.1]): Uint8Array {
+export function tileableNoise(size: number, seed = 7, periods: readonly number[] = [4, 8, 16, 32], gains: readonly number[] = [0.5, 0.25, 0.15, 0.1]): Uint8Array<ArrayBuffer> {
   const rand = random(seed);
   const out = new Float32Array(size * size * size);
   periods.forEach((period, octave) => {

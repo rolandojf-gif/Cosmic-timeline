@@ -15,7 +15,7 @@ import {
   type SceneFpsCap,
 } from '../scene/framePacing';
 import type { CosmicWebState, ParticleScene } from '../scene/scene';
-import { createVisualMap } from '../scene/visualMap';
+import { createVisualMap, needsCosmicWeb } from '../scene/visualMap';
 import { EPOCHS, createTimeScale, resolveEpochs } from '../timeline';
 import { el, setText } from './dom';
 import { shouldShowContinueCue } from './continueCue';
@@ -245,8 +245,7 @@ export function startApp(root: HTMLElement): void {
 
   function syncWebStatus(t: number): void {
     const m = MESSAGES[locale];
-    const visual = visualMap.visualState(t);
-    const needsWeb = visual.gasLevel > 0 || visual.galaxiesVisible > 0;
+    const needsWeb = needsCosmicWeb(visualMap.visualState(t));
     const show = sceneReadyForWeb && needsWeb && webState !== 'ready';
     webStatus.hidden = !show;
     if (!show) return;
@@ -584,10 +583,9 @@ export function startApp(root: HTMLElement): void {
         stateAt: (position) => visualMap.visualState(scale.timeAt(position)),
         reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
         mobile,
-        adaptive,
         onFpsChange: updateFps,
         fpsLabels: () => MESSAGES[locale].control,
-        fpsCap,
+        fpsCap: adaptive ? null : fpsCap,
         onTargetScreenPos: (pos) => {
           if (currentTargetEpochId === 'reheating') return;
           targetScreenPos = pos;
@@ -617,10 +615,11 @@ export function startApp(root: HTMLElement): void {
       scene.show(u, control.isPlaying(), control.isPlaying());
       syncWebStatus(scale.timeAt(u));
       if (scene.bench) {
-        // ?bench: hooks for scripts/bench-readback.mjs (validation only).
-        const stops = epochs.map((e, i) => ({ id: e.id, u: scale.positions[i]! }));
-        const stateAt = (position: number) => visualMap.visualState(scale.timeAt(position));
-        Object.assign(window, { __cosmicBench: { stops, stateAt, scene: scene.bench } });
+        // ?bench: hooks for scripts/capture-scene.mjs.
+        const stops: { id: string; u: number }[] = epochs.map((e, i) => ({ id: e.id, u: scale.positions[i]! }));
+        // Reheating has no stop of its own: it is a milestone inside inflation.
+        stops.splice(2, 0, { id: 'reheating', u: scale.positionOf(1e-30) });
+        Object.assign(window, { __cosmicBench: { stops, scene: scene.bench } });
       }
     }
     fpsButton.hidden = scene === null;

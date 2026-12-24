@@ -45,6 +45,7 @@ export function licenceVars(locale: Locale, m: Messages, growth: number): Licenc
     peaks: {},
     galaxySize: {},
     camera: {},
+    pointer: {},
     transitions: {
       duration: formatDuration(TRANSITION_SECONDS, locale, m.units),
       lead: formatPercent(FEATURE_LEAD, locale),
